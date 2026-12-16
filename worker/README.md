@@ -10,6 +10,7 @@ directly.
 - `GET /ws/client`: a client's WebSocket (the MCP, the site, `meshless-pipe forward`).
 - `GET /api/devices`: the enrolled devices, each with `online`.
 - `POST /api/devices {"id", "name"}`: enroll a device and get its token (shown once).
+- `DELETE /api/devices?id=<id>`: remove a device; its token stops working and its connection closes.
 - `GET /api/ice`: the STUN servers (and TURN, when configured) peers should use.
 
 Everything but `/ws/device` needs the client token as `Authorization: Bearer <token>`.

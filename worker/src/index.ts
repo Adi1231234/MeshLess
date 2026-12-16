@@ -1,7 +1,8 @@
 // meshless hub: introduces peers, never carries their data.
 //   /ws/device?id=<id>  a device's own WebSocket (device token, checked by the hub)
 //   /ws/client          a client's signaling WebSocket   (client token)
-//   /api/devices        GET: devices and who is online; POST {id, name}: enroll, returns its token
+//   /api/devices        GET: devices and who is online; POST {id, name}: enroll, returns its token;
+//                       DELETE ?id=<id>: remove a device, its token stops working
 //   /api/ice            the STUN (and TURN, when configured) servers peers should use
 // Anything else is a file of the web page (site/), served before this code runs.
 import { isClient } from "./auth";
