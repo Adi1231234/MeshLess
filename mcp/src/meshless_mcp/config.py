@@ -14,7 +14,7 @@ from functools import cache
 from pathlib import Path
 
 HOME = Path.home() / ".meshless"
-SSH_USER = "meshless"  # the account install/account.ps1 makes on every PC
+SSH_USER = "meshless"  # any name works: the SSH server inside meshless-pipe checks only the key
 
 
 @dataclass(frozen=True)

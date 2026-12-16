@@ -2,7 +2,7 @@
 //
 //	meshless-pipe serve   --config FILE
 //	meshless-pipe service install|uninstall|start|stop|run --config FILE
-//	meshless-pipe forward --device ID --port 22 [--listen 127.0.0.1:0] [--until-stdin-closes]
+//	meshless-pipe forward --device ID [--target ssh|tcp:PORT] [--listen 127.0.0.1:0] [--until-stdin-closes]
 //
 // forward reads the hub URL and the client token from MESHLESS_HUB and MESHLESS_TOKEN.
 package main
@@ -66,7 +66,7 @@ func runService(args []string) {
 func runForward(ctx context.Context, args []string) {
 	flags := flag.NewFlagSet("forward", flag.ExitOnError)
 	device := flags.String("device", "", "device id")
-	port := flags.Int("port", 22, "port on the device")
+	target := flags.String("target", "ssh", `"ssh", or "tcp:<port>" for an allowed port on the device`)
 	listen := flags.String("listen", "127.0.0.1:0", "local address to listen on")
 	owned := flags.Bool("until-stdin-closes", false, "stop when stdin closes: for a program that owns this one")
 	_ = flags.Parse(args)
@@ -74,7 +74,7 @@ func runForward(ctx context.Context, args []string) {
 		ctx = untilStdinCloses(ctx)
 	}
 	cfg := forward.Config{Hub: os.Getenv("MESHLESS_HUB"), Token: os.Getenv("MESHLESS_TOKEN"),
-		Device: *device, Listen: *listen, Port: *port}
+		Device: *device, Listen: *listen, Target: *target}
 	if cfg.Hub == "" || cfg.Token == "" || cfg.Device == "" {
 		fail("forward needs --device, and MESHLESS_HUB and MESHLESS_TOKEN in the environment")
 	}
@@ -95,7 +95,7 @@ func untilStdinCloses(ctx context.Context) context.Context {
 
 func loadConfig(args []string) (string, serve.Config) {
 	flags := flag.NewFlagSet("config", flag.ExitOnError)
-	path := flags.String("config", "", "config file (JSON: hub, id, token, ports)")
+	path := flags.String("config", "", "config file (JSON: hub, id, token, admin_keys, ports)")
 	_ = flags.Parse(args)
 	abs, err := filepath.Abs(*path) // the service must find it from any working folder
 	if err != nil {
@@ -109,6 +109,9 @@ func loadConfig(args []string) (string, serve.Config) {
 	}
 	if err != nil || cfg.Hub == "" || cfg.ID == "" || cfg.Token == "" {
 		fail(fmt.Sprintf("config %q: needs hub, id and token (%v)", *path, err))
+	}
+	if cfg.HostKeyFile == "" {
+		cfg.HostKeyFile = filepath.Join(filepath.Dir(*path), "ssh_host_ed25519_key")
 	}
 	return *path, cfg
 }

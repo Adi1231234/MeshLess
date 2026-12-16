@@ -35,7 +35,7 @@ class Link:
         env = os.environ | {"MESHLESS_HUB": cfg.hub, "MESHLESS_TOKEN": cfg.token}
         # Its stdin is ours: when this process ends, however it ends, the forward ends too.
         proc = await asyncio.create_subprocess_exec(
-            cfg.pipe, "forward", "--device", self.device, "--port", "22", "--until-stdin-closes",
+            cfg.pipe, "forward", "--device", self.device, "--target", "ssh", "--until-stdin-closes",
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE, env=env)
         log: deque[str] = deque(maxlen=20)

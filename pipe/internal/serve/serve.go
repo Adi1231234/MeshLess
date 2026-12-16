@@ -1,31 +1,33 @@
-// Package serve is the device side: keep a socket to the hub, answer every offer, and join each
-// data channel labelled "tcp:<port>" to that port on this machine, for the allowed ports only.
+// Package serve is the device side: keep a socket to the hub, answer every offer, and serve each
+// data channel that a client opens (see channel.go).
 // Peer connections live on their own: a hub that drops does not end a session in progress.
 package serve
 
 import (
 	"context"
 	"log"
-	"net"
-	"strings"
 	"sync"
 	"time"
 
-	"github.com/Adi1231234/meshless/pipe/internal/bridge"
 	"github.com/Adi1231234/meshless/pipe/internal/signal"
+	"github.com/Adi1231234/meshless/pipe/internal/sshd"
 	"github.com/pion/webrtc/v4"
 )
 
-// Config is what a device needs: where the hub is, who it is, and which local ports it serves.
+// Config is what a device needs: where the hub is, who it is, which administrator keys may run
+// commands, where its own SSH key lives, and which local ports it serves.
 type Config struct {
-	Hub   string   `json:"hub"`
-	ID    string   `json:"id"`
-	Token string   `json:"token"`
-	Ports []string `json:"ports"`
+	Hub         string   `json:"hub"`
+	ID          string   `json:"id"`
+	Token       string   `json:"token"`
+	AdminKeys   []string `json:"admin_keys"`
+	HostKeyFile string   `json:"host_key_file"`
+	Ports       []string `json:"ports"`
 }
 
 type device struct {
 	cfg      Config
+	ssh      *sshd.Server // nil when the config has no administrator keys
 	mu       sync.Mutex
 	hub      *signal.Conn
 	sessions map[string]*webrtc.PeerConnection
@@ -34,6 +36,13 @@ type device struct {
 // Run stays connected to the hub until ctx ends, reconnecting after a failure with a growing pause.
 func Run(ctx context.Context, cfg Config) {
 	d := &device{cfg: cfg, sessions: map[string]*webrtc.PeerConnection{}}
+	if len(cfg.AdminKeys) > 0 {
+		server, err := sshd.New(cfg.HostKeyFile, cfg.AdminKeys)
+		if err != nil {
+			log.Printf("ssh is off: %v", err)
+		}
+		d.ssh = server
+	}
 	pause := time.Second
 	for ctx.Err() == nil {
 		conn, err := signal.Dial(ctx, cfg.Hub, "/ws/device?id="+cfg.ID, cfg.Token)
@@ -113,33 +122,4 @@ func (d *device) newSession(m signal.Message) (*webrtc.PeerConnection, func(), e
 	d.sessions[m.Session] = pc
 	d.mu.Unlock()
 	return pc, release, nil
-}
-
-func (d *device) serveChannel(dc *webrtc.DataChannel) {
-	port, ok := strings.CutPrefix(dc.Label(), "tcp:")
-	if !ok {
-		return // e.g. the client's "ready" channel
-	}
-	allowed := false
-	for _, p := range d.cfg.Ports {
-		allowed = allowed || p == port
-	}
-	dc.OnOpen(func() {
-		raw, err := dc.Detach()
-		if err != nil {
-			return
-		}
-		if !allowed {
-			log.Printf("refused a channel to port %s", port)
-			_ = raw.Close()
-			return
-		}
-		conn, err := net.DialTimeout("tcp", net.JoinHostPort("127.0.0.1", port), 5*time.Second)
-		if err != nil {
-			log.Printf("port %s: %v", port, err)
-			_ = raw.Close()
-			return
-		}
-		go bridge.Run(dc, raw, conn)
-	})
 }
