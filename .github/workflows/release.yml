@@ -1,0 +1,24 @@
+# A tag v* builds meshless-pipe.exe and attaches it to that tag's release, where install/pipe.ps1
+# downloads it from (releases/latest/download/meshless-pipe.exe).
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  pipe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: pipe/go.mod
+          cache-dependency-path: pipe/go.sum
+      - name: build
+        working-directory: pipe
+        run: go build -trimpath -ldflags "-s -w" -o meshless-pipe.exe ./cmd/meshless-pipe
+      - name: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" pipe/meshless-pipe.exe --title "${{ github.ref_name }}" --generate-notes

@@ -1,0 +1,27 @@
+"""Moving files to and from PCs."""
+
+from .. import files
+from ..app import mcp
+
+
+@mcp.tool()
+async def upload_file(device: str, local_path: str, remote_path: str) -> str:
+    """Upload a local file, or a whole folder, to a PC.
+
+    Give absolute paths. A file goes to remote_path; a folder's contents go into the
+    folder remote_path, keeping their layout. Missing folders are made. An existing file
+    at the target is overwritten without warning: check first with run_command
+    (Test-Path) when unsure.
+    """
+    how = await files.upload(device, local_path, remote_path)
+    return f"Uploaded {local_path} -> {device}:{remote_path} ({how})"
+
+
+@mcp.tool()
+async def download_file(device: str, remote_path: str, local_path: str) -> str:
+    """Download a file, or a whole folder, from a PC to this machine.
+
+    Give absolute paths. Missing local folders are made; an existing file is overwritten.
+    """
+    how = await files.download(device, remote_path, local_path)
+    return f"Downloaded {device}:{remote_path} -> {local_path} ({how})"
