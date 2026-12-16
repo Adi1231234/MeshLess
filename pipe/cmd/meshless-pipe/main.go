@@ -1,0 +1,104 @@
+// meshless-pipe: the device service, and the client that forwards a device's port to this machine.
+//
+//	meshless-pipe serve   --config FILE
+//	meshless-pipe service install|uninstall|start|stop|run --config FILE
+//	meshless-pipe forward --device ID --port 22 [--listen 127.0.0.1:0]
+//
+// forward reads the hub URL and the client token from MESHLESS_HUB and MESHLESS_TOKEN.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
+	"path/filepath"
+
+	"github.com/Adi1231234/meshless/pipe/internal/forward"
+	"github.com/Adi1231234/meshless/pipe/internal/serve"
+	"github.com/Adi1231234/meshless/pipe/internal/svc"
+	"github.com/kardianos/service"
+)
+
+func main() {
+	if len(os.Args) < 2 {
+		fail("usage: meshless-pipe serve|service|forward ...")
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	switch os.Args[1] {
+	case "serve":
+		_, cfg := loadConfig(os.Args[2:])
+		serve.Run(ctx, cfg)
+	case "service":
+		runService(os.Args[2:])
+	case "forward":
+		runForward(ctx, os.Args[2:])
+	default:
+		fail("unknown command " + os.Args[1])
+	}
+}
+
+func runService(args []string) {
+	if len(args) < 1 {
+		fail("usage: meshless-pipe service install|uninstall|start|stop|run --config FILE")
+	}
+	path, cfg := loadConfig(args[1:])
+	s, err := svc.New(path, cfg)
+	if err != nil {
+		fail(err.Error())
+	}
+	if args[0] == "run" {
+		svc.LogBeside(path)
+		err = s.Run()
+	} else {
+		err = service.Control(s, args[0])
+	}
+	if err != nil {
+		fail(err.Error())
+	}
+}
+
+func runForward(ctx context.Context, args []string) {
+	flags := flag.NewFlagSet("forward", flag.ExitOnError)
+	device := flags.String("device", "", "device id")
+	port := flags.Int("port", 22, "port on the device")
+	listen := flags.String("listen", "127.0.0.1:0", "local address to listen on")
+	_ = flags.Parse(args)
+	cfg := forward.Config{Hub: os.Getenv("MESHLESS_HUB"), Token: os.Getenv("MESHLESS_TOKEN"),
+		Device: *device, Listen: *listen, Port: *port}
+	if cfg.Hub == "" || cfg.Token == "" || cfg.Device == "" {
+		fail("forward needs --device, and MESHLESS_HUB and MESHLESS_TOKEN in the environment")
+	}
+	if err := forward.Run(ctx, cfg); err != nil {
+		fail(err.Error())
+	}
+}
+
+func loadConfig(args []string) (string, serve.Config) {
+	flags := flag.NewFlagSet("config", flag.ExitOnError)
+	path := flags.String("config", "", "config file (JSON: hub, id, token, ports)")
+	_ = flags.Parse(args)
+	abs, err := filepath.Abs(*path) // the service must find it from any working folder
+	if err != nil {
+		fail(err.Error())
+	}
+	*path = abs
+	var cfg serve.Config
+	data, err := os.ReadFile(*path)
+	if err == nil {
+		err = json.Unmarshal(data, &cfg)
+	}
+	if err != nil || cfg.Hub == "" || cfg.ID == "" || cfg.Token == "" {
+		fail(fmt.Sprintf("config %q: needs hub, id and token (%v)", *path, err))
+	}
+	return *path, cfg
+}
+
+func fail(message string) {
+	log.SetOutput(os.Stderr)
+	log.Fatal(message)
+}

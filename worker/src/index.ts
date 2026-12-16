@@ -1,0 +1,25 @@
+// meshless hub: introduces peers, never carries their data.
+//   /ws/device?id=<id>  a device's own WebSocket (device token, checked by the hub)
+//   /ws/client          a client's signaling WebSocket   (client token)
+//   /api/devices        GET: devices and who is online; POST {id, name}: enroll, returns its token
+//   /api/ice            the STUN (and TURN, when configured) servers peers should use
+import { isClient } from "./auth";
+import type { Env } from "./env";
+import { iceServers } from "./ice";
+
+export { Hub } from "./hub";
+
+const isUpgrade = (request: Request) => request.headers.get("Upgrade")?.toLowerCase() === "websocket";
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    const hub = env.HUB.get(env.HUB.idFromName("hub"));
+    if (pathname === "/ws/device" && isUpgrade(request)) return hub.fetch(request);
+    if (!(await isClient(request, env))) return new Response("unauthorized", { status: 401 });
+    if (pathname === "/ws/client" && isUpgrade(request)) return hub.fetch(request);
+    if (pathname === "/api/devices") return hub.fetch(request);
+    if (pathname === "/api/ice") return Response.json(await iceServers(env));
+    return new Response("not found", { status: 404 });
+  },
+} satisfies ExportedHandler<Env>;
