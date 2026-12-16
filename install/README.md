@@ -19,7 +19,8 @@ Get the device token by enrolling the PC in the hub first (`POST /api/devices`, 
   took about 10 minutes on one PC). It listens on 127.0.0.1 only, accepts only `meshless`,
   and only with the operator's key (`administrators_authorized_keys`). Its firewall rule is
   turned off, since nothing outside the PC needs to reach it.
-- `vnc.ps1`: TightVNC Server as a service (it also shows the sign-in and UAC screens), from its
+- `vnc.ps1`: TightVNC Server as a SYSTEM service, so it can reach the sign-in and UAC screens
+  (whether typing there still works after Windows update KB5080542 is not tested yet), from its
   own MSI with every setting given there: a password, connections from this PC only, no tray
   icon, no firewall opening, and no Java viewer page (which otherwise listens on 5800 on every
   address). The hub keeps the same password as `VNC_PASSWORD` for the web page.

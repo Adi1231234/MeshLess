@@ -1,4 +1,4 @@
-# TightVNC Server as a service (it also shows the sign-in and UAC screens), reachable only from
+# TightVNC Server as a SYSTEM service, so it can reach the sign-in and UAC screens, reachable only from
 # this PC: the pipe brings remote viewers to it. Its own MSI takes every setting, so no config
 # file is written here. VNC passwords are at most 8 characters.
 
