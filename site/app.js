@@ -1,74 +1,38 @@
-// The page: the PCs, and one PC's screen through noVNC over a direct data channel.
-import RFB from "https://cdn.jsdelivr.net/npm/@novnc/novnc@1.7.0/core/rfb.js";
-import { openChannel } from "./peer.js";
+// The page: the list of PCs, and one PC's screen in a view of its own. Opening a screen adds a
+// history entry, so the phone's Back button returns to the list as well.
+import { listDevices } from "./devices.js";
+import { $, showView } from "./dom.js";
+import { leaveFullscreen, setupFullscreen } from "./fullscreen.js";
+import { ctrlAltDel, endScreen, retryScreen, showScreen } from "./screen.js";
 
-const hub = location.origin;
-const $ = (id) => document.getElementById(id);
-let current = null; // {rfb, close} of the screen on show
-
-// The page is signed in by Cloudflare Access (Google), which also signs every request it makes.
-// When that sign-in has run out, loading the page again leads through the sign-in.
-async function api(path) {
-  const reply = await fetch(hub + path);
-  if (reply.status === 401 || reply.redirected) {
-    location.reload();
-    throw new Error("signing in again");
-  }
-  return reply.json();
+function greet() {
+  const hour = new Date().getHours();
+  const greetings = [[5, "לילה טוב"], [12, "בוקר טוב"], [17, "צהריים טובים"], [21, "ערב טוב"], [24, "לילה טוב"]];
+  $("hello").textContent = greetings.find(([until]) => hour < until)[1];
 }
 
-function status(text) {
-  $("status").textContent = text;
+const refresh = () => listDevices(open);
+
+function open(device) {
+  if (!history.state?.screen) history.pushState({ screen: true }, "");
+  showScreen(device);
 }
 
-async function listDevices() {
-  const devices = await api("/api/devices");
-  $("devices").replaceChildren(...devices.map((device) => {
-    const item = document.createElement("li");
-    const button = document.createElement("button");
-    button.textContent = device.name || device.id;
-    button.disabled = !device.online;
-    button.className = device.online ? "online" : "offline";
-    button.onclick = () => showScreen(device);
-    item.append(button);
-    return item;
-  }));
-}
-
-function endScreen() {
-  current?.rfb.disconnect();
-  current?.close();
-  current = null;
-}
-
-async function showScreen(device) {
+function backToList() {
+  leaveFullscreen();
   endScreen();
-  status(`מתחבר ל-${device.name}...`);
-  try {
-    const link = await openChannel(hub, device.id, "screen", () => status(`החיבור ל-${device.name} נסגר`));
-    // No await between the channel opening and noVNC taking it: the server speaks first, and a
-    // message that comes before noVNC listens is lost.
-    const rfb = new RFB($("screen"), link.channel);
-    rfb.scaleViewport = true;
-    rfb.showDotCursor = true; // the picture has no mouse pointer of its own
-    rfb.addEventListener("connect", () => status(device.name));
-    rfb.addEventListener("disconnect", () => status(`המסך של ${device.name} נסגר`));
-    current = { rfb, close: link.close };
-  } catch (error) {
-    status(`${device.name}: ${error.message}`);
-  }
+  showView("list");
+  refresh();
 }
 
-async function start() {
-  try {
-    await listDevices();
-    status("בחר מחשב");
-  } catch (error) {
-    status(error.message);
-  }
-}
-
-$("refresh").onclick = () => listDevices().catch((error) => status(error.message));
-$("disconnect").onclick = () => { endScreen(); status("בחר מחשב"); };
-$("cad").onclick = () => current?.rfb.sendCtrlAltDel(); // the lock screen wants it before typing
-start();
+$("refresh").onclick = refresh;
+$("disconnect").onclick = () => (history.state?.screen ? history.back() : backToList());
+$("cad").onclick = ctrlAltDel;
+$("retry").onclick = retryScreen;
+addEventListener("popstate", backToList);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && document.body.dataset.view === "list") refresh();
+});
+setupFullscreen();
+greet();
+refresh();

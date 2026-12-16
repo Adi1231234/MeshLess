@@ -1,0 +1,45 @@
+/* The screen view: a slim bar above the PC's picture, which takes all the room left. */
+body[data-view="list"] #viewer, body[data-view="screen"] #list { display: none; }
+body[data-view="screen"] { height: 100dvh; overflow: hidden; overscroll-behavior: none; }
+
+#viewer { height: 100dvh; display: flex; flex-direction: column; }
+#viewer:fullscreen { background: #000; }
+
+.bar {
+  display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line);
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px
+    max(10px, env(safe-area-inset-left));
+  background: var(--surface); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+.who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; margin: 0 6px; font-size: 17px; }
+.who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#fullscreen .leave, #fullscreen[aria-pressed="true"] .enter { display: none; }
+#fullscreen[aria-pressed="true"] .leave { display: block; }
+
+.stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0b0d18; }
+#screen { position: absolute; inset: 0; touch-action: none; }
+
+.overlay {
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px;
+  padding: 24px; text-align: center; color: #eef0ff;
+  background: radial-gradient(circle at 50% 40%, #262a63, #0b0d18 70%);
+  transition: opacity .35s, visibility .35s;
+}
+#viewer[data-state="live"] .overlay { opacity: 0; visibility: hidden; }
+#status { max-width: 34ch; margin: 0; font-size: 18px; line-height: 1.5; }
+.spinner {
+  width: 52px; height: 52px; border-radius: 50%; border: 4px solid #ffffff22; border-top-color: #8b8bff;
+  animation: spin .9s linear infinite;
+}
+#viewer:not([data-state="ended"]) #retry, #viewer[data-state="ended"] .spinner { display: none; }
+
+@media (min-width: 900px) {
+  .stage { margin: 14px; border-radius: 18px; box-shadow: var(--shadow); }
+  #viewer:fullscreen .stage { margin: 0; border-radius: 0; }
+}
+@media (max-width: 560px) {
+  #disconnect .label, #cad .i { display: none; }
+  #disconnect { width: 44px; padding: 0; }
+  #cad { padding: 0 12px; font-size: 14px; }
+  .who { font-size: 16px; }
+}
