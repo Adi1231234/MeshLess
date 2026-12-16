@@ -7,6 +7,9 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
   "observability": { "enabled": true },
+  // PCs and programs use the Worker's own workers.dev address; keep it on when the site has its own domain.
+  "workers_dev": true,
+  "preview_urls": false,
   // The web page (site/), served only on the site's address and only after sign-in (src/index.ts).
   "assets": { "directory": "../site", "binding": "ASSETS", "run_worker_first": true }
   // Secrets (wrangler secret put): CLIENT_TOKEN; for the site SITE_HOST, ACCESS_TEAM, ACCESS_AUD

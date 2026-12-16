@@ -35,8 +35,9 @@ For local runs put `CLIENT_TOKEN=...` in `.dev.vars` (ignored by git) and run `n
 The web page is served only on an address of its own, behind Cloudflare Access; PCs and
 programs keep using the Worker's `workers.dev` address with their tokens.
 
-1. Add a domain to the Cloudflare account, and deploy with it:
-   `npx wrangler deploy --domain hub.example.com`.
+1. Add a domain to the Cloudflare account, and deploy with it (on every deploy):
+   `npx wrangler deploy --domain hub.example.com`. `workers_dev: true` in `wrangler.jsonc`
+   keeps the `workers.dev` address on beside it; without it wrangler turns that address off.
 2. Zero Trust: add Google as a login method, and a self-hosted Access application for that
    address with a policy that allows your email addresses.
 3. Tell the Worker (kept out of this public repo):
