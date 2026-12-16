@@ -6,6 +6,9 @@
     "bindings": [{ "name": "HUB", "class_name": "Hub" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
-  "observability": { "enabled": true }
-  // Secrets (wrangler secret put): CLIENT_TOKEN, and optionally TURN_KEY_ID + TURN_KEY_TOKEN.
+  "observability": { "enabled": true },
+  // The web page (site/). Its files hold nothing secret; everything it shows needs the token.
+  "assets": { "directory": "../site" }
+  // Secrets (wrangler secret put): CLIENT_TOKEN, VNC_PASSWORD, and optionally TURN_KEY_ID +
+  // TURN_KEY_TOKEN.
 }

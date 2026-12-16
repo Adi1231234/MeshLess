@@ -3,6 +3,7 @@ import type { IceEnv } from "./ice";
 export interface Env extends IceEnv {
   HUB: DurableObjectNamespace;
   CLIENT_TOKEN: string;
+  VNC_PASSWORD?: string;
 }
 
 /** Who sent a signaling message, as the hub tags its socket: "device:<id>" or "client:<uuid>". */

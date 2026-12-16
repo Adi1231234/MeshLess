@@ -5,7 +5,7 @@ Run once per PC, as administrator. Running it again updates the pipe and repairs
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 `
   -Hub https://hub.example.workers.dev -DeviceId pc-1 -DeviceToken <token> `
-  -AdminKey "ssh-ed25519 AAAA... operator"
+  -AdminKey "ssh-ed25519 AAAA... operator" -VncPassword <8 characters>
 ```
 
 Get the device token by enrolling the PC in the hub first (`POST /api/devices`, see
@@ -19,6 +19,10 @@ Get the device token by enrolling the PC in the hub first (`POST /api/devices`, 
   took about 10 minutes on one PC). It listens on 127.0.0.1 only, accepts only `meshless`,
   and only with the operator's key (`administrators_authorized_keys`). Its firewall rule is
   turned off, since nothing outside the PC needs to reach it.
+- `vnc.ps1`: TightVNC Server as a service (it also shows the sign-in and UAC screens), from its
+  own MSI with every setting given there: a password, connections from this PC only, no tray
+  icon, no firewall opening, and no Java viewer page (which otherwise listens on 5800 on every
+  address). The hub keeps the same password as `VNC_PASSWORD` for the web page.
 - `pipe.ps1`: `meshless-pipe` as a service that starts with Windows, with its config in
   `%ProgramData%\meshless`, readable only by SYSTEM and administrators.
 
