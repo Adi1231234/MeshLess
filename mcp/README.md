@@ -10,7 +10,9 @@ Libraries: [mcp](https://pypi.org/project/mcp/) (FastMCP), [asyncssh](https://py
 ## Tools
 
 - `list_devices`: every PC and whether it is online.
-- `run_command`: PowerShell on one or many PCs at once, with a real timeout.
+- `run_command`: PowerShell on one or many PCs at once, with a real timeout, as SYSTEM.
+- `run_command_as_user`: the same, as the person signed in at the screen.
+- `device_toast`: a notification on that person's screen.
 - `upload_file`, `download_file`: a file or a whole folder, folders made as needed.
 - `probe_devices`, `device_info`, `device_power` (refuses without `confirm=True`).
 

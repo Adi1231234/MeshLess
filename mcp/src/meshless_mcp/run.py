@@ -8,6 +8,8 @@ from .link import connect
 from .remote import LAUNCH, stdin_for
 
 STOP_SECONDS = 10  # for the PC to end a timed-out command once its stdin closes
+# Asks the SSH server inside meshless-pipe to run the command as the person at the screen.
+_AS_USER = {"MESHLESS_AS": "user"}
 
 
 async def _collect(stream, into: list[str]) -> None:
@@ -19,8 +21,9 @@ def _unreachable(device: str, error: BaseException) -> dict:
     return {"complete": False, "result": f"could not reach {device}: {error}", "exit_code": None}
 
 
-async def run(device: str, command: str, timeout: float) -> dict:
-    """{"complete", "result", "exit_code"} for `command` run as administrator on `device`.
+async def run(device: str, command: str, timeout: float, as_user: bool = False) -> dict:
+    """{"complete", "result", "exit_code"} for `command` run on `device`, as SYSTEM or, with
+    `as_user`, as the person signed in at its screen.
 
     The command's output, every stream, comes on stdout (remote/runner.ps1). powershell.exe's
     own stderr carries only its serialized progress and errors (CLIXML), so it is shown only
@@ -28,7 +31,8 @@ async def run(device: str, command: str, timeout: float) -> dict:
     with everything it started, and the channel ends."""
     try:
         conn = await connect(device)
-        proc = await conn.create_process(LAUNCH, encoding="utf-8", errors="replace")
+        proc = await conn.create_process(LAUNCH, env=_AS_USER if as_user else (),
+                                         encoding="utf-8", errors="replace")
     except (OSError, asyncssh.Error, asyncio.TimeoutError) as error:
         return _unreachable(device, error)
     proc.stdin.write(stdin_for(command))  # stdin stays open: closing it stops the command
@@ -54,7 +58,8 @@ async def run(device: str, command: str, timeout: float) -> dict:
     return {"complete": True, "result": result, "exit_code": proc.exit_status}
 
 
-async def run_many(devices: list[str], command: str, timeout: float) -> dict[str, dict]:
+async def run_many(devices: list[str], command: str, timeout: float,
+                   as_user: bool = False) -> dict[str, dict]:
     """`run` on every device at once, keyed by device."""
-    replies = await asyncio.gather(*(run(d, command, timeout) for d in devices))
+    replies = await asyncio.gather(*(run(d, command, timeout, as_user) for d in devices))
     return dict(zip(devices, replies))

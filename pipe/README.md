@@ -48,7 +48,9 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   with backpressure.
 - `internal/serve`: the device side. `internal/forward`: the operator side.
 - `internal/sshd`: the SSH server: commands run through `cmd.exe /c` as Windows' own OpenSSH
-  does, files over SFTP with Windows paths written `/C:/...`. Only the configured keys get in.
+  does (as SYSTEM, or as the person signed in at the screen when the session sets
+  `MESHLESS_AS=user`); files over SFTP with Windows paths written `/C:/...`. Only the
+  configured keys get in.
 - `internal/session`: starts the screen helper in the signed-in user's session, and presses
   Ctrl+Alt+Del for it (only a service may).
 - `internal/screen`: the screen helper, `meshless-pipe screen-helper`: an RFB server on its stdin

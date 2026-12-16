@@ -4,9 +4,9 @@ Remote management for a small fleet of Windows PCs with **no central server**.
 Every PC connects **directly** to the others, peer to peer. A small on-demand service on
 your own Cloudflare account only introduces the peers; it never carries their data.
 
-**Status:** working on one PC: commands, files and the screen, all over a direct connection.
-The screen works on the lock screen too (Ctrl+Alt+Del, then the PIN). Not yet: sign-in with
-Cloudflare Access (the page uses the client token), and running a command as the signed-in user.
+**Status:** working on several PCs: commands, files and the screen, all over a direct connection.
+The screen works on the lock screen too (Ctrl+Alt+Del, then the PIN). Commands run as SYSTEM or
+as the person at the screen. Not yet: sign-in with Cloudflare Access (the page uses the client token).
 
 ## Why
 Self-hosted remote management (MeshCentral and similar) routes everything through one

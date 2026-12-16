@@ -27,3 +27,20 @@ async def run_command(devices: list[str], command: str,
     every stream merged) and "exit_code".
     """
     return await run_many(devices, command, timeout_seconds)
+
+
+@mcp.tool()
+async def run_command_as_user(devices: list[str], command: str,
+                              timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS) -> dict[str, dict]:
+    """Run a PowerShell command as the person signed in at each PC's screen, not as SYSTEM.
+
+    Use it when the command needs that person's context: their HKCU registry, their files
+    and settings, their running programs, or something shown on their screen. It runs with
+    their own rights (no administrator rights under UAC), in their home folder. Nothing
+    appears on their screen unless the command itself shows something.
+
+    Works only while someone is signed in (a locked screen counts); otherwise that PC's
+    reply says so and the command does not run. Everything else (concurrency, timeout,
+    output, Start-Process) is exactly as in run_command.
+    """
+    return await run_many(devices, command, timeout_seconds, as_user=True)
