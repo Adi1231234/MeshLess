@@ -3,8 +3,8 @@ package serve
 import (
 	"errors"
 
-	"github.com/Adi1231234/meshless/pipe/internal/peer"
-	"github.com/Adi1231234/meshless/pipe/internal/signal"
+	"github.com/Adi1231234/MeshLess/pipe/internal/peer"
+	"github.com/Adi1231234/MeshLess/pipe/internal/signal"
 	"github.com/pion/webrtc/v4"
 )
 

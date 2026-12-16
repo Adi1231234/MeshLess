@@ -7,7 +7,7 @@ directly.
 ## Routes
 
 - `GET /ws/device?id=<id>`: a device's WebSocket, authorised by its own device token.
-- `GET /ws/client`: a client's WebSocket (the MCP, the site, `meshless-pipe forward`).
+- `GET /ws/client`: a client's WebSocket (the MCP, the site, `MeshLess-pipe forward`).
 - `GET /api/devices`: the enrolled devices, each with `online`.
 - `POST /api/devices {"id", "name"}`: enroll a device and get its token (shown once).
 - `DELETE /api/devices?id=<id>`: remove a device; its token stops working and its connection closes.

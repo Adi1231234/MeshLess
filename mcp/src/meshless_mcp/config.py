@@ -2,9 +2,9 @@
 
 MESHLESS_HUB    the hub URL (required)
 MESHLESS_TOKEN  the client token; without it, the file MESHLESS_TOKEN_FILE
-                (default ~/.meshless/client-token) is read
-MESHLESS_KEY    the SSH private key (default ~/.meshless/id_ed25519)
-MESHLESS_PIPE   the meshless-pipe program (default: found on PATH)
+                (default ~/.MeshLess/client-token) is read
+MESHLESS_KEY    the SSH private key (default ~/.MeshLess/id_ed25519)
+MESHLESS_PIPE   the MeshLess-pipe program (default: found on PATH)
 """
 
 import os
@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-HOME = Path.home() / ".meshless"
-SSH_USER = "MeshLess"  # any name works: the SSH server inside meshless-pipe checks only the key
+HOME = Path.home() / ".MeshLess"
+SSH_USER = "MeshLess"  # any name works: the SSH server inside MeshLess-pipe checks only the key
 
 
 @dataclass(frozen=True)
@@ -33,9 +33,9 @@ def _token() -> str:
 
 @cache
 def config() -> Config:
-    pipe = os.environ.get("MESHLESS_PIPE") or shutil.which("meshless-pipe")
+    pipe = os.environ.get("MESHLESS_PIPE") or shutil.which("MeshLess-pipe")
     if not pipe:
-        raise RuntimeError("meshless-pipe was not found: put it on PATH or set MESHLESS_PIPE")
+        raise RuntimeError("MeshLess-pipe was not found: put it on PATH or set MESHLESS_PIPE")
     return Config(
         hub=os.environ["MESHLESS_HUB"].rstrip("/"),
         token=_token(),

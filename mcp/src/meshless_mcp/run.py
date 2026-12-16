@@ -8,7 +8,7 @@ from .link import connect, forget
 from .remote import LAUNCH, stdin_for
 
 STOP_SECONDS = 10  # for the PC to end a timed-out command once its stdin closes
-# Asks the SSH server inside meshless-pipe to run the command as the person at the screen.
+# Asks the SSH server inside MeshLess-pipe to run the command as the person at the screen.
 _AS_USER = {"MESHLESS_AS": "user"}
 
 

@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Adi1231234/meshless/pipe/internal/serve"
+	"github.com/Adi1231234/MeshLess/pipe/internal/serve"
 	"github.com/kardianos/service"
 	"gopkg.in/natefinch/lumberjack.v2"
 )
 
-const Name = "meshless-pipe"
+const Name = "MeshLess-pipe"
 
 // stopWait bounds how long Stop waits for the device side to close its connections: Windows
 // expects a service to stop within a few seconds.

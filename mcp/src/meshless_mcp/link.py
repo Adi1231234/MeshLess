@@ -1,4 +1,4 @@
-"""One SSH connection per PC, through a `meshless-pipe forward` this process starts and owns.
+"""One SSH connection per PC, through a `MeshLess-pipe forward` this process starts and owns.
 
 Every call to a PC shares its connection: SSH carries each command on a channel of its own, so
 calls run side by side. A connection is made on first use and dropped as soon as either the

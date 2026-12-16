@@ -29,5 +29,5 @@ async def _lifespan(_: FastMCP) -> AsyncIterator[None]:
         await close_all()
 
 
-mcp = FastMCP("meshless", instructions=INSTRUCTIONS, lifespan=_lifespan)
+mcp = FastMCP("MeshLess", instructions=INSTRUCTIONS, lifespan=_lifespan)
 

@@ -1,7 +1,7 @@
 // MeshLess hub: introduces peers, never carries their data. It answers on two addresses:
 // - the site's address (SITE_HOST): the web page and its API, for people signed in through
 //   Cloudflare Access (see access.ts);
-// - its own address: PCs and programs (the MCP, `meshless-pipe forward`), each with its token.
+// - its own address: PCs and programs (the MCP, `MeshLess-pipe forward`), each with its token.
 // Routes:
 //   /ws/device?id=<id>  a device's own WebSocket (device token, checked by the hub; own address)
 //   /ws/client          a client's signaling WebSocket

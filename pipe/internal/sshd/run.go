@@ -7,7 +7,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"github.com/Adi1231234/meshless/pipe/internal/session"
+	"github.com/Adi1231234/MeshLess/pipe/internal/session"
 )
 
 // run starts command the way the system's own SSH server would (an empty one is a shell), as the

@@ -15,12 +15,12 @@ Get the device token by enrolling the PC in the hub first (`POST /api/devices`, 
 
 - `sas.ps1`: lets services press Ctrl+Alt+Del (the `SoftwareSASGeneration` policy), so the
   screen can open the sign-in box on the lock screen.
-- `pipe.ps1`: `meshless-pipe` as a SYSTEM service that starts with Windows, with its config
-  and SSH host key in `%ProgramData%\meshless`, readable only by SYSTEM and administrators.
+- `pipe.ps1`: `MeshLess-pipe` as a SYSTEM service that starts with Windows, with its config
+  and SSH host key in `%ProgramData%\MeshLess`, readable only by SYSTEM and administrators.
   `-AdminKey` goes into that config: the only key its SSH server accepts. Commands run as SYSTEM.
 
 No account is created, and nothing else is installed: no VNC server, and not Windows' own
-OpenSSH Server. The screen is inside `meshless-pipe` too.
+OpenSSH Server. The screen is inside `MeshLess-pipe` too.
 
 ## Remove
 

@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Adi1231234/meshless/pipe/internal/bridge"
-	"github.com/Adi1231234/meshless/pipe/internal/peer"
-	"github.com/Adi1231234/meshless/pipe/internal/signal"
+	"github.com/Adi1231234/MeshLess/pipe/internal/bridge"
+	"github.com/Adi1231234/MeshLess/pipe/internal/peer"
+	"github.com/Adi1231234/MeshLess/pipe/internal/signal"
 	"github.com/google/uuid"
 	"github.com/pion/webrtc/v4"
 )

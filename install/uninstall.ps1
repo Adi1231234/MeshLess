@@ -7,5 +7,5 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib.ps1"
 . "$PSScriptRoot\pipe.ps1"
 
-Uninstall-MeshlessPipe
+Uninstall-MeshLessPipe
 Write-Host 'MeshLess is removed from this PC.'

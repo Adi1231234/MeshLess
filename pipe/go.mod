@@ -1,4 +1,4 @@
-module github.com/Adi1231234/meshless/pipe
+module github.com/Adi1231234/MeshLess/pipe
 
 go 1.27.0
 

@@ -12,7 +12,7 @@ here are placeholders.
   198.51.100.54, others 203.0.113.188. Punching worked only once both were offered. So the hub
   hands out STUN servers in several networks (`worker/src/ice.ts`), and every address found
   is offered. Tested from a home network and from a phone hotspot, both ways.
-  Confirmed with the real pipe (2026-12-17): with IPv6 blocked for meshless-pipe on a store
+  Confirmed with the real pipe (2026-12-17): with IPv6 blocked for MeshLess-pipe on a store
   PC, a laptop on a phone hotspot reached it over IPv4 directly (server reflexive, no relay) in
   1 s; a command, an 8 MB upload and the screen all worked.
 - **Windows keeps many temporary IPv6 addresses.** Offering all of them made pion try hundreds
@@ -26,7 +26,7 @@ here are placeholders.
 
 - The first version used Windows' own OpenSSH Server with a hidden local administrator account
   for the operator's key. It worked, but meant three programs to install and an extra account.
-  Now one program does it: the SSH server inside meshless-pipe, running as SYSTEM, which
+  Now one program does it: the SSH server inside MeshLess-pipe, running as SYSTEM, which
   accepts only the keys in its config. Nothing listens on the network.
 - What Windows' sshd taught (kept because the MCP's runner still follows it):
   - It put each command in a job (flags 0x2800) that ended everything the command left
@@ -63,7 +63,7 @@ here are placeholders.
 - noVNC reads what it was sent only when new data arrives. A server that sends its version and
   its security types together leaves noVNC stuck at "connecting"; each step must wait for the
   viewer's answer.
-- The screen moved from TightVNC into `meshless-pipe` (2026-12), as MeshCentral's agent does it:
+- The screen moved from TightVNC into `MeshLess-pipe` (2026-12), as MeshCentral's agent does it:
   one program and one service per PC. Measured at 1920x1080 over the direct path: the first
   full picture is about 370 KB (JPEG) in 0.4 s, and later updates send only the changed tiles.
 - Ctrl+Alt+Del from a service needs the `SoftwareSASGeneration` policy to allow services; the
