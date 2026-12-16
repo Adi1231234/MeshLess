@@ -39,6 +39,9 @@ func Run(ctx context.Context, cfg Config) error {
 	if err != nil {
 		return err
 	}
+	// A device that closes its end (its service stopping) ends the data side at once; the
+	// connection state would show it only once the path has been silent for 25 s.
+	pc.SCTP().OnClose(func(error) { once.Do(func() { close(failed) }) })
 	defer pc.Close()
 	ln, err := net.Listen("tcp", cfg.Listen)
 	if err != nil {

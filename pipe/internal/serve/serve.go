@@ -34,8 +34,11 @@ type device struct {
 }
 
 // Run stays connected to the hub until ctx ends, reconnecting after a failure with a growing pause.
+// When ctx ends it closes every direct connection before it returns, so each client hears at once
+// that this end is gone (otherwise it notices only after the path has been silent for 25 s).
 func Run(ctx context.Context, cfg Config) {
 	d := &device{cfg: cfg, sessions: map[string]*webrtc.PeerConnection{}}
+	defer d.closeSessions()
 	if len(cfg.AdminKeys) > 0 {
 		server, err := sshd.New(cfg.HostKeyFile, cfg.AdminKeys)
 		if err != nil {

@@ -57,6 +57,11 @@ class Link:
         self._keep(self._end_together(conn, proc))
         return conn
 
+    def forget(self, conn: asyncssh.SSHClientConnection) -> None:
+        """Stops handing out `conn`, found closed, even before its ending is noticed below."""
+        if self._conn is conn:
+            self._conn = None
+
     async def close(self) -> None:
         """Ends the connection and the forward, and waits until both are gone."""
         if self._conn is not None:
@@ -94,6 +99,12 @@ _links: dict[str, Link] = {}
 async def connect(device: str) -> asyncssh.SSHClientConnection:
     """The SSH connection to `device`, made now if there is none."""
     return await _links.setdefault(device, Link(device)).connection()
+
+
+def forget(device: str, conn: asyncssh.SSHClientConnection) -> None:
+    """The next connect(device) makes a new connection instead of handing out `conn`."""
+    if device in _links:
+        _links[device].forget(conn)
 
 
 async def close_all() -> None:

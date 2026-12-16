@@ -4,7 +4,7 @@ import asyncio
 
 import asyncssh
 
-from .link import connect
+from .link import connect, forget
 from .remote import LAUNCH, stdin_for
 
 STOP_SECONDS = 10  # for the PC to end a timed-out command once its stdin closes
@@ -21,6 +21,24 @@ def _unreachable(device: str, error: BaseException) -> dict:
     return {"complete": False, "result": f"could not reach {device}: {error}", "exit_code": None}
 
 
+async def _start(device: str, as_user: bool) -> asyncssh.SSHClientProcess:
+    """The command's process on `device`: its channel open, nothing sent to it yet.
+
+    A PC that lost power or its network could not say it was going, so its connection looks
+    alive until the path has been silent for a while. When that connection turns out closed
+    while the channel opens, the command has not run: it gets a new connection and one more try."""
+    for attempt in range(2):
+        conn = await connect(device)
+        try:
+            return await conn.create_process(LAUNCH, env=_AS_USER if as_user else (),
+                                             encoding="utf-8", errors="replace")
+        except (asyncssh.ChannelOpenError, asyncssh.ConnectionLost):
+            if attempt or not conn.is_closed():
+                raise
+            forget(device, conn)
+    raise AssertionError("unreachable")
+
+
 async def run(device: str, command: str, timeout: float, as_user: bool = False) -> dict:
     """{"complete", "result", "exit_code"} for `command` run on `device`, as SYSTEM or, with
     `as_user`, as the person signed in at its screen.
@@ -30,9 +48,7 @@ async def run(device: str, command: str, timeout: float, as_user: bool = False) 
     when the runner itself failed. On timeout stdin is closed: the PC then stops the command
     with everything it started, and the channel ends."""
     try:
-        conn = await connect(device)
-        proc = await conn.create_process(LAUNCH, env=_AS_USER if as_user else (),
-                                         encoding="utf-8", errors="replace")
+        proc = await _start(device, as_user)
     except (OSError, asyncssh.Error, asyncio.TimeoutError) as error:
         return _unreachable(device, error)
     proc.stdin.write(stdin_for(command))  # stdin stays open: closing it stops the command
