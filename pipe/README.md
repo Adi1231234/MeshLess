@@ -4,8 +4,9 @@
 introduces them.
 
 - On each managed PC it runs as a Windows service under SYSTEM (`serve`). A data channel
-  labelled `ssh` reaches the SSH server inside it; one labelled `tcp:<port>` reaches that port on
-  127.0.0.1, for the ports named in its config only (VNC on 5900).
+  labelled `ssh` reaches the SSH server inside it; one labelled `screen` reaches the screen
+  helper (below); one labelled `tcp:<port>` reaches that port on 127.0.0.1, for the ports named
+  in its config only (none by default).
 - On the operator's side `forward` opens a local port that leads to one of those targets.
 
 ## Use
@@ -14,7 +15,7 @@ On a managed PC, with a config such as `C:\ProgramData\meshless\pipe.json`:
 
 ```json
 {"hub": "https://hub.example.workers.dev", "id": "pc-1", "token": "<device token>",
- "admin_keys": ["ssh-ed25519 AAAA... operator"], "ports": ["5900"]}
+ "admin_keys": ["ssh-ed25519 AAAA... operator"]}
 ```
 
 ```
@@ -36,20 +37,31 @@ meshless-pipe forward --device pc-1 --target ssh --listen 127.0.0.1:0
 ```
 
 It prints `ready <address>` once the direct connection is up; connect to that address, e.g.
-`ssh -p <port> -i <key> admin@127.0.0.1 "dir C:\"` or `sftp -P <port> ...`. `--target tcp:5900`
-leads to the PC's VNC server instead.
+`ssh -p <port> -i <key> admin@127.0.0.1 "dir C:\"` or `sftp -P <port> ...`. `--target screen`
+leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
 
 ## Layout
 
 - `internal/signal`: the WebSocket to the hub.
 - `internal/peer`: one WebRTC connection, its network filters and candidate timing.
-- `internal/bridge`: one data channel to one TCP connection, with backpressure.
+- `internal/bridge`: one data channel to one stream (a TCP connection or the screen helper),
+  with backpressure.
 - `internal/serve`: the device side. `internal/forward`: the operator side.
 - `internal/sshd`: the SSH server: commands run through `cmd.exe /c` as Windows' own OpenSSH
   does, files over SFTP with Windows paths written `/C:/...`. Only the configured keys get in.
+- `internal/session`: starts the screen helper in the signed-in user's session, and presses
+  Ctrl+Alt+Del for it (only a service may).
+- `internal/screen`: the screen helper, `meshless-pipe screen-helper`: an RFB server on its stdin
+  and stdout that captures the screen and types and clicks with `SendInput`.
 - `internal/svc`: the Windows service and its log.
 
 ## Findings that shaped it
+
+- The screen follows MeshCentral's agent: a service in session 0 sees no desktop, so for each
+  viewer it starts a copy of itself in the user's session with its own token (the session id
+  changed), and that copy follows whichever desktop has the input (the normal one, or the sign-in
+  and UAC one). Capture is `kbinani/screenshot`; input and Ctrl+Alt+Del are Windows calls through
+  `x/sys/windows`. No separate VNC server is installed.
 
 - Windows keeps many temporary IPv6 addresses; gathering all of them made connecting take
   20 s or fail. Only the IPv6 address the OS itself would use is offered, and virtual adapters

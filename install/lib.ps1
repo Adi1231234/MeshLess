@@ -1,7 +1,6 @@
 # Helpers shared by the install steps.
 
 $MeshlessData = Join-Path $env:ProgramData 'meshless'
-$MeshlessUser = 'meshless'
 $AdminsSid = 'S-1-5-32-544'
 $SystemSid = 'S-1-5-18'
 

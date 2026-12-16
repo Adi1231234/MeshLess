@@ -39,11 +39,18 @@ here are placeholders.
 
 ## The screen
 
-- noVNC 1.7 takes an `RTCDataChannel` in place of a WebSocket. The VNC server speaks first, so
-  the channel must be handed to noVNC in the task it opens in, or the screen stays blank.
-- TightVNC's MSI takes every setting on its command line; without `ACCEPTHTTPCONNECTIONS=0`
-  it also serves a Java viewer page on port 5800 on every address.
+- noVNC 1.7 takes an `RTCDataChannel` in place of a WebSocket. The screen server speaks first,
+  so the channel must be handed to noVNC in the task it opens in, or the screen stays blank.
+- noVNC reads what it was sent only when new data arrives. A server that sends its version and
+  its security types together leaves noVNC stuck at "connecting"; each step must wait for the
+  viewer's answer.
+- The screen moved from TightVNC into `meshless-pipe` (2026-12), as MeshCentral's agent does it:
+  one program and one service per PC. Measured at 1920x1080 over the direct path: the first
+  full picture is about 370 KB (JPEG) in 0.4 s, and later updates send only the changed tiles.
+- Ctrl+Alt+Del from a service needs the `SoftwareSASGeneration` policy to allow services; the
+  installer sets it.
 
-- The UAC prompt and the lock screen, tested through the site (TightVNC as SYSTEM, Windows 11
-  23H2): the UAC prompt showed and took keys and clicks. On the lock screen, the first picture
-  ignored keys and clicks, but Ctrl+Alt+Del opened the PIN box and typing there worked.
+- The UAC prompt and the lock screen, tested through the site on Windows 11 23H2: with TightVNC
+  as SYSTEM, the UAC prompt showed and took keys and clicks. With the built-in screen, the lock
+  screen's Ctrl+Alt+Del button opened the PIN box, typed digits and Backspace reached it, and a
+  click opened the language menu.

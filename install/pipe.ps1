@@ -18,7 +18,7 @@ function Write-PipeConfig([string] $Hub, [string] $DeviceId, [string] $DeviceTok
     Protect-AdminOnly $MeshlessData
     $path = Join-Path $MeshlessData 'pipe.json'
     $config = [ordered]@{ hub = $Hub; id = $DeviceId; token = $DeviceToken
-        admin_keys = @($AdminKey.Trim()); ports = @('5900') }
+        admin_keys = @($AdminKey.Trim()) }
     Set-PlainText $path ($config | ConvertTo-Json)
     $path
 }
@@ -29,8 +29,10 @@ function Install-MeshlessPipe([string] $Hub, [string] $DeviceId, [string] $Devic
     $config = Write-PipeConfig $Hub $DeviceId $DeviceToken $AdminKey
     if (Get-Service meshless-pipe -ErrorAction SilentlyContinue) {
         Stop-Service meshless-pipe
-        # Windows reports the service stopped a moment before its process ends and lets go of the exe.
-        Get-Process meshless-pipe -ErrorAction SilentlyContinue | Wait-Process -Timeout 30
+        # Windows reports the service stopped a moment before its processes (the service and any
+        # screen helper) end and let go of the exe. WaitForExit, since Wait-Process throws for a
+        # process that ends while it starts waiting.
+        foreach ($p in @(Get-Process meshless-pipe -ErrorAction SilentlyContinue)) { [void]$p.WaitForExit(30000) }
         Invoke-Checked $exe @('service', 'uninstall', '--config', $config)
     }
     Move-Item $download $exe -Force         # replaced only once the old service has stopped

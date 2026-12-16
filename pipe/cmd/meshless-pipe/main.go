@@ -2,7 +2,8 @@
 //
 //	meshless-pipe serve   --config FILE
 //	meshless-pipe service install|uninstall|start|stop|run --config FILE
-//	meshless-pipe forward --device ID [--target ssh|tcp:PORT] [--listen 127.0.0.1:0] [--until-stdin-closes]
+//	meshless-pipe forward --device ID [--target ssh|screen|tcp:PORT] [--listen 127.0.0.1:0] [--until-stdin-closes]
+//	meshless-pipe screen-helper   (started by the service itself, see internal/session)
 //
 // forward reads the hub URL and the client token from MESHLESS_HUB and MESHLESS_TOKEN.
 package main
@@ -19,6 +20,7 @@ import (
 	"path/filepath"
 
 	"github.com/Adi1231234/meshless/pipe/internal/forward"
+	"github.com/Adi1231234/meshless/pipe/internal/screen"
 	"github.com/Adi1231234/meshless/pipe/internal/serve"
 	"github.com/Adi1231234/meshless/pipe/internal/svc"
 	"github.com/kardianos/service"
@@ -26,7 +28,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fail("usage: meshless-pipe serve|service|forward ...")
+		fail("usage: meshless-pipe serve|service|forward|screen-helper ...")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
@@ -38,6 +40,10 @@ func main() {
 		runService(os.Args[2:])
 	case "forward":
 		runForward(ctx, os.Args[2:])
+	case "screen-helper":
+		if err := screen.RunHelper(); err != nil {
+			fail(err.Error())
+		}
 	default:
 		fail("unknown command " + os.Args[1])
 	}

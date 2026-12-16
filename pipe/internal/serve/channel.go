@@ -1,6 +1,7 @@
 package serve
 
 import (
+	"io"
 	"log"
 	"net"
 	"slices"
@@ -8,15 +9,17 @@ import (
 	"time"
 
 	"github.com/Adi1231234/meshless/pipe/internal/bridge"
+	"github.com/Adi1231234/meshless/pipe/internal/session"
 	"github.com/pion/webrtc/v4"
 )
 
 // serveChannel joins a data channel to what its label names: "ssh" is the SSH server inside
-// this program, "tcp:<port>" is that port on this machine, for the allowed ports only.
+// this program, "screen" a screen helper started for this viewer (an RFB server, see
+// internal/screen), and "tcp:<port>" that port on this machine, for the allowed ports only.
 func (d *device) serveChannel(dc *webrtc.DataChannel) {
 	label := dc.Label()
 	port, isTCP := strings.CutPrefix(label, "tcp:")
-	if label != "ssh" && !isTCP {
+	if label != "ssh" && label != "screen" && !isTCP {
 		return // e.g. the client's "ready" channel
 	}
 	dc.OnOpen(func() {
@@ -34,7 +37,10 @@ func (d *device) serveChannel(dc *webrtc.DataChannel) {
 	})
 }
 
-func (d *device) open(label, port string, isTCP bool) (net.Conn, error) {
+func (d *device) open(label, port string, isTCP bool) (io.ReadWriteCloser, error) {
+	if label == "screen" {
+		return session.StartScreen()
+	}
 	if isTCP {
 		if !slices.Contains(d.cfg.Ports, port) {
 			return nil, errRefused

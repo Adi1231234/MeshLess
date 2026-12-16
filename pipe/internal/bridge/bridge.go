@@ -1,10 +1,10 @@
-// Package bridge joins one TCP connection to one detached data channel, both ways, holding
-// the sender back while the channel has more than a megabyte waiting to go out.
+// Package bridge joins one stream (a TCP connection, a helper's stdio) to one detached data
+// channel, both ways, holding the sender back while the channel has more than a megabyte
+// waiting to go out.
 package bridge
 
 import (
 	"io"
-	"net"
 
 	"github.com/pion/webrtc/v4"
 )
@@ -17,7 +17,7 @@ const (
 )
 
 // Run copies until either side ends, then closes both.
-func Run(dc *webrtc.DataChannel, raw io.ReadWriteCloser, conn net.Conn) {
+func Run(dc *webrtc.DataChannel, raw io.ReadWriteCloser, conn io.ReadWriteCloser) {
 	drained := make(chan struct{}, 1)
 	closed := make(chan struct{})
 	dc.SetBufferedAmountLowThreshold(low)
@@ -37,7 +37,7 @@ func Run(dc *webrtc.DataChannel, raw io.ReadWriteCloser, conn net.Conn) {
 	_ = raw.Close()
 }
 
-func toChannel(dc *webrtc.DataChannel, raw io.Writer, conn net.Conn, drained, closed <-chan struct{}) {
+func toChannel(dc *webrtc.DataChannel, raw io.Writer, conn io.Reader, drained, closed <-chan struct{}) {
 	buf := make([]byte, chunk)
 	for {
 		n, err := conn.Read(buf)
@@ -60,7 +60,7 @@ func toChannel(dc *webrtc.DataChannel, raw io.Writer, conn net.Conn, drained, cl
 }
 
 // copyBuffer is io.Copy with a buffer that really is used: io.CopyBuffer would hand the read to
-// the TCP side's ReadFrom, whose smaller buffer cannot take a whole data channel message.
+// the stream's ReadFrom, whose smaller buffer cannot take a whole data channel message.
 func copyBuffer(dst io.Writer, src io.Reader, size int) {
 	buf := make([]byte, size)
 	for {
