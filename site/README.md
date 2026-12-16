@@ -3,7 +3,7 @@
 A page served by the hub (`worker/wrangler.jsonc`, `assets`) that lists the PCs and shows one
 PC's screen. The browser connects to the PC directly over WebRTC; the hub only introduces them.
 
-- `peer.js`: the direct connection, with the same messages as `meshless-pipe forward`, and one
+- `peer.js`: the direct connection, with the same messages as `MeshLess-pipe forward`, and one
   data channel labelled `screen`: the PC starts a screen helper for it (`pipe/internal/screen`).
 - `app.js`: the PC list and [noVNC](https://github.com/novnc/noVNC) (1.7.0, loaded as an ES
   module from jsDelivr), which takes the data channel in place of a WebSocket.

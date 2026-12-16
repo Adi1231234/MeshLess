@@ -1,4 +1,4 @@
-// Package peer builds WebRTC peer connections the way every meshless pipe needs them:
+// Package peer builds WebRTC peer connections the way every MeshLess pipe needs them:
 // detached data channels, UDP over IPv4 and IPv6, and only real network adapters.
 package peer
 

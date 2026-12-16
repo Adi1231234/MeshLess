@@ -1,6 +1,6 @@
 # pipe: the direct connection
 
-`meshless-pipe` joins two machines with a direct WebRTC connection (pion/webrtc). The hub only
+`MeshLess-pipe` joins two machines with a direct WebRTC connection (pion/webrtc). The hub only
 introduces them.
 
 - On each managed PC it runs as a Windows service under SYSTEM (`serve`). A data channel
@@ -11,7 +11,7 @@ introduces them.
 
 ## Use
 
-On a managed PC, with a config such as `C:\ProgramData\meshless\pipe.json`:
+On a managed PC, with a config such as `C:\ProgramData\MeshLess\pipe.json`:
 
 ```json
 {"hub": "https://hub.example.workers.dev", "id": "pc-1", "token": "<device token>",
@@ -19,21 +19,21 @@ On a managed PC, with a config such as `C:\ProgramData\meshless\pipe.json`:
 ```
 
 ```
-meshless-pipe service install --config C:\ProgramData\meshless\pipe.json
-meshless-pipe service start
+MeshLess-pipe service install --config C:\ProgramData\MeshLess\pipe.json
+MeshLess-pipe service start
 ```
 
 The service starts with Windows, restarts on failure and logs to `pipe.log` beside the config.
 Its SSH host key is made on first start, as `ssh_host_ed25519_key` beside the config (or at
 `host_key_file`). Without `admin_keys` the SSH server is off.
-`meshless-pipe serve --config ...` runs the same thing in the foreground.
+`MeshLess-pipe serve --config ...` runs the same thing in the foreground.
 
 On the operator's machine:
 
 ```
 set MESHLESS_HUB=https://hub.example.workers.dev
 set MESHLESS_TOKEN=<client token>
-meshless-pipe forward --device pc-1 --target ssh --listen 127.0.0.1:0
+MeshLess-pipe forward --device pc-1 --target ssh --listen 127.0.0.1:0
 ```
 
 It prints `ready <address>` once the direct connection is up; connect to that address, e.g.
@@ -53,7 +53,7 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   configured keys get in.
 - `internal/session`: starts the screen helper in the signed-in user's session, and presses
   Ctrl+Alt+Del for it (only a service may).
-- `internal/screen`: the screen helper, `meshless-pipe screen-helper`: an RFB server on its stdin
+- `internal/screen`: the screen helper, `MeshLess-pipe screen-helper`: an RFB server on its stdin
   and stdout that captures the screen and types and clicks with `SendInput`.
 - `internal/svc`: the Windows service and its log.
 

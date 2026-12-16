@@ -1,7 +1,7 @@
-# mcp: meshless for AI agents
+# mcp: MeshLess for AI agents
 
-An MCP server that runs PowerShell and moves files on meshless PCs. Each call reaches the PC
-over SSH, through a direct connection that `meshless-pipe forward` opens; the hub only
+An MCP server that runs PowerShell and moves files on MeshLess PCs. Each call reaches the PC
+over SSH, through a direct connection that `MeshLess-pipe forward` opens; the hub only
 introduces the two ends.
 
 Libraries: [mcp](https://pypi.org/project/mcp/) (FastMCP), [asyncssh](https://pypi.org/project/asyncssh/)
@@ -20,15 +20,15 @@ Libraries: [mcp](https://pypi.org/project/mcp/) (FastMCP), [asyncssh](https://py
 
 ```
 uv sync
-MESHLESS_HUB=https://hub.example.workers.dev uv run meshless-mcp
+MESHLESS_HUB=https://hub.example.workers.dev uv run MeshLess-mcp
 ```
 
-It also reads `MESHLESS_TOKEN` (or the file `~/.meshless/client-token`), `MESHLESS_KEY`
-(default `~/.meshless/id_ed25519`) and `MESHLESS_PIPE` (default: `meshless-pipe` on PATH).
+It also reads `MESHLESS_TOKEN` (or the file `~/.MeshLess/client-token`), `MESHLESS_KEY`
+(default `~/.MeshLess/id_ed25519`) and `MESHLESS_PIPE` (default: `MeshLess-pipe` on PATH).
 
 ## How a command runs (`remote/`)
 
-The SSH server inside meshless-pipe runs it as SYSTEM, the way Windows' own sshd would:
+The SSH server inside MeshLess-pipe runs it as SYSTEM, the way Windows' own sshd would:
 
 - It starts a command through `cmd.exe`, whose line holds 8191 characters. Only a short
   launch line (the reader) goes there; the runner and the command follow on stdin, of any length.

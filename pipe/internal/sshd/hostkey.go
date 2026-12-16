@@ -29,7 +29,7 @@ func createHostKey(path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	block, err := ssh.MarshalPrivateKey(key, "meshless host key")
+	block, err := ssh.MarshalPrivateKey(key, "MeshLess host key")
 	if err != nil {
 		return nil, err
 	}

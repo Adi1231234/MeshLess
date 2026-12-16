@@ -1,9 +1,9 @@
-// meshless-pipe: the device service, and the client that forwards a device's port to this machine.
+// MeshLess-pipe: the device service, and the client that forwards a device's port to this machine.
 //
-//	meshless-pipe serve   --config FILE
-//	meshless-pipe service install|uninstall|start|stop|run --config FILE
-//	meshless-pipe forward --device ID [--target ssh|screen|tcp:PORT] [--listen 127.0.0.1:0] [--until-stdin-closes]
-//	meshless-pipe screen-helper   (started by the service itself, see internal/session)
+//	MeshLess-pipe serve   --config FILE
+//	MeshLess-pipe service install|uninstall|start|stop|run --config FILE
+//	MeshLess-pipe forward --device ID [--target ssh|screen|tcp:PORT] [--listen 127.0.0.1:0] [--until-stdin-closes]
+//	MeshLess-pipe screen-helper   (started by the service itself, see internal/session)
 //
 // forward reads the hub URL and the client token from MESHLESS_HUB and MESHLESS_TOKEN.
 package main
@@ -19,16 +19,16 @@ import (
 	"os/signal"
 	"path/filepath"
 
-	"github.com/Adi1231234/meshless/pipe/internal/forward"
-	"github.com/Adi1231234/meshless/pipe/internal/screen"
-	"github.com/Adi1231234/meshless/pipe/internal/serve"
-	"github.com/Adi1231234/meshless/pipe/internal/svc"
+	"github.com/Adi1231234/MeshLess/pipe/internal/forward"
+	"github.com/Adi1231234/MeshLess/pipe/internal/screen"
+	"github.com/Adi1231234/MeshLess/pipe/internal/serve"
+	"github.com/Adi1231234/MeshLess/pipe/internal/svc"
 	"github.com/kardianos/service"
 )
 
 func main() {
 	if len(os.Args) < 2 {
-		fail("usage: meshless-pipe serve|service|forward|screen-helper ...")
+		fail("usage: MeshLess-pipe serve|service|forward|screen-helper ...")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
@@ -51,7 +51,7 @@ func main() {
 
 func runService(args []string) {
 	if len(args) < 1 {
-		fail("usage: meshless-pipe service install|uninstall|start|stop|run --config FILE")
+		fail("usage: MeshLess-pipe service install|uninstall|start|stop|run --config FILE")
 	}
 	path, cfg := loadConfig(args[1:])
 	s, err := svc.New(path, cfg)

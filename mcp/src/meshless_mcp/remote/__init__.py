@@ -1,6 +1,6 @@
 """The PowerShell that runs a command on a PC.
 
-The SSH server inside meshless-pipe starts a command through cmd.exe, whose line holds 8191
+The SSH server inside MeshLess-pipe starts a command through cmd.exe, whose line holds 8191
 characters, so only the short launch line (the reader) goes there. The reader takes two lines
 from stdin: the runner (jobs.ps1, invoke.ps1, runner.ps1), then the command, each any length.
 """

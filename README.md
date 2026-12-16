@@ -1,4 +1,4 @@
-# meshless
+# MeshLess
 
 Remote management for a small fleet of Windows PCs with **no central server**.
 Every PC connects **directly** to the others, peer to peer. A small on-demand service on
@@ -10,7 +10,7 @@ as the person at the screen. Not yet: sign-in with Cloudflare Access (the page u
 
 ## Why
 Self-hosted remote management (MeshCentral and similar) routes everything through one
-always-on server. When that machine goes down, every PC becomes unreachable. meshless has
+always-on server. When that machine goes down, every PC becomes unreachable. MeshLess has
 no such machine.
 
 ## How it works

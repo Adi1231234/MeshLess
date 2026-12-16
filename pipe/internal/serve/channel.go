@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Adi1231234/meshless/pipe/internal/bridge"
-	"github.com/Adi1231234/meshless/pipe/internal/session"
+	"github.com/Adi1231234/MeshLess/pipe/internal/bridge"
+	"github.com/Adi1231234/MeshLess/pipe/internal/session"
 	"github.com/pion/webrtc/v4"
 )
 

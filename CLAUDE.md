@@ -1,4 +1,4 @@
-# meshless - rules for working in this repo
+# MeshLess - rules for working in this repo
 
 ## The goal: as little code of our own as possible
 - Before writing anything, look for a large, maintained library or ready tool that does it,

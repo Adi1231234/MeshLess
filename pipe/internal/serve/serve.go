@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Adi1231234/meshless/pipe/internal/signal"
-	"github.com/Adi1231234/meshless/pipe/internal/sshd"
+	"github.com/Adi1231234/MeshLess/pipe/internal/signal"
+	"github.com/Adi1231234/MeshLess/pipe/internal/sshd"
 	"github.com/pion/webrtc/v4"
 )
 

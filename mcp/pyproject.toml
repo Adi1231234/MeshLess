@@ -1,7 +1,7 @@
 [project]
-name = "meshless-mcp"
+name = "MeshLess-mcp"
 version = "0.1.0"
-description = "MCP server that runs commands and moves files on meshless PCs over direct SSH"
+description = "MCP server that runs commands and moves files on MeshLess PCs over direct SSH"
 license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
@@ -11,7 +11,7 @@ dependencies = [
 ]
 
 [project.scripts]
-meshless-mcp = "meshless_mcp.server:main"
+MeshLess-mcp = "meshless_mcp.server:main"
 
 [build-system]
 requires = ["hatchling"]

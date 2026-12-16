@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Adi1231234/meshless/pipe/internal/serve"
+	"github.com/Adi1231234/MeshLess/pipe/internal/serve"
 	"github.com/kardianos/service"
 	"gopkg.in/natefinch/lumberjack.v2"
 )
 
-const Name = "meshless-pipe"
+const Name = "MeshLess-pipe"
 
 // stopWait bounds how long Stop waits for the device side to close its connections: Windows
 // expects a service to stop within a few seconds.
@@ -51,8 +51,8 @@ func (p *program) Stop(service.Service) error {
 func New(configPath string, cfg serve.Config) (service.Service, error) {
 	return service.New(&program{cfg: cfg}, &service.Config{
 		Name:        Name,
-		DisplayName: "meshless pipe",
-		Description: "Direct peer-to-peer access to this computer for its administrators (meshless).",
+		DisplayName: "MeshLess pipe",
+		Description: "Direct peer-to-peer access to this computer for its administrators (MeshLess).",
 		Arguments:   []string{"service", "run", "--config", configPath},
 		Option: service.KeyValue{
 			"StartType":              "automatic",

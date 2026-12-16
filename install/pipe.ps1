@@ -1,33 +1,34 @@
-# The meshless-pipe service: its program, its config and SSH host key (readable only by SYSTEM
+# The MeshLess-pipe service: its program, its config and SSH host key (readable only by SYSTEM
 # and administrators) and its registration with Windows. It runs as SYSTEM.
 
-$PipeHome = Join-Path $env:ProgramFiles 'meshless'
-$PipeRelease = 'https://github.com/Adi1231234/meshless/releases/latest/download/meshless-pipe.exe'
+$PipeHome = Join-Path $env:ProgramFiles 'MeshLess'
+$PipeRelease = 'https://github.com/Adi1231234/MeshLess/releases/latest/download/MeshLess-pipe.exe'
 
 function Get-PipeProgram([string] $PipeExe) {
     New-Item -ItemType Directory -Force $PipeHome | Out-Null
-    $target = Join-Path $PipeHome 'meshless-pipe.exe'
-    $download = Join-Path $PipeHome 'meshless-pipe.new'
+    $target = Join-Path $PipeHome 'MeshLess-pipe.exe'
+    $download = Join-Path $PipeHome 'MeshLess-pipe.new'
     if ($PipeExe) { Copy-Item $PipeExe $download -Force }
     else { Invoke-Checked curl.exe @('-fsSL', '-o', $download, $PipeRelease) }
     $target, $download
 }
 
 function Write-PipeConfig([string] $Hub, [string] $DeviceId, [string] $DeviceToken, [string] $AdminKey) {
-    New-Item -ItemType Directory -Force $MeshlessData | Out-Null
-    Protect-AdminOnly $MeshlessData
-    $path = Join-Path $MeshlessData 'pipe.json'
+    New-Item -ItemType Directory -Force $MeshLessData | Out-Null
+    Protect-AdminOnly $MeshLessData
+    $path = Join-Path $MeshLessData 'pipe.json'
     $config = [ordered]@{ hub = $Hub; id = $DeviceId; token = $DeviceToken
         admin_keys = @($AdminKey.Trim()) }
     Set-PlainText $path ($config | ConvertTo-Json)
     $path
 }
 
-function Install-MeshlessPipe([string] $Hub, [string] $DeviceId, [string] $DeviceToken,
+function Install-MeshLessPipe([string] $Hub, [string] $DeviceId, [string] $DeviceToken,
                               [string] $AdminKey, [string] $PipeExe) {
     $exe, $download = Get-PipeProgram $PipeExe
     $config = Write-PipeConfig $Hub $DeviceId $DeviceToken $AdminKey
     Remove-PipeService $exe $config
+    Set-FolderCase $PipeHome; Set-FolderCase $MeshLessData
     Move-Item $download $exe -Force         # replaced only once the old service has stopped
     Invoke-Checked $exe @('service', 'install', '--config', $config)
     Invoke-Checked $exe @('service', 'start', '--config', $config)
@@ -35,19 +36,19 @@ function Install-MeshlessPipe([string] $Hub, [string] $DeviceId, [string] $Devic
 
 # Stops the service and takes it out of Windows, when it is there.
 function Remove-PipeService([string] $Exe, [string] $Config) {
-    if (-not (Get-Service meshless-pipe -ErrorAction SilentlyContinue)) { return }
-    Stop-Service meshless-pipe
+    if (-not (Get-Service MeshLess-pipe -ErrorAction SilentlyContinue)) { return }
+    Stop-Service MeshLess-pipe
     # Windows reports the service stopped a moment before its processes (the service and any
     # screen helper) end and let go of the exe. WaitForExit, since Wait-Process throws for a
     # process that ends while it starts waiting.
-    foreach ($p in @(Get-Process meshless-pipe -ErrorAction SilentlyContinue)) { [void]$p.WaitForExit(30000) }
+    foreach ($p in @(Get-Process MeshLess-pipe -ErrorAction SilentlyContinue)) { [void]$p.WaitForExit(30000) }
     Invoke-Checked $Exe @('service', 'uninstall', '--config', $Config)
 }
 
 # Removes the service, its program and its data (config, SSH host key, log).
-function Uninstall-MeshlessPipe {
-    Remove-PipeService (Join-Path $PipeHome 'meshless-pipe.exe') (Join-Path $MeshlessData 'pipe.json')
-    foreach ($dir in $PipeHome, $MeshlessData) {
+function Uninstall-MeshLessPipe {
+    Remove-PipeService (Join-Path $PipeHome 'MeshLess-pipe.exe') (Join-Path $MeshLessData 'pipe.json')
+    foreach ($dir in $PipeHome, $MeshLessData) {
         if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
     }
 }
