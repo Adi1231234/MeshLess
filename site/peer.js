@@ -4,8 +4,8 @@
 
 const CONNECT_MS = 20000;
 
-function hubSocket(hub, token) {
-  const ws = new WebSocket(`${hub.replace(/^http/, "ws")}/ws/client?token=${encodeURIComponent(token)}`);
+function hubSocket(hub) {
+  const ws = new WebSocket(`${hub.replace(/^http/, "ws")}/ws/client`);
   return new Promise((resolve, reject) => {
     ws.onopen = () => resolve(ws);
     ws.onerror = () => reject(new Error("the hub refused the connection"));
@@ -13,9 +13,9 @@ function hubSocket(hub, token) {
 }
 
 // Resolves with {channel, close} once the channel to `target` on `device` is open.
-export async function openChannel(hub, token, device, target, onEnd) {
-  const ice = await (await fetch(`${hub}/api/ice`, { headers: { Authorization: `Bearer ${token}` } })).json();
-  const ws = await hubSocket(hub, token);
+export async function openChannel(hub, device, target, onEnd) {
+  const ice = await (await fetch(`${hub}/api/ice`)).json();
+  const ws = await hubSocket(hub);
   const to = `device:${device}`;
   const session = crypto.randomUUID();
   const send = (message) => ws.send(JSON.stringify({ to, session, ...message }));

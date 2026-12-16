@@ -4,15 +4,15 @@ import { openChannel } from "./peer.js";
 
 const hub = location.origin;
 const $ = (id) => document.getElementById(id);
-let token = localStorage.getItem("meshless-token");
 let current = null; // {rfb, close} of the screen on show
 
+// The page is signed in by Cloudflare Access (Google), which also signs every request it makes.
+// When that sign-in has run out, loading the page again leads through the sign-in.
 async function api(path) {
-  const reply = await fetch(hub + path, { headers: { Authorization: `Bearer ${token}` } });
-  if (reply.status === 401) {
-    localStorage.removeItem("meshless-token");
-    token = null;
-    throw new Error("unauthorized");
+  const reply = await fetch(hub + path);
+  if (reply.status === 401 || reply.redirected) {
+    location.reload();
+    throw new Error("signing in again");
   }
   return reply.json();
 }
@@ -45,7 +45,7 @@ async function showScreen(device) {
   endScreen();
   status(`מתחבר ל-${device.name}...`);
   try {
-    const link = await openChannel(hub, token, device.id, "screen", () => status(`החיבור ל-${device.name} נסגר`));
+    const link = await openChannel(hub, device.id, "screen", () => status(`החיבור ל-${device.name} נסגר`));
     // No await between the channel opening and noVNC taking it: the server speaks first, and a
     // message that comes before noVNC listens is lost.
     const rfb = new RFB($("screen"), link.channel);
@@ -60,9 +60,6 @@ async function showScreen(device) {
 }
 
 async function start() {
-  token ??= prompt("Client token");
-  if (!token) return status("צריך את ה-token כדי להמשיך");
-  localStorage.setItem("meshless-token", token);
   try {
     await listDevices();
     status("בחר מחשב");
