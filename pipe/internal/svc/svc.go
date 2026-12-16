@@ -6,6 +6,7 @@ import (
 	"context"
 	"log"
 	"path/filepath"
+	"time"
 
 	"github.com/Adi1231234/meshless/pipe/internal/serve"
 	"github.com/kardianos/service"
@@ -14,20 +15,35 @@ import (
 
 const Name = "meshless-pipe"
 
+// stopWait bounds how long Stop waits for the device side to close its connections: Windows
+// expects a service to stop within a few seconds.
+const stopWait = 5 * time.Second
+
 type program struct {
 	cfg    serve.Config
 	cancel context.CancelFunc
+	done   chan struct{}
 }
 
 func (p *program) Start(service.Service) error {
 	ctx, cancel := context.WithCancel(context.Background())
-	p.cancel = cancel
-	go serve.Run(ctx, p.cfg)
+	p.cancel, p.done = cancel, make(chan struct{})
+	go func() {
+		serve.Run(ctx, p.cfg)
+		close(p.done)
+	}()
 	return nil
 }
 
+// Stop ends the device side and waits until it has closed its connections, so the program does
+// not exit (on a stop, an update or a restart of Windows) before clients are told.
 func (p *program) Stop(service.Service) error {
 	p.cancel()
+	select {
+	case <-p.done:
+	case <-time.After(stopWait):
+		log.Printf("stop: connections still closing after %s", stopWait)
+	}
 	return nil
 }
 

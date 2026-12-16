@@ -34,6 +34,16 @@ here are placeholders.
     Under our server it does, but the runner keeps reading through a `FileStream`.
   - `[Environment]::Exit` took 2.2 s to end PowerShell, so the runner ends itself directly.
 - Uploading 8 MB to a store PC takes about 1 s over SFTP.
+- A stopping service used to drop its direct connections without a word, so a client noticed
+  only after 25 s of silence and the first call in that time failed. Now the service closes
+  each one (pion's `GracefulClose`, which tells the other side) before it exits, and the client
+  ends a connection whose data side the other end closed. Measured: after a service restart
+  the old connection was gone in 0.2 s and the next call worked at once. A PC that crashes or
+  loses power cannot tell anyone; there the MCP waits out the 25 s, then makes a new connection
+  and sends the command once more (it never ran), about 30 s in all.
+- After a restart of Windows the service was up 7 s after boot and back in the hub at once.
+  The screen showed the lock screen before anyone signed in, Ctrl+Alt+Del opened the PIN box,
+  and a command as the user said that no one was signed in instead of running.
 - Running as the person at the screen: MeshCentral's agent never does it (its "user" commands
   run as SYSTEM moved into the user's session, so the old MCP used a scheduled task). Ours takes
   their own token (`WTSQueryUserToken`), environment and home folder; 0.33 s per command, and a
