@@ -1,0 +1,61 @@
+package screen
+
+import (
+	"bufio"
+	"bytes"
+	"image"
+	"testing"
+)
+
+func TestChangedJoinsRunsOfTiles(t *testing.T) {
+	prev := image.NewRGBA(image.Rect(0, 0, 300, 130))
+	cur := image.NewRGBA(prev.Bounds())
+	copy(cur.Pix, prev.Pix)
+	if got := changed(prev, cur); len(got) != 0 {
+		t.Fatalf("nothing changed, got %v", got)
+	}
+	cur.Pix[cur.PixOffset(70, 10)] = 1   // tile (1,0)
+	cur.Pix[cur.PixOffset(130, 10)] = 1  // tile (2,0), next to it
+	cur.Pix[cur.PixOffset(299, 129)] = 1 // the last, partial tile
+	want := []image.Rectangle{image.Rect(64, 0, 192, 64), image.Rect(256, 128, 300, 130)}
+	got := changed(prev, cur)
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	if got := changed(nil, cur); len(got) != 1 || got[0] != cur.Bounds() {
+		t.Fatalf("with nothing to compare, want the whole screen, got %v", got)
+	}
+}
+
+func TestCompactLength(t *testing.T) {
+	for n, want := range map[int][]byte{10: {10}, 200: {0xc8, 0x01}, 70000: {0xf0, 0xa2, 0x04}} {
+		var b bytes.Buffer
+		w := bufio.NewWriter(&b)
+		writeCompactLength(w, n)
+		_ = w.Flush()
+		if !bytes.Equal(b.Bytes(), want) {
+			t.Errorf("%d: got % x, want % x", n, b.Bytes(), want)
+		}
+	}
+}
+
+func TestKeys(t *testing.T) {
+	cases := []struct {
+		keysym   uint32
+		shortcut bool
+		want     key
+	}{
+		{0xff0d, false, key{vk: 0x0d}},                 // Return
+		{0xff52, false, key{vk: 0x26, extended: true}}, // Up
+		{'5', false, key{vk: '5'}},                     // digits are keys, for PIN boxes
+		{'a', false, key{char: 'a'}},                   // typed as itself
+		{'c', true, key{vk: 'C'}},                      // Ctrl+C
+		{0xce0, false, key{char: 'א'}},                 // Hebrew alef
+		{0xffc9, false, key{vk: 0x7b}},                 // F12
+	}
+	for _, c := range cases {
+		if got, ok := keyFor(c.keysym, c.shortcut); !ok || got != c.want {
+			t.Errorf("%#x: got %+v", c.keysym, got)
+		}
+	}
+}

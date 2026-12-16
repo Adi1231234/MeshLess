@@ -45,12 +45,12 @@ async function showScreen(device) {
   endScreen();
   status(`מתחבר ל-${device.name}...`);
   try {
-    const { password } = await api("/api/vnc");
-    const link = await openChannel(hub, token, device.id, 5900, () => status(`החיבור ל-${device.name} נסגר`));
+    const link = await openChannel(hub, token, device.id, "screen", () => status(`החיבור ל-${device.name} נסגר`));
     // No await between the channel opening and noVNC taking it: the server speaks first, and a
     // message that comes before noVNC listens is lost.
-    const rfb = new RFB($("screen"), link.channel, { credentials: { password } });
+    const rfb = new RFB($("screen"), link.channel);
     rfb.scaleViewport = true;
+    rfb.showDotCursor = true; // the picture has no mouse pointer of its own
     rfb.addEventListener("connect", () => status(device.name));
     rfb.addEventListener("disconnect", () => status(`המסך של ${device.name} נסגר`));
     current = { rfb, close: link.close };
@@ -73,4 +73,5 @@ async function start() {
 
 $("refresh").onclick = () => listDevices().catch((error) => status(error.message));
 $("disconnect").onclick = () => { endScreen(); status("בחר מחשב"); };
+$("cad").onclick = () => current?.rfb.sendCtrlAltDel(); // the lock screen wants it before typing
 start();

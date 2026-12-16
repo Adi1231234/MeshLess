@@ -3,7 +3,6 @@
 //   /ws/client          a client's signaling WebSocket   (client token)
 //   /api/devices        GET: devices and who is online; POST {id, name}: enroll, returns its token
 //   /api/ice            the STUN (and TURN, when configured) servers peers should use
-//   /api/vnc            the password the PCs' VNC servers take (install/vnc.ps1)
 // Anything else is a file of the web page (site/), served before this code runs.
 import { isClient } from "./auth";
 import type { Env } from "./env";
@@ -22,7 +21,6 @@ export default {
     if (pathname === "/ws/client" && isUpgrade(request)) return hub.fetch(request);
     if (pathname === "/api/devices") return hub.fetch(request);
     if (pathname === "/api/ice") return Response.json(await iceServers(env));
-    if (pathname === "/api/vnc") return Response.json({ password: env.VNC_PASSWORD ?? null });
     return new Response("not found", { status: 404 });
   },
 } satisfies ExportedHandler<Env>;

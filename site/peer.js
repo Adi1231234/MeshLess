@@ -1,5 +1,6 @@
 // One direct WebRTC connection from this browser to a PC, introduced by the hub, carrying one
-// TCP port of that PC over a data channel. The same messages as pipe/internal/forward.
+// data channel to a target on that PC ("screen", "tcp:<port>"). The same messages as
+// pipe/internal/forward.
 
 const CONNECT_MS = 20000;
 
@@ -11,8 +12,8 @@ function hubSocket(hub, token) {
   });
 }
 
-// Resolves with {channel, close} once the channel to `port` on `device` is open.
-export async function openChannel(hub, token, device, port, onEnd) {
+// Resolves with {channel, close} once the channel to `target` on `device` is open.
+export async function openChannel(hub, token, device, target, onEnd) {
   const ice = await (await fetch(`${hub}/api/ice`, { headers: { Authorization: `Bearer ${token}` } })).json();
   const ws = await hubSocket(hub, token);
   const to = `device:${device}`;
@@ -27,7 +28,7 @@ export async function openChannel(hub, token, device, port, onEnd) {
     const message = { type: "candidate", candidate: candidate.toJSON() };
     offered ? send(message) : held.push(message);
   };
-  const channel = pc.createDataChannel(`tcp:${port}`);
+  const channel = pc.createDataChannel(target);
   channel.binaryType = "arraybuffer";
   await pc.setLocalDescription(await pc.createOffer());
   send({ type: "offer", sdp: pc.localDescription, ice });
