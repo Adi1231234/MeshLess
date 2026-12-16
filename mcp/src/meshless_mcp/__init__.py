@@ -1,1 +1,1 @@
-"""meshless-mcp: commands and files on meshless PCs, over SSH through the direct pipe."""
+"""meshless-mcp: commands and files on MeshLess PCs, over SSH through the direct pipe."""

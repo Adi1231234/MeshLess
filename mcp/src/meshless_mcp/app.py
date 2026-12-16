@@ -8,7 +8,7 @@ from mcp.server.fastmcp import FastMCP
 from .link import close_all
 
 INSTRUCTIONS = """\
-Runs commands and moves files on Windows PCs managed with meshless. Each PC is reached
+Runs commands and moves files on Windows PCs managed with MeshLess. Each PC is reached
 directly (peer to peer) and over SSH; a small hub only introduces the two ends.
 
 Typical flow: list_devices for the ids and who is online, then run_command, upload_file

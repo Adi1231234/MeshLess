@@ -26,7 +26,7 @@ def _b64(text: str) -> str:
 
 
 @mcp.tool()
-async def device_toast(devices: list[str], message: str, title: str = "meshless") -> str:
+async def device_toast(devices: list[str], message: str, title: str = "MeshLess") -> str:
     """Show a notification on the screen of whoever is signed in at each PC.
 
     Harmless and fine to use without asking first. It needs someone signed in; on a locked

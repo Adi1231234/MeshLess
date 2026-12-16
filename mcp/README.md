@@ -1,6 +1,6 @@
-# mcp: meshless for AI agents
+# mcp: MeshLess for AI agents
 
-An MCP server that runs PowerShell and moves files on meshless PCs. Each call reaches the PC
+An MCP server that runs PowerShell and moves files on MeshLess PCs. Each call reaches the PC
 over SSH, through a direct connection that `meshless-pipe forward` opens; the hub only
 introduces the two ends.
 

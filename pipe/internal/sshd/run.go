@@ -20,7 +20,7 @@ func run(ch ssh.Channel, command string, asUser bool) int {
 	if asUser {
 		release, err := session.AsUser(cmd)
 		if err != nil {
-			fmt.Fprintf(ch.Stderr(), "meshless: cannot run as the signed-in user: %v\n", err)
+			fmt.Fprintf(ch.Stderr(), "MeshLess: cannot run as the signed-in user: %v\n", err)
 			return 127
 		}
 		defer release()
@@ -35,7 +35,7 @@ func run(ch ssh.Channel, command string, asUser bool) int {
 		err = cmd.Start()
 	}
 	if err != nil {
-		fmt.Fprintf(ch.Stderr(), "meshless: cannot start the command: %v\n", err)
+		fmt.Fprintf(ch.Stderr(), "MeshLess: cannot start the command: %v\n", err)
 		return 127
 	}
 	go func() {
@@ -47,6 +47,6 @@ func run(ch ssh.Channel, command string, asUser bool) int {
 	if cmd.ProcessState != nil {
 		return cmd.ProcessState.ExitCode()
 	}
-	fmt.Fprintf(ch.Stderr(), "meshless: %v\n", err)
+	fmt.Fprintf(ch.Stderr(), "MeshLess: %v\n", err)
 	return 1
 }

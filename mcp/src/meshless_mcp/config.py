@@ -14,7 +14,7 @@ from functools import cache
 from pathlib import Path
 
 HOME = Path.home() / ".meshless"
-SSH_USER = "meshless"  # any name works: the SSH server inside meshless-pipe checks only the key
+SSH_USER = "MeshLess"  # any name works: the SSH server inside meshless-pipe checks only the key
 
 
 @dataclass(frozen=True)

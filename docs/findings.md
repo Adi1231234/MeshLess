@@ -1,6 +1,6 @@
 # Findings
 
-What was measured while building meshless, and what each finding changed. Addresses and names
+What was measured while building MeshLess, and what each finding changed. Addresses and names
 here are placeholders.
 
 ## The direct path (2026-12)

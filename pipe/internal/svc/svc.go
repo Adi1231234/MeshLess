@@ -51,8 +51,8 @@ func (p *program) Stop(service.Service) error {
 func New(configPath string, cfg serve.Config) (service.Service, error) {
 	return service.New(&program{cfg: cfg}, &service.Config{
 		Name:        Name,
-		DisplayName: "meshless pipe",
-		Description: "Direct peer-to-peer access to this computer for its administrators (meshless).",
+		DisplayName: "MeshLess pipe",
+		Description: "Direct peer-to-peer access to this computer for its administrators (MeshLess).",
 		Arguments:   []string{"service", "run", "--config", configPath},
 		Option: service.KeyValue{
 			"StartType":              "automatic",
