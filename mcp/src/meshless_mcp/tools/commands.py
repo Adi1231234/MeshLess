@@ -1,0 +1,29 @@
+"""Running commands on PCs."""
+
+from ..app import mcp
+from ..run import run_many
+
+DEFAULT_TIMEOUT_SECONDS = 90
+
+
+@mcp.tool()
+async def run_command(devices: list[str], command: str,
+                      timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS) -> dict[str, dict]:
+    """Run a PowerShell command on one or more PCs at once and wait for its output.
+
+    Any script is safe to send, of any length, multi-line, with any quoting: it travels
+    as data and is parsed on the PC. It runs as a local administrator with full rights,
+    in a session with no desktop, so nothing shows on the PC's screen.
+
+    Calls are concurrent: several can run on the same PC at once, and passing many ids
+    runs on all of them in parallel.
+
+    On timeout the call returns complete=False and the command is stopped on the PC,
+    together with every program it started; set timeout_seconds to cover the work. To
+    start something long-lived, launch it with Start-Process and let the command end:
+    what a command that ENDED started keeps running.
+
+    Returns, per id: "complete" (whether it finished in time), "result" (its output,
+    every stream merged) and "exit_code".
+    """
+    return await run_many(devices, command, timeout_seconds)

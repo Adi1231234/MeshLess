@@ -2,7 +2,7 @@
 //
 //	meshless-pipe serve   --config FILE
 //	meshless-pipe service install|uninstall|start|stop|run --config FILE
-//	meshless-pipe forward --device ID --port 22 [--listen 127.0.0.1:0]
+//	meshless-pipe forward --device ID --port 22 [--listen 127.0.0.1:0] [--until-stdin-closes]
 //
 // forward reads the hub URL and the client token from MESHLESS_HUB and MESHLESS_TOKEN.
 package main
@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"os/signal"
@@ -67,7 +68,11 @@ func runForward(ctx context.Context, args []string) {
 	device := flags.String("device", "", "device id")
 	port := flags.Int("port", 22, "port on the device")
 	listen := flags.String("listen", "127.0.0.1:0", "local address to listen on")
+	owned := flags.Bool("until-stdin-closes", false, "stop when stdin closes: for a program that owns this one")
 	_ = flags.Parse(args)
+	if *owned {
+		ctx = untilStdinCloses(ctx)
+	}
 	cfg := forward.Config{Hub: os.Getenv("MESHLESS_HUB"), Token: os.Getenv("MESHLESS_TOKEN"),
 		Device: *device, Listen: *listen, Port: *port}
 	if cfg.Hub == "" || cfg.Token == "" || cfg.Device == "" {
@@ -76,6 +81,16 @@ func runForward(ctx context.Context, args []string) {
 	if err := forward.Run(ctx, cfg); err != nil {
 		fail(err.Error())
 	}
+}
+
+// untilStdinCloses ends ctx when stdin closes, which happens however the parent holding it ends.
+func untilStdinCloses(ctx context.Context) context.Context {
+	ctx, cancel := context.WithCancel(ctx)
+	go func() {
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		cancel()
+	}()
+	return ctx
 }
 
 func loadConfig(args []string) (string, serve.Config) {
