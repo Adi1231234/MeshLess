@@ -23,8 +23,8 @@ export function sameDigest(a: string, b: string): boolean {
   return diff === 0;
 }
 
-/** Is this request from a client (operator, MCP, site)? Checked against the CLIENT_TOKEN secret. */
+/** Is this request from a client program (the MCP, `forward`)? Checked against CLIENT_TOKEN. */
 export async function isClient(request: Request, env: { CLIENT_TOKEN: string }): Promise<boolean> {
-  const token = bearer(request) ?? new URL(request.url).searchParams.get("token");
+  const token = bearer(request);
   return token !== null && sameDigest(await sha256(token), await sha256(env.CLIENT_TOKEN));
 }

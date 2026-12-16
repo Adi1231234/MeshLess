@@ -13,7 +13,8 @@ directly.
 - `DELETE /api/devices?id=<id>`: remove a device; its token stops working and its connection closes.
 - `GET /api/ice`: the STUN servers (and TURN, when configured) peers should use.
 
-Everything but `/ws/device` needs the client token as `Authorization: Bearer <token>`.
+On the Worker's own address everything but `/ws/device` needs the client token as
+`Authorization: Bearer <token>`; on the site's address, Access sign-in (below).
 A message on either socket is JSON with `to`; the hub adds `from` and passes it on,
 only between a device and a client.
 
@@ -28,6 +29,23 @@ npx wrangler secret put TURN_KEY_TOKEN        # optional
 ```
 
 For local runs put `CLIENT_TOKEN=...` in `.dev.vars` (ignored by git) and run `npx wrangler dev`.
+
+## The site's address and sign-in
+
+The web page is served only on an address of its own, behind Cloudflare Access; PCs and
+programs keep using the Worker's `workers.dev` address with their tokens.
+
+1. Add a domain to the Cloudflare account, and deploy with it:
+   `npx wrangler deploy --domain hub.example.com`.
+2. Zero Trust: add Google as a login method, and a self-hosted Access application for that
+   address with a policy that allows your email addresses.
+3. Tell the Worker (kept out of this public repo):
+   `npx wrangler secret put SITE_HOST` (hub.example.com),
+   `npx wrangler secret put ACCESS_TEAM` (https://<team>.cloudflareaccess.com),
+   `npx wrangler secret put ACCESS_AUD` (the application's audience tag).
+
+The Worker checks Access's token itself (`src/access.ts`, with
+[jose](https://github.com/panva/jose)), so a request that did not come through Access is refused.
 
 ## Why these pieces
 

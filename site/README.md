@@ -8,9 +8,10 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
 - `app.js`: the PC list and [noVNC](https://github.com/novnc/noVNC) (1.7.0, loaded as an ES
   module from jsDelivr), which takes the data channel in place of a WebSocket.
 
-The page asks once for the client token and keeps it in the browser (`localStorage`). The
-files themselves hold nothing secret: the PC list and the hub's signaling need the token. The
-screen itself asks for no password: only someone with the token reaches the PC at all.
+The page lives on its own address, behind Cloudflare Access: only people allowed in by Google
+sign-in reach it, and the hub checks Access's signed token on every request from it
+(`worker/src/access.ts`). The page holds no key of its own. On the hub's other address it is not
+served at all.
 
 The Ctrl+Alt+Del button is what opens the PIN box on a locked PC; plain keys and clicks on
 the lock picture do nothing.

@@ -1,7 +1,9 @@
+import type { AccessEnv } from "./access";
 import type { IceEnv } from "./ice";
 
-export interface Env extends IceEnv {
+export interface Env extends IceEnv, AccessEnv {
   HUB: DurableObjectNamespace;
+  ASSETS: Fetcher;
   CLIENT_TOKEN: string;
 }
 

@@ -7,7 +7,8 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
   "observability": { "enabled": true },
-  // The web page (site/). Its files hold nothing secret; everything it shows needs the token.
-  "assets": { "directory": "../site" }
-  // Secrets (wrangler secret put): CLIENT_TOKEN, and optionally TURN_KEY_ID + TURN_KEY_TOKEN.
+  // The web page (site/), served only on the site's address and only after sign-in (src/index.ts).
+  "assets": { "directory": "../site", "binding": "ASSETS", "run_worker_first": true }
+  // Secrets (wrangler secret put): CLIENT_TOKEN; for the site SITE_HOST, ACCESS_TEAM, ACCESS_AUD
+  // (kept out of this public repo); optionally TURN_KEY_ID + TURN_KEY_TOKEN.
 }
