@@ -27,15 +27,27 @@ function Install-MeshlessPipe([string] $Hub, [string] $DeviceId, [string] $Devic
                               [string] $AdminKey, [string] $PipeExe) {
     $exe, $download = Get-PipeProgram $PipeExe
     $config = Write-PipeConfig $Hub $DeviceId $DeviceToken $AdminKey
-    if (Get-Service meshless-pipe -ErrorAction SilentlyContinue) {
-        Stop-Service meshless-pipe
-        # Windows reports the service stopped a moment before its processes (the service and any
-        # screen helper) end and let go of the exe. WaitForExit, since Wait-Process throws for a
-        # process that ends while it starts waiting.
-        foreach ($p in @(Get-Process meshless-pipe -ErrorAction SilentlyContinue)) { [void]$p.WaitForExit(30000) }
-        Invoke-Checked $exe @('service', 'uninstall', '--config', $config)
-    }
+    Remove-PipeService $exe $config
     Move-Item $download $exe -Force         # replaced only once the old service has stopped
     Invoke-Checked $exe @('service', 'install', '--config', $config)
     Invoke-Checked $exe @('service', 'start', '--config', $config)
+}
+
+# Stops the service and takes it out of Windows, when it is there.
+function Remove-PipeService([string] $Exe, [string] $Config) {
+    if (-not (Get-Service meshless-pipe -ErrorAction SilentlyContinue)) { return }
+    Stop-Service meshless-pipe
+    # Windows reports the service stopped a moment before its processes (the service and any
+    # screen helper) end and let go of the exe. WaitForExit, since Wait-Process throws for a
+    # process that ends while it starts waiting.
+    foreach ($p in @(Get-Process meshless-pipe -ErrorAction SilentlyContinue)) { [void]$p.WaitForExit(30000) }
+    Invoke-Checked $Exe @('service', 'uninstall', '--config', $Config)
+}
+
+# Removes the service, its program and its data (config, SSH host key, log).
+function Uninstall-MeshlessPipe {
+    Remove-PipeService (Join-Path $PipeHome 'meshless-pipe.exe') (Join-Path $MeshlessData 'pipe.json')
+    foreach ($dir in $PipeHome, $MeshlessData) {
+        if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
+    }
 }

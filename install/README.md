@@ -21,3 +21,9 @@ Get the device token by enrolling the PC in the hub first (`POST /api/devices`, 
 
 No account is created, and nothing else is installed: no VNC server, and not Windows' own
 OpenSSH Server. The screen is inside `meshless-pipe` too.
+
+## Remove
+
+`uninstall.ps1` removes the service, its program and its data. Run it as administrator, not
+through meshless (the command would end with the service that runs it). Then remove the PC
+from the hub with `DELETE /api/devices?id=<id>`.

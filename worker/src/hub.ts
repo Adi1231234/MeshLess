@@ -21,6 +21,7 @@ export class Hub extends DurableObject<Env> {
     if (url.pathname === "/ws/client") return this.accept(`client:${crypto.randomUUID()}`);
     if (url.pathname === "/api/devices" && request.method === "GET") return Response.json(this.list());
     if (url.pathname === "/api/devices" && request.method === "POST") return this.enroll(await request.json());
+    if (url.pathname === "/api/devices" && request.method === "DELETE") return this.remove(url.searchParams.get("id") ?? "");
     return new Response("not found", { status: 404 });
   }
 
@@ -80,5 +81,13 @@ export class Hub extends DurableObject<Env> {
       id, body.name?.trim() || id, await sha256(token),
     );
     return Response.json({ id, token });
+  }
+
+  /** Forget a device: its token stops working at once, and its open connection is closed. */
+  private remove(id: string): Response {
+    if (!this.row(id)) return new Response("no such device", { status: 404 });
+    this.ctx.storage.sql.exec("DELETE FROM devices WHERE id = ?", id);
+    for (const ws of this.ctx.getWebSockets(`device:${id}`)) ws.close(4001, "removed from the hub");
+    return Response.json({ id, removed: true });
   }
 }
