@@ -2,7 +2,8 @@
 #   -Hub          the hub URL, e.g. https://hub.example.workers.dev
 #   -DeviceId     this PC's id in the hub (enroll it first: POST /api/devices)
 #   -DeviceToken  the token the hub returned when it was enrolled
-#   -AdminKey     the operator's SSH public key (one line, "ssh-ed25519 AAAA... name")
+#   -AdminKey     the operator's SSH public key (one line, "ssh-ed25519 AAAA... name"): the only
+#                 key the SSH server inside meshless-pipe accepts
 #   -VncPassword  the password VNC viewers sign in with (at most 8 characters)
 #   -PipeExe      a local meshless-pipe.exe; without it the latest release is downloaded
 param(
@@ -15,13 +16,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib.ps1"
-. "$PSScriptRoot\account.ps1"
-. "$PSScriptRoot\ssh.ps1"
 . "$PSScriptRoot\pipe.ps1"
 . "$PSScriptRoot\vnc.ps1"
 
-Install-MeshlessAccount
-Install-MeshlessSsh -AdminKey $AdminKey
 Install-MeshlessVnc -VncPassword $VncPassword
-Install-MeshlessPipe -Hub $Hub -DeviceId $DeviceId -DeviceToken $DeviceToken -PipeExe $PipeExe
+Install-MeshlessPipe -Hub $Hub -DeviceId $DeviceId -DeviceToken $DeviceToken -AdminKey $AdminKey -PipeExe $PipeExe
 Write-Host "meshless is set up on this PC as '$DeviceId'."

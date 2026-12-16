@@ -5,7 +5,7 @@ $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
 $meshJob = Enter-MeshJob
 $meshSource = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($meshIn.ReadLine()))
-# This runs outside sshd's job (boot.ps1), and sshd does not stop a command whose channel closes.
+# The SSH server does not stop a command whose channel closes: it only closes its stdin.
 # So when stdin closes first (the MCP's timeout, a cut connection, the MCP gone) the whole job is
 # ended here: the command, everything it started, and this PowerShell.
 $meshWatch = [powershell]::Create()

@@ -19,16 +19,23 @@ here are placeholders.
 - Throughput is the lines' own: 70 MB/s on one machine, and between two ISPs the slower
   side's upload (about 1 MB/s out of the store, 6 MB/s into it).
 
-## Windows' OpenSSH Server as the command channel
+## The command channel: an SSH server inside the pipe
 
-- It installs as an optional feature on Windows Home too (about 10 minutes, no restart).
-- A key sign-in by an administrator gets the full token (High integrity), no UAC filtering.
-- `administrators_authorized_keys` must be readable by SYSTEM and administrators only;
-  `icacls` inheritance flags on a file leave it with no permissions at all.
-- Four behaviours shaped how the MCP runs a command; see `mcp/README.md`: the 8191-character
-  `cmd.exe` line, the job that ends what a command leaves running, a closed channel that does
-  not stop its command, and `[Console]::In` reads that never return.
-- `[Environment]::Exit` took 2.2 s to end PowerShell; a whole command takes 0.3-0.6 s.
+- The first version used Windows' own OpenSSH Server with a hidden local administrator account
+  for the operator's key. It worked, but meant three programs to install and an extra account.
+  Now one program does it: the SSH server inside meshless-pipe, running as SYSTEM, which
+  accepts only the keys in its config. Nothing listens on the network.
+- What Windows' sshd taught (kept because the MCP's runner still follows it):
+  - It put each command in a job (flags 0x2800) that ended everything the command left
+    running, so a launcher had to start the runner outside that job. Our server has no such
+    job, and that launcher (`boot.ps1`) is gone: it cost 1.5-3 s per command once the server
+    ran as SYSTEM. A warm command now takes 0.25 s.
+  - `[Console]::In` under it never returned from a read that started before data arrived.
+    Under our server it does, but the runner keeps reading through a `FileStream`.
+  - `[Environment]::Exit` took 2.2 s to end PowerShell, so the runner ends itself directly.
+- Uploading 8 MB to a store PC takes about 1 s over SFTP.
+- After a service stops, Windows reports it stopped a moment before its process ends and lets
+  go of the exe; replacing the exe at once failed. The installer now waits for the process.
 
 ## The screen
 
@@ -37,8 +44,6 @@ here are placeholders.
 - TightVNC's MSI takes every setting on its command line; without `ACCEPTHTTPCONNECTIONS=0`
   it also serves a Java viewer page on port 5800 on every address.
 
-## Still open
-
-- Typing on the sign-in and UAC screens: Windows update KB5080542 (January 2026) ignores
-  injected input there except from UIAccess or elevated programs. TightVNC runs as SYSTEM; this
-  has not been tried yet.
+- The UAC prompt and the lock screen, tested through the site (TightVNC as SYSTEM, Windows 11
+  23H2): the UAC prompt showed and took keys and clicks. On the lock screen, the first picture
+  ignored keys and clicks, but Ctrl+Alt+Del opened the PIN box and typing there worked.

@@ -1,5 +1,6 @@
 // Package forward is the client side: open one direct connection to a device, then carry every
-// TCP connection made to a local port over its own data channel to a port on that device.
+// TCP connection made to a local port over its own data channel to a target on that device:
+// "ssh" for the device's SSH server, or "tcp:<port>" for one of its allowed ports.
 package forward
 
 import (
@@ -20,10 +21,9 @@ import (
 
 const connectTimeout = 20 * time.Second
 
-// Config says which device to reach and which of its ports to bring to Listen.
+// Config says which device to reach and which of its targets to bring to Listen.
 type Config struct {
-	Hub, Token, Device, Listen string
-	Port                       int
+	Hub, Token, Device, Listen, Target string
 }
 
 // Run connects, prints "ready <local address>", and forwards until ctx ends or the path dies.
@@ -60,12 +60,12 @@ func Run(ctx context.Context, cfg Config) error {
 			}
 			return errors.New("the direct connection to the device ended")
 		}
-		go carry(pc, conn, cfg.Port)
+		go carry(pc, conn, cfg.Target)
 	}
 }
 
-func carry(pc *webrtc.PeerConnection, conn net.Conn, port int) {
-	dc, err := pc.CreateDataChannel(fmt.Sprintf("tcp:%d", port), nil)
+func carry(pc *webrtc.PeerConnection, conn net.Conn, target string) {
+	dc, err := pc.CreateDataChannel(target, nil)
 	if err != nil {
 		_ = conn.Close()
 		return

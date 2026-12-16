@@ -32,3 +32,5 @@ func (d *device) session(id string) *webrtc.PeerConnection {
 	defer d.mu.Unlock()
 	return d.sessions[id]
 }
+
+var errRefused = errors.New("not served on this device")
