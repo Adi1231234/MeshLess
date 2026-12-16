@@ -6,14 +6,25 @@ import (
 	"time"
 
 	"golang.org/x/crypto/ssh"
+
+	"github.com/Adi1231234/meshless/pipe/internal/session"
 )
 
-// run starts command the way the system's own SSH server would (an empty one is a shell), joins
+// run starts command the way the system's own SSH server would (an empty one is a shell), as the
+// service's account or, with asUser, as the person signed in at the PC's screen. It joins
 // its standard streams to the channel, and returns its exit code once all output is sent.
 // When the client closes its side, the command's input closes too and the command decides
 // what that means; it is not killed here.
-func run(ch ssh.Channel, command string) int {
+func run(ch ssh.Channel, command string, asUser bool) int {
 	cmd := shellCommand(command)
+	if asUser {
+		release, err := session.AsUser(cmd)
+		if err != nil {
+			fmt.Fprintf(ch.Stderr(), "meshless: cannot run as the signed-in user: %v\n", err)
+			return 127
+		}
+		defer release()
+	}
 	cmd.Stdout = ch
 	cmd.Stderr = ch.Stderr()
 	// A program the command leaves running may hold the output open; once the command itself

@@ -34,6 +34,12 @@ here are placeholders.
     Under our server it does, but the runner keeps reading through a `FileStream`.
   - `[Environment]::Exit` took 2.2 s to end PowerShell, so the runner ends itself directly.
 - Uploading 8 MB to a store PC takes about 1 s over SFTP.
+- Running as the person at the screen: MeshCentral's agent never does it (its "user" commands
+  run as SYSTEM moved into the user's session, so the old MCP used a scheduled task). Ours takes
+  their own token (`WTSQueryUserToken`), environment and home folder; 0.33 s per command, and a
+  timeout still ends everything it started. Starting it from a process inside a job failed with
+  "Access is denied": a job cannot take a process of another session. The service has no job,
+  so the SSH server starts it directly.
 - After a service stops, Windows reports it stopped a moment before its process ends and lets
   go of the exe; replacing the exe at once failed. The installer now waits for the process.
 

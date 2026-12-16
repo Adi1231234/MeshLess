@@ -8,9 +8,14 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
+// asUserEnv, set to "user" on a session before its command, runs that command as the person
+// signed in at the PC's screen instead of as the service's own account. SFTP is not affected.
+const asUserEnv = "MESHLESS_AS"
+
 // serveSession waits for the one thing a session asks for: a command, a shell or SFTP.
 func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 	defer ch.Close()
+	asUser := false
 	for req := range reqs {
 		switch req.Type {
 		case "exec":
@@ -20,11 +25,11 @@ func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 				continue
 			}
 			_ = req.Reply(true, nil)
-			exit(ch, run(ch, payload.Command))
+			exit(ch, run(ch, payload.Command, asUser))
 			return
 		case "shell":
 			_ = req.Reply(true, nil)
-			exit(ch, run(ch, ""))
+			exit(ch, run(ch, "", asUser))
 			return
 		case "subsystem":
 			var payload struct{ Name string }
@@ -35,7 +40,12 @@ func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 				return
 			}
 		case "env":
-			_ = req.Reply(true, nil) // accepted and ignored: commands get the service's environment
+			// Accepted; only asUserEnv means anything: commands get their account's environment.
+			var payload struct{ Name, Value string }
+			if ssh.Unmarshal(req.Payload, &payload) == nil && payload.Name == asUserEnv {
+				asUser = payload.Value == "user"
+			}
+			_ = req.Reply(true, nil)
 		default:
 			_ = req.Reply(false, nil) // e.g. pty-req: output stays plain text
 		}

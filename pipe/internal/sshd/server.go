@@ -1,5 +1,6 @@
 // Package sshd is the SSH server inside the pipe: it runs commands and serves files as the
-// service's own account (SYSTEM on Windows), for the administrator keys in the config only.
+// service's own account (SYSTEM on Windows), or runs a command as the person at the screen,
+// for the administrator keys in the config only.
 // Connections reach it over a data channel, never over a port on the network.
 package sshd
 
