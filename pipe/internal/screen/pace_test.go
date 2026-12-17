@@ -12,15 +12,15 @@ type clock struct{ now, cpu time.Duration }
 
 func (c *clock) at() time.Time { return time.Unix(1000, 0).Add(c.now) }
 
-// run asks for n looks, each costing cost of CPU time and wall time, as soon as the pacer
-// allows, and returns the wall time they took.
+// run asks for n looks, each costing cost of CPU time and wall time once its frame came, as
+// soon as the pacer allows, and returns the wall time they took.
 func (c *clock) run(p *pacer, n int, cost time.Duration) time.Duration {
 	start := c.now
 	for range n {
 		if d := p.wait(c.at()); d > 0 {
 			c.now += d
 		}
-		p.asked = c.at()
+		p.taken = c.at() // the screen keeps changing: the frame comes at once
 		c.now += cost
 		c.cpu += cost
 	}
@@ -53,6 +53,21 @@ func TestPaceKeepsRate(t *testing.T) {
 	took := c.run(&p, 300, time.Millisecond) // cheap updates: only the rate limits
 	if rate := 300 / took.Seconds(); rate > maxRate*1.01 || rate < maxRate*0.95 {
 		t.Fatalf("%.1f updates a second, the cap is %d", rate, maxRate)
+	}
+}
+
+// A frame that came only after waiting for a change still starts the gap to the next.
+func TestPaceRateCountsFromTheFrame(t *testing.T) {
+	c := &clock{}
+	p := newPacer(func() time.Duration { return c.cpu }, c.at())
+	if d := p.wait(c.at()); d > 0 {
+		t.Fatalf("the first look waited %v", d)
+	}
+	c.now += 100 * time.Millisecond // asked, and the screen changed only now
+	p.taken = c.at()
+	c.now += time.Millisecond
+	if d := p.wait(c.at()); d < time.Second/maxRate-2*time.Millisecond {
+		t.Fatalf("the next look may come after %v, two updates in a row", d)
 	}
 }
 
