@@ -35,7 +35,8 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   the event, so the text path sees no change and never sends that key again.
 - `list/`: the PC list, one card per PC, the connected ones first (`devices.js`, `list.css`).
 - `app.js`: wires the two views together; opening a screen adds a history entry, so a phone's
-  Back button returns to the list.
+  Back button returns to the list. Leaving the page (a closed tab) ends the screen, so the PC's
+  helper stops at once instead of when the path times out.
 - `lib/`: the shared plumbing. `api.js`: requests to the hub (a lapsed sign-in reloads the page);
   `dom.js`: elements, the view on show, and a two-state button's `aria-pressed`;
   `storage-keys.js`: the choices this browser keeps are all `meshless.<name>` (appearance,
