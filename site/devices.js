@@ -3,6 +3,8 @@ import { api } from "./api.js";
 import { $ } from "./dom.js";
 import { i18next } from "./i18n/i18next.js";
 import { reasonOf, setText } from "./i18n/text.js";
+import { setupActions } from "./manage/actions.js";
+import { deviceStatus } from "./manage/state.js";
 
 const label = (device) => device.name || device.id;
 const connectedFirst = (a, b) =>
@@ -13,10 +15,12 @@ function card(device, index, onOpen) {
   const button = item.querySelector("button");
   item.style.setProperty("--i", index); // staggers the cards' entrance
   button.querySelector(".name").textContent = label(device);
-  setText(button.querySelector(".label"), device.online ? "device.online" : "device.offline");
-  button.classList.toggle("online", device.online);
-  button.disabled = !device.online;
+  setText(button.querySelector(".label"), ...deviceStatus(device));
+  button.classList.toggle("online", device.online && !device.state);
+  button.disabled = !device.online || Boolean(device.state); // one being removed is not opened
   button.onclick = () => onOpen({ id: device.id, name: label(device) });
+  item.dataset.state = device.state ?? "";
+  setupActions(item.querySelector(".more"), { ...device, name: label(device) });
   return item;
 }
 

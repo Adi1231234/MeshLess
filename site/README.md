@@ -22,11 +22,23 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
 - `app.js`: wires the two views together; opening a screen adds a history entry, so a phone's
   Back button returns to the list. `fullscreen.js`: the full-screen button (hidden where the
   browser has no Fullscreen API, as on iPhone). `api.js`: requests to the hub. `dom.js`: helpers.
+- `manage/`: managing PCs. `add-pc.js`: the "add a PC" button: a name, then the hub's one-file
+  installer is downloaded (`worker/README.md`) and a dialog shows the one Win+R line that runs it.
+  `actions.js`: each card's "more" button: rename, remove (uninstalls MeshLess from the PC), keep
+  a PC whose removal is still waiting, or take it off the list. `ask.js`: the one dialog every
+  question uses (a native `<dialog>`: Enter confirms, Esc cancels, a refusal shows in it).
+  `state.js`: a card's line for a PC: connected or not, being removed, or uninstalled at the PC
+  (date and time formatted by i18next in the page's language). `explain.js`: the hub's refusals
+  in the page's words. `changed.js`: the event that reloads the list. `manage.css`: its look;
+  dialogs open from the bottom on a phone.
+- Sign out is a plain link to `/cdn-cgi/access/logout`, Cloudflare Access's own logout path on the
+  site's address, which ends the Access session.
 - `theme/`: the six palettes, light and dark, and the switcher in the list's header
-  (`theme/README.md`).
-- `style.css` (the palette's colors named for the page, buttons), `list.css`, `screen.css`: plain CSS, no build.
+  (`theme/README.md`). Every colour on the page, the new parts' included, comes from the palette.
+- `style.css` (the palette's colors named for the page, buttons), `list.css`, `screen.css`,
+  `dialog.css` (the one sheet every dialog uses): plain CSS, no build.
   Text is set in [Rubik](https://fonts.google.com/specimen/Rubik) (Google Fonts, OFL), which has
-  Hebrew, Arabic and Cyrillic; the icons are a small SVG sprite in `index.html`, `icon.svg` is
+  Hebrew, Arabic and Cyrillic; the icons are an SVG sprite, `icons.svg`, and `icon.svg` is
   the logo. The CSS works both right-to-left and left-to-right; the remote screen stays `ltr`.
 
 ## Languages (`i18n/`)
@@ -34,12 +46,15 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
 Hebrew, English, Arabic and Russian, with [i18next](https://www.i18next.com) (MIT, the most used
 JavaScript i18n library, plural rules from the browser's `Intl.PluralRules`),
 i18next-browser-languagedetector and i18next-http-backend, pinned in `i18n/i18next.js` and loaded
-as ES modules from jsDelivr. The texts are `i18n/locales/<language>.json`; English is the fallback.
+as ES modules from jsDelivr. The texts are `i18n/locales/<language>/<part>.json`, one part per
+feature (`page`, `theme`, `control` for the screen's keys and touch, `manage`); a key is looked
+up in every part, so code names it the same wherever it lives. English is the fallback.
 
 - The language is the one chosen in the picker (stored in `localStorage`), else the Google
   account's, else the browser's, else English. Only the picker stores a choice.
 - Every text lives on its element as `data-i18n` (and `data-i18n-label` for an `aria-label`), so a
   change of language rewrites the page in place and sets `<html lang dir>` (`i18n/text.js`).
+  No text of the page is written in code: only key names (Esc, Tab, Ctrl, F1) stay as they are.
   Each value put into a text is bidi-isolated (U+2068/U+2069), so in "מתחבר ל-PC-1..." the dots
   stay after the Latin name.
 - The Google account's language comes from `/cdn-cgi/access/get-identity` as `oidc_fields.locale`
@@ -47,7 +62,8 @@ as ES modules from jsDelivr. The texts are `i18n/locales/<language>.json`; Engli
   "OIDC Claims". Measured in December 2026: with `locale` listed, the method's Test still shows
   `"oidc_fields": {}`, because Google's ID token carries no `locale` claim. So today the browser's
   language decides; the detector stays for the day Google sends it again.
-- A new language: its name in `i18n/languages.js` and a `locales/<code>.json` with every key.
+- A new language: its name in `i18n/languages.js` and a `locales/<code>/` folder with every part
+  and every key.
 
 The page lives on its own address, behind Cloudflare Access: only people allowed in by Google
 sign-in reach it, and the hub checks Access's signed token on every request from it
@@ -70,5 +86,5 @@ The screen helper speaks first, so noVNC must take the channel in the same task 
 a message that arrives before anyone listens is lost, and the screen then stays blank.
 
 To look at the layout without a hub, serve `site/` with any static server and answer
-`GET /api/devices` with `[{"id": "a1", "name": "pc-1", "online": true}]`. To try the Google
-language, answer `GET /cdn-cgi/access/get-identity` with `{"oidc_fields": {"locale": "ru"}}`.
+`GET /api/devices` with `[{"id": "a1", "name": "pc-1", "online": true, "state": null}]`. To try
+the Google language, answer `GET /cdn-cgi/access/get-identity` with `{"oidc_fields": {"locale": "ru"}}`.

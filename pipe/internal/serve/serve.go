@@ -31,6 +31,8 @@ type device struct {
 	mu       sync.Mutex
 	hub      *signal.Conn
 	sessions map[string]*webrtc.PeerConnection
+	// uninstalling: the uninstaller is already running (uninstall.go)
+	uninstalling bool
 }
 
 // Run stays connected to the hub until ctx ends, reconnecting after a failure with a growing pause.
@@ -78,6 +80,8 @@ func (d *device) listen(ctx context.Context, conn *signal.Conn) {
 			if pc := d.session(m.Session); pc != nil && m.Candidate != nil {
 				_ = pc.AddICECandidate(*m.Candidate)
 			}
+		case "uninstall":
+			d.uninstall(m)
 		}
 	}
 	log.Printf("hub: disconnected")

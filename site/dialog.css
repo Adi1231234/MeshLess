@@ -1,0 +1,19 @@
+/* The page's dialogs (a question, a PC's menu, the new PC's steps, the touch hint): one sheet on
+   the palette's card, from the bottom on a phone, within the thumb's reach. */
+dialog::backdrop { background: color-mix(in oklab, var(--color-band) 45%, transparent); }
+dialog.sheet {
+  width: min(100% - 32px, 440px); padding: 24px; color: var(--text); background: var(--solid);
+  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+dialog.sheet::backdrop { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.sheet h2 { margin: 0 0 8px; font-size: 21px; overflow-wrap: anywhere; }
+.sheet p, .sheet ol, .sheet ul { margin: 0 0 12px; color: var(--muted); }
+.sheet .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+@media (max-width: 479px) {
+  dialog.sheet {
+    width: 100%; max-width: none; margin: auto 0 0; border-radius: var(--radius) var(--radius) 0 0;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+  .sheet .actions .btn { flex: 1; }
+}

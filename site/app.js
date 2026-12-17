@@ -7,7 +7,10 @@ import { setupPicker } from "./i18n/picker.js";
 import { setupLanguage } from "./i18n/setup.js";
 import { setText } from "./i18n/text.js";
 import { setupKeyCapture } from "./keyboard/capture.js";
+import { setupAddPc } from "./manage/add-pc.js";
+import { DEVICES_CHANGED } from "./manage/changed.js";
 import { ctrlAltDel, currentRfb, endScreen, focusScreen, retryScreen, showScreen } from "./screen.js";
+import { setupSwitcher } from "./theme/switcher.js";
 import { setupTouch } from "./touch/setup.js";
 import { setupTyping } from "./typing/setup.js";
 
@@ -38,6 +41,7 @@ $("disconnect").onclick = () => (history.state?.screen ? history.back() : backTo
 $("cad").onclick = ctrlAltDel;
 $("retry").onclick = retryScreen;
 addEventListener("popstate", backToList);
+addEventListener(DEVICES_CHANGED, refresh);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && document.body.dataset.view === "list") refresh();
 });
@@ -45,5 +49,7 @@ setupFullscreen();
 setupKeyCapture(focusScreen);
 setupTouch(currentRfb);
 setupTyping(currentRfb);
+setupAddPc();
+setupSwitcher();
 greet();
 refresh();

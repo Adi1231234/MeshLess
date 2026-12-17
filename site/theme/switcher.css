@@ -5,8 +5,7 @@
   border: 1px solid var(--color-overlay-line); border-radius: var(--radius);
   background: var(--color-overlay); box-shadow: 0 24px 64px #0004;
 }
-.appearance::backdrop { background: color-mix(in oklab, var(--color-band) 38%, transparent); }
-.appearance .sheet {
+.appearance .content {
   display: grid; gap: 18px;
   padding: 20px max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
 }

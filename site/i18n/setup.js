@@ -22,7 +22,12 @@ export async function setupLanguage() {
     // Texts are set as textContent, so a value needs no HTML escaping; it is isolated instead, so
     // a Latin name in a Hebrew or Arabic sentence keeps the punctuation around it in place.
     interpolation: { escape: (value) => `\u2068${value}\u2069` },
-    backend: { loadPath: "i18n/locales/{{lng}}.json" },
+    // One file per language and part of the page; a key is looked up in every part, so it is
+    // written as the same "manage.add.title" wherever its part lives.
+    ns: ["page", "theme", "control", "manage"],
+    defaultNS: "page",
+    fallbackNS: ["theme", "control", "manage"],
+    backend: { loadPath: "i18n/locales/{{lng}}/{{ns}}.json" },
     // Only a choice made in the picker is stored (picker.js), so a detected language never
     // hides the Google account's language when Access starts to pass it.
     detection: { order: ["localStorage", "googleAccount", "navigator"], caches: [] },

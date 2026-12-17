@@ -1,0 +1,39 @@
+{
+  "keys": {
+    "capture": "All keyboard shortcuts to the computer",
+    "hint": "All keyboard shortcuts now go to the computer. To leave, hold Esc."
+  },
+  "typing": {
+    "keyboard": "Keyboard",
+    "phoneKeyboard": "Phone keyboard",
+    "softkeys": "Special keys",
+    "arrow": {
+      "left": "Left arrow",
+      "up": "Up arrow",
+      "down": "Down arrow",
+      "right": "Right arrow"
+    }
+  },
+  "touch": {
+    "realSize": "Real size",
+    "foldBar": "Hide the bar",
+    "unfoldBar": "Show the bar",
+    "hint": {
+      "title": "Touch control",
+      "tap": "Tap:",
+      "click": "click",
+      "longPress": "Long press or two-finger tap:",
+      "rightClick": "right click",
+      "drag": "One-finger drag:",
+      "dragAction": "drag with the mouse; at real size, move the picture",
+      "twoFingers": "Two-finger drag:",
+      "scroll": "scroll",
+      "pinch": "Pinch:",
+      "zoom": "zoom inside the program on the computer, like Ctrl and the wheel",
+      "magnifier": "Magnifier:",
+      "size": "real size or the whole screen",
+      "keyboard": "Keyboard:",
+      "typing": "typing and a row of special keys"
+    }
+  }
+}

@@ -35,5 +35,10 @@
     "noPath": "No direct path to the computer was found in time",
     "unreachable": "The computer is not connected right now",
     "reconnecting": "Signing in again..."
+  },
+  "common": {
+    "ok": "Got it",
+    "cancel": "Cancel",
+    "close": "Close"
   }
 }

@@ -14,43 +14,25 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="list.css">
   <link rel="stylesheet" href="screen.css">
+  <link rel="stylesheet" href="dialog.css">
   <link rel="stylesheet" href="theme/switcher.css">
   <link rel="stylesheet" href="keyboard/keyboard.css">
   <link rel="stylesheet" href="touch/touch.css">
   <link rel="stylesheet" href="typing/typing.css">
+  <link rel="stylesheet" href="manage/manage.css">
   <script type="importmap">{ "imports": { "novnc/": "https://cdn.jsdelivr.net/npm/@novnc/novnc@1.7.0/" } }</script>
   <script type="module" src="app.js"></script>
-  <script type="module" src="theme/switcher.js"></script>
 </head>
 <body data-view="list">
-  <svg hidden>
-    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
-    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/></symbol>
-    <symbol id="i-back" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-    <symbol id="i-go" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
-    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
-    <symbol id="i-command" viewBox="0 0 24 24"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></symbol>
-    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5"/></symbol>
-    <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.6-.7 1.6-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.5-.7-.5-1.1 0-.9.8-1.7 1.7-1.7h2c3 0 5.6-2.5 5.6-5.5C22 6 17.5 2 12 2Z"/></symbol>
-    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
-    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
-    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-    <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></symbol>
-    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></symbol>
-    <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6M11 8v6"/></symbol>
-    <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/></symbol>
-    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
-    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-  </svg>
-
   <section id="list">
     <header class="top">
       <div class="brand"><img src="icon.svg" alt="" width="36" height="36"><span>MeshLess</span></div>
-      <div class="actions">
-        <label class="btn language"><svg class="i"><use href="#i-globe"/></svg><select id="language" data-i18n-label="language"></select></label>
-        <button id="refresh" class="btn compact" data-i18n-label="list.refresh"><svg class="i"><use href="#i-refresh"/></svg><span class="label" data-i18n="list.refresh"></span></button>
-        <button id="appearance" class="btn icon" data-i18n-label="theme.button" aria-haspopup="dialog"><svg class="i"><use href="#i-palette"/></svg></button>
+      <div class="tools">
+        <label class="btn language"><svg class="i"><use href="icons.svg#i-globe"/></svg><select id="language" data-i18n-label="language"></select></label>
+        <button id="add-pc" class="btn primary compact" data-i18n-label="manage.add.button"><svg class="i"><use href="icons.svg#i-plus"/></svg><span class="label" data-i18n="manage.add.button"></span></button>
+        <button id="refresh" class="btn compact" data-i18n-label="list.refresh"><svg class="i"><use href="icons.svg#i-refresh"/></svg><span class="label" data-i18n="list.refresh"></span></button>
+        <button id="appearance" class="btn icon" data-i18n-label="theme.button" aria-haspopup="dialog"><svg class="i"><use href="icons.svg#i-palette"/></svg></button>
+        <a id="sign-out" class="btn icon" href="/cdn-cgi/access/logout" data-i18n-label="manage.signOut"><svg class="i"><use href="icons.svg#i-out"/></svg></a>
       </div>
     </header>
     <h1 id="hello"></h1>
@@ -62,18 +44,18 @@
 
   <section id="viewer" data-state="connecting">
     <nav class="bar">
-      <button id="disconnect" class="btn compact" data-i18n-label="screen.disconnectLabel"><svg class="i mirror"><use href="#i-back"/></svg><span class="label" data-i18n="screen.disconnect"></span></button>
+      <button id="disconnect" class="btn compact" data-i18n-label="screen.disconnectLabel"><svg class="i mirror"><use href="icons.svg#i-back"/></svg><span class="label" data-i18n="screen.disconnect"></span></button>
       <p class="who"><span class="dot"></span><strong id="title"></strong></p>
-      <button id="keyboard" class="btn icon toggle touch-only" data-live disabled data-i18n-label="typing.keyboard" aria-pressed="false"><svg class="i"><use href="#i-keys"/></svg></button>
+      <button id="keyboard" class="btn icon toggle touch-only" data-live disabled data-i18n-label="typing.keyboard" aria-pressed="false"><svg class="i"><use href="icons.svg#i-keys"/></svg></button>
       <button id="zoom" class="btn icon touch-only" data-live disabled data-i18n-label="touch.realSize" aria-pressed="false">
-        <svg class="i enter"><use href="#i-zoom-in"/></svg><svg class="i leave"><use href="#i-zoom-out"/></svg>
+        <svg class="i enter"><use href="icons.svg#i-zoom-in"/></svg><svg class="i leave"><use href="icons.svg#i-zoom-out"/></svg>
       </button>
-      <button id="cad" class="btn" data-live disabled><svg class="i"><use href="#i-keys"/></svg>Ctrl+Alt+Del</button>
-      <button id="keys" class="btn icon toggle" data-i18n-label="keys.capture" aria-pressed="false" hidden><svg class="i"><use href="#i-command"/></svg></button>
+      <button id="cad" class="btn" data-live disabled><svg class="i"><use href="icons.svg#i-keys"/></svg>Ctrl+Alt+Del</button>
+      <button id="keys" class="btn icon toggle" data-i18n-label="keys.capture" aria-pressed="false" hidden><svg class="i"><use href="icons.svg#i-command"/></svg></button>
       <button id="fullscreen" class="btn icon" data-i18n-label="screen.fullscreen" aria-pressed="false">
-        <svg class="i enter"><use href="#i-expand"/></svg><svg class="i leave"><use href="#i-shrink"/></svg>
+        <svg class="i enter"><use href="icons.svg#i-expand"/></svg><svg class="i leave"><use href="icons.svg#i-shrink"/></svg>
       </button>
-      <button id="fold-bar" class="btn icon touch-only" data-i18n-label="touch.foldBar"><svg class="i"><use href="#i-up"/></svg></button>
+      <button id="fold-bar" class="btn icon touch-only" data-i18n-label="touch.foldBar"><svg class="i"><use href="icons.svg#i-up"/></svg></button>
     </nav>
     <div class="stage">
       <div id="screen" dir="ltr"></div>
@@ -81,15 +63,15 @@
       <div class="overlay">
         <span class="spinner"></span>
         <p id="status" role="status"></p>
-        <button id="retry" class="btn primary"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="screen.retry"></span></button>
+        <button id="retry" class="btn primary"><svg class="i"><use href="icons.svg#i-refresh"/></svg><span data-i18n="screen.retry"></span></button>
       </div>
-      <button id="unfold-bar" class="btn" data-i18n-label="touch.unfoldBar"><svg class="i"><use href="#i-down"/></svg></button>
+      <button id="unfold-bar" class="btn" data-i18n-label="touch.unfoldBar"><svg class="i"><use href="icons.svg#i-down"/></svg></button>
     </div>
     <div id="softkeys" class="softkeys" dir="ltr" role="toolbar" data-i18n-label="typing.softkeys" hidden>
-      <button id="phone-keyboard" class="btn key toggle" type="button" data-i18n-label="typing.phoneKeyboard" aria-pressed="false"><svg class="i"><use href="#i-keys"/></svg></button>
+      <button id="phone-keyboard" class="btn key toggle" type="button" data-i18n-label="typing.phoneKeyboard" aria-pressed="false"><svg class="i"><use href="icons.svg#i-keys"/></svg></button>
     </div>
     <textarea id="typing" aria-hidden="true" tabindex="-1" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
-    <dialog id="hint" aria-labelledby="hint-title">
+    <dialog id="hint" class="sheet" aria-labelledby="hint-title">
       <h2 id="hint-title" data-i18n="touch.hint.title"></h2>
       <ul>
         <li><strong data-i18n="touch.hint.tap"></strong> <span data-i18n="touch.hint.click"></span></li>
@@ -100,17 +82,51 @@
         <li><strong data-i18n="touch.hint.magnifier"></strong> <span data-i18n="touch.hint.size"></span></li>
         <li><strong data-i18n="touch.hint.keyboard"></strong> <span data-i18n="touch.hint.typing"></span></li>
       </ul>
-      <form method="dialog"><button class="btn primary" data-i18n="touch.hint.ok"></button></form>
+      <form method="dialog"><button class="btn primary" data-i18n="common.ok"></button></form>
     </dialog>
   </section>
 
   <template id="card">
     <li><button class="card">
-      <span class="tile"><svg class="i"><use href="#i-monitor"/></svg></span>
+      <span class="tile"><svg class="i"><use href="icons.svg#i-monitor"/></svg></span>
       <span class="name"></span>
       <span class="state"><span class="dot"></span><span class="label"></span></span>
-      <svg class="i go mirror"><use href="#i-go"/></svg>
-    </button></li>
+      <svg class="i go mirror"><use href="icons.svg#i-go"/></svg>
+    </button><button class="btn icon more" type="button"><svg class="i"><use href="icons.svg#i-more"/></svg></button></li>
   </template>
+
+  <dialog id="ask" class="sheet" aria-labelledby="ask-title">
+    <form>
+      <h2 id="ask-title"></h2>
+      <p id="ask-text"></p>
+      <label id="ask-field"><span data-i18n="manage.name"></span><input id="ask-input" maxlength="64" autocomplete="off" enterkeyhint="done"></label>
+      <p id="ask-error" class="error" role="alert"></p>
+      <div class="actions">
+        <button id="ask-ok" class="btn primary"></button>
+        <button id="ask-cancel" class="btn" type="button" data-i18n="common.cancel"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="pc-menu" class="sheet" aria-labelledby="pc-menu-title" closedby="any">
+    <h2 id="pc-menu-title"></h2>
+    <p id="pc-menu-state"></p>
+    <div id="pc-menu-actions" class="stack"></div>
+    <form method="dialog" class="stack"><button class="btn" data-i18n="common.close"></button></form>
+  </dialog>
+
+  <dialog id="added" class="sheet" aria-labelledby="added-title">
+    <h2 id="added-title"></h2>
+    <ol>
+      <li><span data-i18n="manage.added.run"></span>
+        <code id="added-command" dir="ltr"></code>
+        <button id="added-copy" class="btn" type="button"></button></li>
+      <li data-i18n="manage.added.allow"></li>
+    </ol>
+    <p data-i18n="manage.added.downloads"></p>
+    <p data-i18n="manage.added.offline"></p>
+    <p class="warn" data-i18n="manage.added.secret"></p>
+    <form method="dialog" class="actions"><button class="btn primary" data-i18n="common.ok"></button></form>
+  </dialog>
 </body>
 </html>

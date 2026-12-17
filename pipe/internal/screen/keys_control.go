@@ -12,7 +12,7 @@ func controlKeysym(keysym uint32) uint32 {
 	case c == '\n':
 		return 0xff0d // Return: a new line is what Enter types
 	case c == 0x7f:
-		return keysymDelete
+		return 0xffff // Delete
 	case c < 0x20:
 		return 0xff00 | c // BackSpace, Tab, Return, Escape
 	}

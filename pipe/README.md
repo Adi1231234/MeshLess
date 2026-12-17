@@ -58,9 +58,14 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   the QEMU Extended Key Event (`qemukeys.go`), so each key comes with its physical scan code and
   is typed by it: the PC's own layout makes the character and every shortcut is the PC's
   (Ctrl+=, Win+.). A key without one (a phone's keyboard) is typed by its keysym as before.
+  When the viewer leaves, every key and button it left down is let go.
   Windows ignores Ctrl+Alt+Del and Win+L from `SendInput`, so the helper carries those out itself
   (`shortcuts.go`): the service sends the first, `LockWorkStation` does the second.
 - `internal/svc`: the Windows service and its log.
+- `internal/leave`: MeshLess leaving a PC. `MeshLess-pipe report-uninstall --config FILE` tells
+  the hub (with the device's token, 5 s at most); `install/uninstall.ps1` runs it first. When the
+  hub sends `uninstall` (`"from": "hub"` only), the service starts the `uninstall.ps1` kept beside
+  it in a process of its own, which outlives the service it stops.
 
 ## Findings that shaped it
 
@@ -81,6 +86,9 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   (WSL, Hyper-V, VPNs) are skipped. Connecting then takes under a second.
 - Local candidates are held until the offer or answer is sent, so the other side never gets a
   candidate before the description it belongs to.
+- Windows PowerShell started with `DETACHED_PROCESS` (no console at all) exits at once with code
+  0 and runs nothing; the uninstaller is started with `CREATE_NO_WINDOW` (a console without a
+  window) instead.
 - The SSH server is the Go team's `x/crypto/ssh` used directly: `gliderlabs/ssh`, the usual
   wrapper, had no release since 2024. When a command ends, a program it left running may still
   hold its output open; `exec.Cmd.WaitDelay` (2 s) stops waiting for that program.

@@ -1,0 +1,63 @@
+{
+  "manage": {
+    "signOut": "Sign out",
+    "name": "Computer name",
+    "nameNeeded": "Type a name",
+    "actionsFor": "Actions for {{name}}",
+    "add": {
+      "button": "Add a computer",
+      "title": "Add a computer",
+      "text": "What should the computer be called? The name shows in the list, and you can change it later.",
+      "confirm": "Download the installer"
+    },
+    "added": {
+      "title": "The file that installs {{name}} was downloaded",
+      "run": "On the new computer, press Win+R, paste this line and press Enter:",
+      "copy": "Copy",
+      "copied": "Copied",
+      "allow": "Allow the Windows permission window. When the installation ends, the computer shows in the list as connected.",
+      "downloads": "The line assumes the file is in the Downloads folder. If it is somewhere else, change the path in it.",
+      "offline": "Until the file runs, the computer shows in the list as not connected.",
+      "secret": "The file holds this computer's secret key. Delete it after the installation."
+    },
+    "rename": {
+      "title": "Rename {{name}}",
+      "confirm": "Save"
+    },
+    "remove": {
+      "title": "Remove {{name}}?",
+      "text": "MeshLess will be uninstalled from this computer, and the computer taken off the list. If it is not connected now, that happens when it connects.",
+      "confirm": "Remove"
+    },
+    "keep": {
+      "title": "Keep {{name}}?",
+      "text": "The waiting removal is cancelled, and MeshLess stays on the computer.",
+      "confirm": "Keep"
+    },
+    "forget": {
+      "title": "Delete {{name}} from the list?",
+      "uninstalled": "MeshLess is already uninstalled from this computer.",
+      "installed": "MeshLess stays installed on the computer, but it can no longer connect.",
+      "confirm": "Delete from the list"
+    },
+    "menu": {
+      "rename": "Rename",
+      "remove": "Remove the computer",
+      "keep": "Keep the computer",
+      "forgetOnly": "Only delete from the list",
+      "forget": "Delete from the list"
+    },
+    "refused": {
+      "name": "The name must be 1 to 64 characters long",
+      "gone": "The computer is no longer on the list",
+      "changed": "The computer's state has changed meanwhile. Refresh the list",
+      "notSetUp": "The server lacks the settings for adding computers (DEVICE_HUB and ADMIN_KEY)",
+      "other": "Something went wrong: {{reason}}"
+    },
+    "state": {
+      "uninstalled": "Uninstalled at the computer on {{at, datetime(dateStyle: short; timeStyle: short)}}",
+      "removingNow": "Uninstalling MeshLess...",
+      "removingLater": "Will be removed when it connects"
+    }
+  }
+}

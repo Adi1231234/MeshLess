@@ -1,0 +1,10 @@
+// The hub's plain-text error replies.
+const text = (status: number) => (message: string) => new Response(message, { status });
+
+export const reply = {
+  badRequest: text(400),
+  unauthorized: () => text(401)("unauthorized"),
+  notFound: () => text(404)("no such device"),
+  conflict: text(409),
+  unavailable: text(503),
+};

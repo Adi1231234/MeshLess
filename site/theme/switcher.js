@@ -2,6 +2,7 @@
 // redraws the whole page at once (boot.js draws and keeps it), so the page behind the dialog is
 // the larger preview. The choice on show is read back from <html>, where boot.js marks it.
 import { $ } from "../dom.js";
+import { renderTexts } from "../i18n/text.js";
 import { appearanceDialog } from "./dialog.js";
 import { followInBrowserBar } from "./browserBar.js";
 
@@ -22,9 +23,10 @@ function choose(dialog, button) {
   markChosen(dialog);
 }
 
-function setupSwitcher() {
+export function setupSwitcher() {
   const dialog = appearanceDialog();
   document.body.append(dialog);
+  renderTexts(dialog);
   dialog.addEventListener("click", (event) => {
     // The sheet fills the dialog, so a click on the dialog itself is on its backdrop.
     if (event.target === dialog || event.target.closest(".close")) return dialog.close();
@@ -35,7 +37,5 @@ function setupSwitcher() {
     markChosen(dialog);
     dialog.showModal();
   };
+  followInBrowserBar();
 }
-
-setupSwitcher();
-followInBrowserBar();

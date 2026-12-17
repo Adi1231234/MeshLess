@@ -1,0 +1,40 @@
+{
+  "theme": {
+    "button": "Appearance",
+    "title": "Appearance",
+    "note": "Your choice is kept in this browser. Until you choose a mode, the page follows this computer's setting.",
+    "modes": "Mode",
+    "palettes": "Colour palette",
+    "mode": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "As the computer"
+    },
+    "palette": {
+      "navy": {
+        "name": "Navy",
+        "about": "Cool greys with a navy accent."
+      },
+      "graphite": {
+        "name": "Graphite",
+        "about": "Pure greys with no tint, and black ink for accent."
+      },
+      "paper": {
+        "name": "Paper",
+        "about": "Ink on warm paper, with a rust accent."
+      },
+      "sage": {
+        "name": "Sage",
+        "about": "Calm green-tinted greys, with a deep green accent."
+      },
+      "clay": {
+        "name": "Clay",
+        "about": "Warm sand greys, with a terracotta accent."
+      },
+      "gruvbox": {
+        "name": "Gruvbox",
+        "about": "Retro cream and brown, a long-time programmers' favourite."
+      }
+    }
+  }
+}

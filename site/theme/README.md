@@ -33,6 +33,8 @@ The default is כחול כהה (`navy`) following the computer's light or dark.
 ## Contrast
 
 Every value was set for WCAG 2.2 AA: text 4.5:1 on every surface it sits on (page, card, dialog,
-a pressed choice's tint), ink 7:1, the accent 3:1 against the page as a fill. A new palette sets
+a pressed choice's tint), ink 7:1, the accent 3:1 against the page as a fill. `on-accent` is the
+text on any strong fill: the accent, a pressed toggle and the danger button (`danger`), 4.5:1 on
+each; `danger` is also text, 4.5:1 on the card and the page. A new palette sets
 every token in both blocks, joins `palettes/index.css` and the list in `palettes.js`, and is
 checked against the same pairs.

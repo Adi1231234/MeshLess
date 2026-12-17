@@ -7,7 +7,9 @@
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 8px 28px; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 .brand img { border-radius: 11px; box-shadow: var(--shadow); }
-.actions { display: flex; gap: 8px; }
+.tools { display: flex; align-items: center; gap: 8px; }
+/* A phone has room for the logo and the buttons, not the name beside them. */
+@media (max-width: 430px) { .brand span { display: none; } }
 
 /* The language picker: a native select (the phone's own list) in a button's frame. */
 .language { gap: 6px; padding-inline: 12px; }
@@ -17,6 +19,11 @@
 }
 .language select:focus-visible { outline: none; }
 .language:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* On a phone only the globe shows; the select, unseen, still covers it and opens on a tap. */
+@media (max-width: 560px) {
+  .language { position: relative; width: 44px; padding: 0; }
+  .language select { position: absolute; inset: 0; width: 100%; opacity: 0; }
+}
 
 h1 {
   margin: 0 0 6px; font-size: clamp(30px, 7vw, 46px); font-weight: 700; letter-spacing: -.02em;

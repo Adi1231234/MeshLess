@@ -4,6 +4,7 @@
 //	MeshLess-pipe service install|uninstall|start|stop|run --config FILE
 //	MeshLess-pipe forward --device ID [--target ssh|screen|tcp:PORT] [--listen 127.0.0.1:0] [--until-stdin-closes]
 //	MeshLess-pipe screen-helper   (started by the service itself, see internal/session)
+//	MeshLess-pipe report-uninstall --config FILE   (tell the hub this PC is being uninstalled)
 //
 // forward reads the hub URL and the client token from MESHLESS_HUB and MESHLESS_TOKEN.
 package main
@@ -28,7 +29,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fail("usage: MeshLess-pipe serve|service|forward|screen-helper ...")
+		fail("usage: MeshLess-pipe serve|service|forward|screen-helper|report-uninstall ...")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
@@ -40,6 +41,8 @@ func main() {
 		runService(os.Args[2:])
 	case "forward":
 		runForward(ctx, os.Args[2:])
+	case "report-uninstall":
+		reportUninstall(ctx, os.Args[2:])
 	case "screen-helper":
 		if err := screen.RunHelper(); err != nil {
 			fail(err.Error())
