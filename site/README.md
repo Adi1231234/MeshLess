@@ -11,9 +11,9 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   keysym table, `pipe/internal/screen/input/keysyms.txt`), which takes the data
   channel in place of a WebSocket. A screen that ends by itself (the PC's pipe restarted for an
   update, the network dropped) says it is reconnecting and comes back on its own
-  (`reconnect.js`, `come-back.js`): the hub's held request for the PC's next connection
-  (`/api/devices/connected`) says when the PC is back, and the browser's `online` event when this
-  computer's network is. A PC removed, uninstalled or enrolled again is not waited for, and after
+  (`reconnect.js`, `come-back.js`): it tries again when the list the hub pushes (`list/live.js`)
+  shows the PC connected anew, or when the page's socket to the hub opens again (this computer's
+  network came back). A PC removed, uninstalled or enrolled again is not waited for, and after
   three minutes the screen gives up with its message and Try again. `fullscreen.js`: the full-screen button (hidden where the
   browser has no Fullscreen API, as on iPhone). `screen.css`: the view's look. `keep-focus.js`: the
   keyboard stays with the PC: after any of the view's buttons acts (Ctrl+Alt+Del, the Windows-key
