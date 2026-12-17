@@ -8,10 +8,11 @@ from ..app import tool
 async def upload_file(device: str, local_path: str, remote_path: str) -> str:
     """Upload a local file, or a whole folder, to a PC.
 
-    Give absolute paths. A file goes to remote_path; a folder's contents go into the
-    folder remote_path, keeping their layout. Missing folders are made. An existing file
-    at the target is replaced without warning (check first with run_command Test-Path when
-    unsure), but only once the whole new file arrived: a cut upload leaves it as it was.
+    Give absolute paths. A file goes to remote_path, or into it when that is a folder
+    already; a folder's contents go into the folder remote_path, keeping their layout.
+    Missing folders are made. An existing file at the target is replaced without warning
+    (check first with run_command Test-Path when unsure), but only once the whole new file
+    arrived: a cut upload leaves it as it was.
     """
     how = await files.upload(device, local_path, remote_path)
     return f"Uploaded {local_path} -> {device}:{remote_path} ({how})"
