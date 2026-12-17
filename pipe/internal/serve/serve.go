@@ -5,11 +5,14 @@ package serve
 
 import (
 	"context"
+	"errors"
 	"log"
+	"net/url"
 	"sync"
 	"time"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/hub"
+	"github.com/Adi1231234/MeshLess/pipe/internal/leave"
 	"github.com/Adi1231234/MeshLess/pipe/internal/peer"
 	"github.com/Adi1231234/MeshLess/pipe/internal/sshd"
 	"github.com/pion/webrtc/v4"
@@ -21,15 +24,16 @@ type device struct {
 	mu       sync.Mutex
 	hub      *hub.Conn
 	sessions map[string]*webrtc.PeerConnection
-	// uninstalling: the uninstaller is already running (uninstall.go)
-	uninstalling bool
+	// startUninstall starts the uninstaller (uninstall.go); uninstalling: it already runs.
+	startUninstall func() error
+	uninstalling   bool
 }
 
 // Run stays connected to the hub until ctx ends, reconnecting after a failure with a growing pause.
 // When ctx ends it closes every direct connection before it returns, so each client hears at once
 // that this end is gone (otherwise it notices only after the path has been silent for 25 s).
 func Run(ctx context.Context, cfg Config) {
-	d := &device{cfg: cfg, sessions: map[string]*webrtc.PeerConnection{}}
+	d := &device{cfg: cfg, sessions: map[string]*webrtc.PeerConnection{}, startUninstall: leave.Start}
 	defer d.closeSessions()
 	if len(cfg.AdminKeys) > 0 {
 		server, err := sshd.New(cfg.HostKeyFile, cfg.AdminKeys)
@@ -40,7 +44,7 @@ func Run(ctx context.Context, cfg Config) {
 	}
 	pause := time.Second
 	for ctx.Err() == nil {
-		conn, err := hub.Dial(ctx, cfg.Hub, "/ws/device?id="+cfg.ID, cfg.Token)
+		conn, err := hub.Dial(ctx, cfg.Hub, "/ws/device?id="+url.QueryEscape(cfg.ID), cfg.Token)
 		if err != nil {
 			log.Printf("hub: %v (again in %s)", err, pause)
 			select {
@@ -58,7 +62,8 @@ func Run(ctx context.Context, cfg Config) {
 }
 
 func (d *device) listen(ctx context.Context, conn *hub.Conn) {
-	go func() { <-ctx.Done(); conn.Close() }()
+	stop := context.AfterFunc(ctx, conn.Close)
+	defer stop()
 	for m := range conn.In() {
 		switch m.Type {
 		case "offer":
@@ -78,10 +83,23 @@ func (d *device) listen(ctx context.Context, conn *hub.Conn) {
 }
 
 func (d *device) answer(m hub.Message) error {
+	if m.SDP == nil {
+		return errors.New("an offer without a session description")
+	}
 	pc, release, err := d.newSession(m)
 	if err != nil {
 		return err
 	}
+	if err := d.negotiate(pc, m); err != nil {
+		_ = pc.Close() // its state change takes it off the list
+		return err
+	}
+	release()
+	return nil
+}
+
+// negotiate takes the client's offer and sends the answer back through the hub.
+func (d *device) negotiate(pc *webrtc.PeerConnection, m hub.Message) error {
 	if err := pc.SetRemoteDescription(*m.SDP); err != nil {
 		return err
 	}
@@ -92,9 +110,7 @@ func (d *device) answer(m hub.Message) error {
 	if err := pc.SetLocalDescription(answer); err != nil {
 		return err
 	}
-	err = d.send(hub.Message{To: m.From, Type: "answer", Session: m.Session, SDP: pc.LocalDescription()})
-	release()
-	return err
+	return d.send(hub.Message{To: m.From, Type: "answer", Session: m.Session, SDP: pc.LocalDescription()})
 }
 
 func (d *device) newSession(m hub.Message) (*webrtc.PeerConnection, func(), error) {

@@ -8,10 +8,7 @@ import (
 
 func TestUninstallOnlyOnTheHubsWordAndOnlyOnce(t *testing.T) {
 	started := 0
-	saved := startUninstall
-	startUninstall = func() error { started++; return nil }
-	defer func() { startUninstall = saved }()
-	d := &device{}
+	d := &device{startUninstall: func() error { started++; return nil }}
 	d.uninstall(hub.Message{Type: "uninstall", From: "client:1234"})
 	if started != 0 {
 		t.Fatal("a client's message started the uninstall")

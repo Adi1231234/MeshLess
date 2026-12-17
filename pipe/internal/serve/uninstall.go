@@ -4,10 +4,7 @@ import (
 	"log"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/hub"
-	"github.com/Adi1231234/MeshLess/pipe/internal/leave"
 )
-
-var startUninstall = leave.Start
 
 // uninstall follows the hub's word to uninstall MeshLess from this PC (the site removed it), once.
 // Only the hub's own message counts: the hub stamps a client's message with that client's id.
@@ -20,7 +17,7 @@ func (d *device) uninstall(m hub.Message) {
 	if d.uninstalling {
 		return
 	}
-	if err := startUninstall(); err != nil {
+	if err := d.startUninstall(); err != nil {
 		log.Printf("uninstall: %v", err)
 		return
 	}
