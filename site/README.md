@@ -20,7 +20,8 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   sheet, the picture size, full screen...) the focus goes back to the screen, and the screen takes
   it each time it connects (Try again too). The bar puts the way back and the PC's name first;
   when the buttons do not fit beside the name they take a line of their own. `view.js`: the
-  view's code as one module (noVNC, `keyboard/`, `touch/`, `typing/`, `pointer/`, `win-key/`),
+  view's code as one module (noVNC, `keyboard/`, `touch/`, `typing/`, `pointer/`, `win-key/`,
+  `monitors/`),
   which wires its controls when imported (below, "Loading").
 - `touch/`: using a screen with a finger (shown only for `pointer: coarse`): a button between
   the picture fitted whole (the default: the whole desktop in view, and every gesture, one-finger
@@ -183,6 +184,18 @@ pressed while Win is down too (Win+. is this computer's emoji panel; sent, the P
 Windows-key button that `menu.js` adds to the screen's bar (phones too). Its sheet sends Win alone
 or Win+R, E, D, Tab, I, . as physical keys (`combos.js`), as MeshCentral's key menu and noVNC's
 extra keys do.
+
+`monitors/`: a PC with more than one monitor (`docs/protocol.md`, "The screen's monitors"). A
+button in the screen's bar, shown only then, says what is on show (a monitor's number, or all)
+and opens a sheet with a small map of the monitors as Windows places them, numbered in the PC's
+order with the main one first and marked, and "All monitors"; picking one asks the PC for that
+view. A PC with one monitor never shows it, so its screen is as it was. noVNC 1.7.0 reads the
+PC's monitor messages but keeps only the first monitor's id, so `novnc-desktop.js` alone wraps
+its handler to read the monitors too and writes the request (re-check it when the pinned noVNC
+version changes); `wire.js` holds the bytes, `views.js` what the viewer knows (which view is on
+show, the PC's monitors, a monitors change, a refused request) and `menu.js` the button and
+sheet. When the monitors change the PC goes back to all of them, and a note over the screen
+says so; a request the PC refuses leaves the view and says that.
 
 The Ctrl+Alt+Del button is what opens the PIN box on a locked PC; plain keys and clicks on
 the lock picture do nothing.

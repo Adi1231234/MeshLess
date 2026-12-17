@@ -54,5 +54,18 @@
   "clipboard": {
     "paste": "Paste",
     "denied": "The browser did not let this page read this computer's clipboard, so nothing from it was pasted. To allow it, open this site's settings in the browser (beside the address) and allow the clipboard."
+  },
+  "monitors": {
+    "button": "Monitors: {{now}}",
+    "title": "Monitors",
+    "text": "This computer has more than one monitor. Pick one to see it alone, or see them all together.",
+    "all": "All monitors",
+    "allShort": "All",
+    "number": "Monitor {{n}}",
+    "primary": "main",
+    "label": "Monitor {{n}}, {{width}} by {{height}}",
+    "primaryLabel": "Monitor {{n}}, the main one, {{width}} by {{height}}",
+    "changed": "The computer's monitors changed, so all of them are shown.",
+    "refused": "The computer did not switch to that view, so it shows what it showed before."
   }
 }

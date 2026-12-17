@@ -4,6 +4,7 @@
 import { setupClipboard } from "../clipboard/setup.js";
 import { setupKeyCapture } from "../keyboard/capture.js";
 import { $ } from "../lib/dom.js";
+import { setupMonitors } from "../monitors/menu.js";
 import { sendTypedText } from "../text/edit-context.js";
 import { setupTouch } from "../touch/setup.js";
 import { setupTyping } from "../typing/setup.js";
@@ -20,7 +21,8 @@ $("retry").onclick = retryScreen;
 setupFullscreen();
 setupKeyCapture();
 setupWinKey(currentRfb);
-keepFocusOnScreen(focusScreen, [$("win-menu")]);
+setupMonitors();
+keepFocusOnScreen(focusScreen, [$("win-menu"), $("monitor-menu")]);
 keepLocalWinKey();
 setupTouch(currentRfb);
 setupTyping(currentRfb);

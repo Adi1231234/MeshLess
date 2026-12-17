@@ -2,7 +2,7 @@
 // the focus, so after Ctrl+Alt+Del the PIN typed at a locked PC, Esc, or Space (which pressed the
 // button again) went to the button. So once any control of the screen view has acted, the focus
 // goes back to the screen, unless the control moved it on itself (a dialog, the phone's typing
-// field). `dialogs` are the screen's sheets that live outside the view (the Windows-key menu):
+// field). `dialogs` are the screen's sheets that live outside the view (the Windows-key and monitors menus):
 // closing one, by a choice or not, hands the focus back too.
 import { $ } from "../lib/dom.js";
 

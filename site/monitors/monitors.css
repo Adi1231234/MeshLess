@@ -1,0 +1,16 @@
+/* The monitors button: its icon and what it shows now (a number, or "all"). */
+#monitor { gap: 6px; padding: 0 12px; }
+#monitor-now { font-variant-numeric: tabular-nums; }
+
+/* The sheet's map: each monitor where Windows places it, the whole at the All view's shape, at
+   most a phone's width and never taller than about a thumb's sweep. */
+.monitor-map {
+  position: relative; width: min(100%, calc(200px * var(--ratio))); aspect-ratio: var(--ratio); margin: 4px auto 16px;
+}
+.monitor-map .btn {
+  position: absolute; flex-direction: column; gap: 0; min-height: 0; padding: 2px; overflow: hidden;
+  left: calc(var(--x) + 2px); top: calc(var(--y) + 2px); width: calc(var(--w) - 4px); height: calc(var(--h) - 4px);
+  background: color-mix(in oklab, var(--color-ink) 10%, var(--color-card)); /* a screen, on the sheet */
+}
+.monitor-map strong { font-size: 20px; line-height: 1.1; }
+.monitor-map small { font-size: 12px; font-weight: 400; }

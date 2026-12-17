@@ -204,8 +204,10 @@ message 251); there is no message of MeshLess's own. All numbers are big-endian.
   monitor's pixels (its own resolution and DPI scale, turned as the monitor is turned).
 - The views: *All* is the smallest rectangle holding every monitor, the gaps black; its screens
   are every monitor, placed relative to that rectangle's top left (the leftmost and topmost
-  monitor is at 0, whatever its place in Windows). *One monitor* is that monitor alone: its
-  size, and one screen at 0,0. On a PC with one monitor both are the same picture.
+  monitor is at 0, whatever its place in Windows), listed Windows' main monitor first, then left
+  to right, then top to bottom (the site numbers them in that order). *One monitor* is that
+  monitor alone: its size, and one screen at 0,0. On a PC with one monitor both are the same
+  picture.
 - A new connection shows All, so a viewer that knows none of this sees what it always did.
 - A viewer whose SetEncodings lists -308 is sent the view before the first picture and after
   every change of it: a FramebufferUpdate with one rectangle, encoding -308, x = reason, y =
@@ -221,8 +223,10 @@ message 251); there is no message of MeshLess's own. All numbers are big-endian.
   All is the All size with every monitor's screen as last told by a reason 0 message whose
   view was All, written with `rfb._sock.sQpush8/16/32` and `rfb._sock.flush()`. The answer is
   reason 1: status 0 with the request's own values, sent before the first picture of the new
-  view, or status 3 with the view the viewer still has (for a request that is no view of this
-  PC, or one overtaken by a later request or a change of the monitors).
+  view, or status 3: with the view the viewer still has for a request that is no view of this
+  PC, or with the view shown next for one overtaken by a later request or a change of the
+  monitors (a change is then told with reason 0 too). A reason 0 message may also show a view
+  this viewer asked for before its latest request, when the PC got to that one first.
 - When the PC's monitors change (one plugged in or out, a resolution or orientation change)
   the view goes back to All and the viewer is told with reason 0. A viewer that keeps a list of
   monitors takes it from reason 0 messages that show All (their screens are every monitor).
