@@ -6,6 +6,8 @@ import (
 	"image"
 	"os"
 	"runtime"
+
+	"github.com/Adi1231234/MeshLess/pipe/internal/screen/input"
 )
 
 // RunHelper serves one viewer on stdin and stdout until the viewer leaves. It must run as
@@ -30,8 +32,7 @@ func RunHelper() error {
 	go watchScreen(ready, frames)
 	send := newSender(w, image.Pt(width, height), processCPU)
 	go func() { failed <- send.run(controls, frames, ready) }()
-	v := viewer{desk: &d, in: input{held: modifiers{},
-		sendSAS: func() { fmt.Fprintln(os.Stderr, "sas") }}}
+	v := viewer{desk: &d, in: input.New(func() { fmt.Fprintln(os.Stderr, "sas") })}
 	defer v.letGo()
 	return v.serve(messages, controls, failed)
 }
@@ -39,7 +40,7 @@ func RunHelper() error {
 // viewer types and clicks for the viewer on the thread that follows the input desktop.
 type viewer struct {
 	desk *desk
-	in   input
+	in   *input.Injector
 }
 
 // serve acts on the viewer's keys and pointer and passes every other message to the sender,
@@ -71,13 +72,19 @@ func (v *viewer) handle(m message) bool {
 	switch m.kind {
 	case msgKey:
 		v.desk.follow()
-		v.in.key(m)
+		v.in.Key(m.down, m.keysym, m.keycode)
 	case msgPointer:
 		v.desk.follow()
 		w, h := screenSize()
-		v.in.pointer(m, w, h)
+		v.in.Pointer(m.buttons, m.x, m.y, w, h)
 	default:
 		return false
 	}
 	return true
+}
+
+// letGo lets go of every key and button the viewer left down, on the desktop showing now.
+func (v *viewer) letGo() {
+	v.desk.follow()
+	v.in.ReleaseAll()
 }

@@ -36,7 +36,7 @@ func AsUser(cmd *exec.Cmd) (release func(), err error) {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}
 	cmd.SysProcAttr.Token = syscall.Token(token)
-	cmd.SysProcAttr.CreationFlags |= noConsole
+	cmd.SysProcAttr.CreationFlags |= windows.CREATE_NO_WINDOW
 	cmd.Env = env
 	cmd.Dir = home(env)
 	return func() { token.Close() }, nil

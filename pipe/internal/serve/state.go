@@ -3,21 +3,18 @@ package serve
 import (
 	"errors"
 
-	"github.com/Adi1231234/MeshLess/pipe/internal/peer"
-	"github.com/Adi1231234/MeshLess/pipe/internal/signal"
+	"github.com/Adi1231234/MeshLess/pipe/internal/hub"
 	"github.com/pion/webrtc/v4"
 )
 
-var newPeer = peer.New
-
-func (d *device) setHub(conn *signal.Conn) {
+func (d *device) setHub(conn *hub.Conn) {
 	d.mu.Lock()
 	d.hub = conn
 	d.mu.Unlock()
 }
 
 // send goes over whichever hub socket is current, so a reconnect does not strand a session.
-func (d *device) send(m signal.Message) error {
+func (d *device) send(m hub.Message) error {
 	d.mu.Lock()
 	conn := d.hub
 	d.mu.Unlock()

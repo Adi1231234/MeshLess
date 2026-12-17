@@ -1,4 +1,4 @@
-package screen
+package input
 
 import "testing"
 

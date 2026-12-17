@@ -3,10 +3,11 @@ package screen
 import (
 	"unsafe"
 
+	"github.com/lxn/win"
 	"golang.org/x/sys/windows"
 )
 
-// The user32 calls golang.org/x/sys/windows does not wrap.
+// The user32 calls neither golang.org/x/sys/windows nor lxn/win wraps.
 var (
 	user32                        = windows.NewLazySystemDLL("user32.dll")
 	procOpenWindowStation         = user32.NewProc("OpenWindowStationW")
@@ -15,27 +16,19 @@ var (
 	procSetThreadDesktop          = user32.NewProc("SetThreadDesktop")
 	procCloseDesktop              = user32.NewProc("CloseDesktop")
 	procGetUserObjectInformation  = user32.NewProc("GetUserObjectInformationW")
-	procGetSystemMetrics          = user32.NewProc("GetSystemMetrics")
 	procSetProcessDpiAwarenessCtx = user32.NewProc("SetProcessDpiAwarenessContext")
-	procSendInput                 = user32.NewProc("SendInput")
-	procMapVirtualKey             = user32.NewProc("MapVirtualKeyW")
-	procLockWorkStation           = user32.NewProc("LockWorkStation")
 )
 
 const (
-	genericAll             = 0x10000000
-	uoiName                = 2
-	perMonitorAwareV2      = ^uintptr(3) // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4)
-	smCxScreen, smCyScreen = 0, 1
-	mapVKToScan            = 0 // MAPVK_VK_TO_VSC
-	mapScanToVKEx          = 3 // MAPVK_VSC_TO_VK_EX: left and right modifiers apart
+	uoiName           = 2           // UOI_NAME
+	perMonitorAwareV2 = ^uintptr(3) // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4)
 )
 
 // joinInteractiveStation moves this process to WinSta0, the window station with the screen,
 // keyboard and mouse, and makes it see the real pixel size of the screen.
 func joinInteractiveStation() error {
 	name, _ := windows.UTF16PtrFromString("WinSta0")
-	station, _, err := procOpenWindowStation.Call(uintptr(unsafe.Pointer(name)), 0, genericAll)
+	station, _, err := procOpenWindowStation.Call(uintptr(unsafe.Pointer(name)), 0, windows.GENERIC_ALL)
 	if station == 0 {
 		return err
 	}
@@ -47,15 +40,7 @@ func joinInteractiveStation() error {
 }
 
 func screenSize() (int, int) {
-	w, _, _ := procGetSystemMetrics.Call(smCxScreen)
-	h, _, _ := procGetSystemMetrics.Call(smCyScreen)
-	return int(w), int(h)
-}
-
-// lockWorkStation locks the PC as Win+L does. It works from the input desktop of the signed-in
-// session, where the helper runs; on the sign-in screen there is nothing to lock.
-func lockWorkStation() {
-	_, _, _ = procLockWorkStation.Call()
+	return int(win.GetSystemMetrics(win.SM_CXSCREEN)), int(win.GetSystemMetrics(win.SM_CYSCREEN))
 }
 
 func objectName(handle uintptr) string {

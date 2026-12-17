@@ -3,6 +3,7 @@ package screen
 import (
 	"bufio"
 	"encoding/binary"
+	"errors"
 	"image"
 	"io"
 	"strings"
@@ -117,7 +118,7 @@ func TestSenderWaitsForRequests(t *testing.T) {
 func TestSenderResize(t *testing.T) {
 	s := newSender(bufio.NewWriter(io.Discard), image.Pt(64, 64), noCPU)
 	_ = s.show(frame{img: screenOf(64, 64, image.Pt(0, 0)), done: make(chan struct{})})
-	if _, err := s.take(frame{img: screenOf(128, 64, image.Pt(0, 0))}); err != errCannotResize {
+	if _, err := s.take(frame{img: screenOf(128, 64, image.Pt(0, 0))}); !errors.Is(err, errCannotResize) {
 		t.Fatalf("a viewer without DesktopSize: got %v", err)
 	}
 	s.resizable = true

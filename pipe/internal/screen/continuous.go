@@ -10,7 +10,6 @@ import (
 // them with a pseudo-encoding and turns them on when the server answers EndOfContinuousUpdates.
 const (
 	encodingContinuousUpdates = -313
-	encodingCopyRect          = 1
 	clientEnableContinuous    = 150 // and the server's EndOfContinuousUpdates
 )
 

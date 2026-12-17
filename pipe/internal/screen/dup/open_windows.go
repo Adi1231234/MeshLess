@@ -31,7 +31,7 @@ const rotationIdentity = 1 // DXGI_MODE_ROTATION_IDENTITY
 func Open() (*Duplicator, error) {
 	device, context, err := d3d11.NewD3D11Device()
 	if device == nil {
-		return nil, fmt.Errorf("no Direct3D device: %v", err)
+		return nil, fmt.Errorf("no Direct3D device: %w", err)
 	}
 	d := &Duplicator{device: device, context: context}
 	d.release = []func(){func() { device.Release() }, func() { context.Release() }}

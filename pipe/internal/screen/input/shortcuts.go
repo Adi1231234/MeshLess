@@ -1,4 +1,4 @@
-package screen
+package input
 
 // The Windows virtual keys a shortcut is made with.
 const (

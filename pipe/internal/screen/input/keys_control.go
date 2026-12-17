@@ -1,4 +1,4 @@
-package screen
+package input
 
 // controlKeysym turns the Unicode keysym of a control character into the keysym of its key.
 // A phone keyboard gives only text, so a viewer that reads keys from text sends a new line or

@@ -1,4 +1,7 @@
-package screen
+// Package input types and clicks on a Windows desktop for the screen helper's viewer: keys by
+// their scan code, so the PC's own layout and shortcuts apply, or by their X11 keysym (a
+// phone's keyboard), and the pointer with its buttons and wheel.
+package input
 
 // A key the viewer pressed, as Windows takes it: a virtual-key code (with the flag for keys on
 // the extended part of the keyboard), or a character typed as itself.
@@ -63,4 +66,16 @@ func keysymRune(keysym uint32) rune {
 		return rune(keysym & 0xffffff)
 	}
 	return legacyKeysyms[keysym] // Cyrillic, Greek, Arabic, Hebrew...: 0 when unknown
+}
+
+// heldKey is the key a virtual-key code that is down was pressed as. The extended flag is
+// part of how Windows names a key (right Ctrl, the Windows keys), so a key is let go of the
+// way it was pressed.
+func heldKey(vk uint16) key {
+	for _, k := range specialKeys {
+		if k.vk == vk && k.extended {
+			return k
+		}
+	}
+	return key{vk: vk}
 }

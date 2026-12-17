@@ -17,7 +17,6 @@ const encodingQEMUKeys = -258
 const (
 	msgQEMU         = 255 // message type of the QEMU client messages
 	qemuExtendedKey = 0   // its submessage: a key with a keycode
-	keycodePause    = 0xc6
 )
 
 // writeQEMUKeysAck tells the viewer to send keycodes, as QEMU does when the viewer lists the
@@ -39,23 +38,4 @@ func readQEMUMessage(r *bufio.Reader) (message, error) {
 	}
 	return message{kind: msgKey, down: binary.BigEndian.Uint16(b[1:]) != 0,
 		keysym: binary.BigEndian.Uint32(b[3:]), keycode: binary.BigEndian.Uint32(b[7:])}, nil
-}
-
-// An xtKey is a key as a PC keyboard sends it: its set-1 scan code, after 0xE0 or not.
-type xtKey struct {
-	scan     uint16
-	extended bool
-}
-
-// xtKeyFor decodes a keycode: a one-byte scan code is itself, and the second byte of an 0xE0
-// pair comes with its high bit set (0xcd is 0xE0 0x4D, Right). noVNC sends an 0xE0 pair whose
-// second byte has the high bit set as the two bytes.
-func xtKeyFor(keycode uint32) xtKey {
-	switch {
-	case keycode&0xff00 == 0xe000:
-		return xtKey{scan: uint16(keycode & 0xff), extended: true}
-	case keycode >= 0x80:
-		return xtKey{scan: uint16(keycode & 0x7f), extended: true}
-	}
-	return xtKey{scan: uint16(keycode)}
 }
