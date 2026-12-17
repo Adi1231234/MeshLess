@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="list.css">
   <link rel="stylesheet" href="screen.css">
+  <link rel="stylesheet" href="manage/manage.css">
   <script type="module" src="app.js"></script>
 </head>
 <body data-view="list">
@@ -24,12 +25,19 @@
     <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
     <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5"/></symbol>
     <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M12 6h.01M12 12h.01M12 18h.01" stroke-width="3"/></symbol>
   </svg>
 
   <section id="list">
     <header class="top">
       <div class="brand"><img src="icon.svg" alt="" width="36" height="36"><span>MeshLess</span></div>
-      <button id="refresh" class="btn"><svg class="i"><use href="#i-refresh"/></svg>רענון</button>
+      <div class="tools">
+        <button id="add-pc" class="btn primary" aria-label="הוספת מחשב"><svg class="i"><use href="#i-plus"/></svg><span class="wide">הוספת מחשב</span></button>
+        <button id="refresh" class="btn"><svg class="i"><use href="#i-refresh"/></svg>רענון</button>
+        <a id="sign-out" class="btn icon" href="/cdn-cgi/access/logout" aria-label="התנתקות"><svg class="i"><use href="#i-out"/></svg></a>
+      </div>
     </header>
     <h1 id="hello">שלום</h1>
     <p id="summary" role="status">טוען את המחשבים...</p>
@@ -63,7 +71,41 @@
       <span class="name"></span>
       <span class="state"><span class="dot"></span><span class="label"></span></span>
       <svg class="i go"><use href="#i-go"/></svg>
-    </button></li>
+    </button><button class="btn icon more" type="button"><svg class="i"><use href="#i-more"/></svg></button></li>
   </template>
+
+  <dialog id="ask" class="sheet" aria-labelledby="ask-title">
+    <form>
+      <h2 id="ask-title"></h2>
+      <p id="ask-text"></p>
+      <label id="ask-field">שם המחשב<input id="ask-input" maxlength="64" autocomplete="off" enterkeyhint="done"></label>
+      <p id="ask-error" class="error" role="alert"></p>
+      <div class="actions">
+        <button id="ask-ok" class="btn primary"></button>
+        <button id="ask-cancel" class="btn" type="button">ביטול</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="pc-menu" class="sheet" aria-labelledby="pc-menu-title" closedby="any">
+    <h2 id="pc-menu-title"></h2>
+    <p id="pc-menu-state"></p>
+    <div id="pc-menu-actions" class="stack"></div>
+    <form method="dialog" class="stack"><button class="btn">סגירה</button></form>
+  </dialog>
+
+  <dialog id="added" class="sheet" aria-labelledby="added-title">
+    <h2 id="added-title"></h2>
+    <ol>
+      <li>על המחשב החדש לוחצים <kbd>Win</kbd>+<kbd>R</kbd>, מדביקים את השורה הזאת ולוחצים Enter:
+        <code id="added-command" dir="ltr"></code>
+        <button id="added-copy" class="btn" type="button">העתקה</button></li>
+      <li>מאשרים את חלון ההרשאות של Windows. בסוף ההתקנה המחשב יופיע ברשימה כמחובר.</li>
+    </ol>
+    <p>השורה מניחה שהקובץ בתיקיית ההורדות. אם הוא במקום אחר, משנים בה את הנתיב.</p>
+    <p>עד שהקובץ ירוץ, המחשב יופיע ברשימה כלא מחובר.</p>
+    <p class="warn">בקובץ יש מפתח סודי של המחשב הזה. אחרי ההתקנה מוחקים אותו.</p>
+    <form method="dialog" class="actions"><button class="btn primary">הבנתי</button></form>
+  </dialog>
 </body>
 </html>

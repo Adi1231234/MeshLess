@@ -3,6 +3,8 @@
 import { listDevices } from "./devices.js";
 import { $, showView } from "./dom.js";
 import { leaveFullscreen, setupFullscreen } from "./fullscreen.js";
+import { setupAddPc } from "./manage/add-pc.js";
+import { DEVICES_CHANGED } from "./manage/changed.js";
 import { ctrlAltDel, endScreen, retryScreen, showScreen } from "./screen.js";
 
 function greet() {
@@ -30,9 +32,11 @@ $("disconnect").onclick = () => (history.state?.screen ? history.back() : backTo
 $("cad").onclick = ctrlAltDel;
 $("retry").onclick = retryScreen;
 addEventListener("popstate", backToList);
+addEventListener(DEVICES_CHANGED, refresh);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && document.body.dataset.view === "list") refresh();
 });
 setupFullscreen();
+setupAddPc();
 greet();
 refresh();

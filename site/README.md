@@ -11,6 +11,16 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
 - `app.js`: wires the two views together; opening a screen adds a history entry, so a phone's
   Back button returns to the list. `fullscreen.js`: the full-screen button (hidden where the
   browser has no Fullscreen API, as on iPhone). `api.js`: requests to the hub. `dom.js`: helpers.
+- `manage/`: managing PCs. `add-pc.js`: the "add a PC" button: a name, then the hub's one-file
+  installer is downloaded (`worker/README.md`) and a dialog shows the one Win+R line that runs it.
+  `actions.js`: each card's "more" button: rename, remove (uninstalls MeshLess from the PC), keep
+  a PC whose removal is still waiting, or take it off the list. `ask.js`: the one dialog every
+  question uses (a native `<dialog>`: Enter confirms, Esc cancels, a refusal shows in it).
+  `state.js`: a card's line for a PC being removed or uninstalled at the PC (date and time in the
+  page's language). `explain.js`: the hub's refusals in the page's words. `changed.js`: the event
+  that reloads the list. `manage.css`: its look; dialogs open from the bottom on a phone.
+- Sign out is a plain link to `/cdn-cgi/access/logout`, Cloudflare Access's own logout path on the
+  site's address, which ends the Access session.
 - `style.css` (colors, buttons, light and dark), `list.css`, `screen.css`: plain CSS, no build.
   Text is set in [Rubik](https://fonts.google.com/specimen/Rubik) (Google Fonts, OFL), which has
   Hebrew; the icons are a small SVG sprite in `index.html`, `icon.svg` is the logo.
@@ -27,4 +37,4 @@ The screen helper speaks first, so noVNC must take the channel in the same task 
 a message that arrives before anyone listens is lost, and the screen then stays blank.
 
 To look at the layout without a hub, serve `site/` with any static server and answer
-`GET /api/devices` with `[{"id": "a1", "name": "pc-1", "online": true}]`.
+`GET /api/devices` with `[{"id": "a1", "name": "pc-1", "online": true, "state": null}]`.

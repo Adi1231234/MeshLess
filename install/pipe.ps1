@@ -3,6 +3,8 @@
 
 $PipeHome = Join-Path $env:ProgramFiles 'MeshLess'
 $PipeRelease = 'https://github.com/Adi1231234/MeshLess/releases/latest/download/MeshLess-pipe.exe'
+# The uninstaller stays beside the program: the service starts it when the site removes the PC.
+$Uninstaller = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1'
 
 function Get-PipeProgram([string] $PipeExe) {
     New-Item -ItemType Directory -Force $PipeHome | Out-Null
@@ -30,6 +32,7 @@ function Install-MeshLessPipe([string] $Hub, [string] $DeviceId, [string] $Devic
     Remove-PipeService $exe $config
     Set-FolderCase $PipeHome; Set-FolderCase $MeshLessData
     Move-Item $download $exe -Force         # replaced only once the old service has stopped
+    Copy-Item ($Uninstaller | ForEach-Object { Join-Path $PSScriptRoot $_ }) $PipeHome -Force
     Invoke-Checked $exe @('service', 'install', '--config', $config)
     Invoke-Checked $exe @('service', 'start', '--config', $config)
 }
@@ -45,9 +48,21 @@ function Remove-PipeService([string] $Exe, [string] $Config) {
     Invoke-Checked $Exe @('service', 'uninstall', '--config', $Config)
 }
 
+# Tells the hub, while the program and its token are still here, so the site shows the PC as
+# uninstalled. Best effort: an unreachable hub or an older program does not stop the uninstall.
+function Send-UninstallReport([string] $Exe, [string] $Config) {
+    if (-not ((Test-Path $Exe) -and (Test-Path $Config))) { return }
+    try { & $Exe report-uninstall --config $Config } catch { Write-Warning "The hub was not told: $_" }
+}
+
 # Removes the service, its program and its data (config, SSH host key, log).
 function Uninstall-MeshLessPipe {
-    Remove-PipeService (Join-Path $PipeHome 'MeshLess-pipe.exe') (Join-Path $MeshLessData 'pipe.json')
+    $exe = Join-Path $PipeHome 'MeshLess-pipe.exe'
+    $config = Join-Path $MeshLessData 'pipe.json'
+    Send-UninstallReport $exe $config
+    # A folder that is some process's working folder cannot be deleted, this one's included.
+    Set-Location $env:SystemRoot; [Environment]::CurrentDirectory = $env:SystemRoot
+    Remove-PipeService $exe $config
     foreach ($dir in $PipeHome, $MeshLessData) {
         if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
     }

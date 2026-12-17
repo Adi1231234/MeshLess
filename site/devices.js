@@ -1,6 +1,8 @@
 // The PC list: one card per PC, the connected ones first.
 import { api } from "./api.js";
 import { $ } from "./dom.js";
+import { setupActions } from "./manage/actions.js";
+import { stateText } from "./manage/state.js";
 
 const label = (device) => device.name || device.id;
 const connectedFirst = (a, b) =>
@@ -11,10 +13,12 @@ function card(device, index, onOpen) {
   const button = item.querySelector("button");
   item.style.setProperty("--i", index); // staggers the cards' entrance
   button.querySelector(".name").textContent = label(device);
-  button.querySelector(".label").textContent = device.online ? "מחובר" : "לא מחובר";
-  button.classList.toggle("online", device.online);
-  button.disabled = !device.online;
+  button.querySelector(".label").textContent = stateText(device) ?? (device.online ? "מחובר" : "לא מחובר");
+  button.classList.toggle("online", device.online && !device.state);
+  button.disabled = !device.online || Boolean(device.state); // one being removed is not opened
   button.onclick = () => onOpen({ id: device.id, name: label(device) });
+  item.dataset.state = device.state ?? "";
+  setupActions(item.querySelector(".more"), { ...device, name: label(device) });
   return item;
 }
 
