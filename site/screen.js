@@ -2,16 +2,17 @@
 import RFB from "https://cdn.jsdelivr.net/npm/@novnc/novnc@1.7.0/core/rfb.js";
 import { hub } from "./api.js";
 import { $, showView } from "./dom.js";
+import { reasonOf, setText } from "./i18n/text.js";
 import { openChannel } from "./peer.js";
 
 // The screen on show: {device, rfb, close}. Events of a screen that is no longer current are
 // ignored, so a closing one cannot overwrite the state of the next.
 let current = null;
 
-function show(session, state, text) {
+function show(session, state, key, values) {
   if (current !== session) return;
   $("viewer").dataset.state = state;
-  $("status").textContent = text;
+  setText($("status"), key, { name: session.device.name, ...values });
   $("cad").disabled = state !== "live";
 }
 
@@ -27,20 +28,20 @@ export async function showScreen(device) {
   current = session;
   $("title").textContent = device.name;
   showView("screen");
-  show(session, "connecting", `מתחבר ל-${device.name}...`);
+  show(session, "connecting", "screen.connecting");
   try {
-    const link = await openChannel(hub, device.id, "screen", () => show(session, "ended", `החיבור ל-${device.name} נסגר`));
+    const link = await openChannel(hub, device.id, "screen", () => show(session, "ended", "screen.linkClosed"));
     if (current !== session) return link.close(); // left while it was connecting
     // No await between the channel opening and noVNC taking it: the server speaks first, and a
     // message that comes before noVNC listens is lost.
     const rfb = new RFB($("screen"), link.channel);
     rfb.scaleViewport = true;
     rfb.showDotCursor = true; // the picture has no mouse pointer of its own
-    rfb.addEventListener("connect", () => show(session, "live", device.name));
-    rfb.addEventListener("disconnect", () => show(session, "ended", `המסך של ${device.name} נסגר`));
+    rfb.addEventListener("connect", () => show(session, "live", "screen.live"));
+    rfb.addEventListener("disconnect", () => show(session, "ended", "screen.screenClosed"));
     Object.assign(session, { rfb, close: link.close });
   } catch (error) {
-    show(session, "ended", `לא הצלחתי להתחבר ל-${device.name}. ${error.message}`);
+    show(session, "ended", "screen.failed", { reason: reasonOf(error) });
   }
 }
 

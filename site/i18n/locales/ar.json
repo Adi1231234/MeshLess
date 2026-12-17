@@ -1,0 +1,43 @@
+{
+  "language": "اللغة",
+  "greeting": {
+    "night": "مساء الخير",
+    "morning": "صباح الخير",
+    "afternoon": "نهارك سعيد",
+    "evening": "مساء الخير"
+  },
+  "list": {
+    "refresh": "تحديث",
+    "loading": "جارٍ تحميل الحواسيب...",
+    "devices": "الحواسيب",
+    "empty": "لا توجد حواسيب هنا بعد",
+    "failed": "تعذّر تحميل القائمة: {{reason}}",
+    "summary_zero": "المتصل الآن: {{online}} من أصل {{count}} حاسوب",
+    "summary_one": "المتصل الآن: {{online}} من أصل حاسوب واحد",
+    "summary_two": "المتصل الآن: {{online}} من أصل حاسوبين",
+    "summary_few": "المتصل الآن: {{online}} من أصل {{count}} حواسيب",
+    "summary_many": "المتصل الآن: {{online}} من أصل {{count}} حاسوبًا",
+    "summary_other": "المتصل الآن: {{online}} من أصل {{count}} حاسوب"
+  },
+  "device": {
+    "online": "متصل",
+    "offline": "غير متصل"
+  },
+  "screen": {
+    "disconnect": "قطع الاتصال",
+    "disconnectLabel": "قطع الاتصال والعودة إلى القائمة",
+    "fullscreen": "ملء الشاشة",
+    "retry": "حاول مرة أخرى",
+    "connecting": "جارٍ الاتصال بـ {{name}}...",
+    "live": "متصل بـ {{name}}",
+    "linkClosed": "أُغلق الاتصال بـ {{name}}",
+    "screenClosed": "أُغلقت شاشة {{name}}",
+    "failed": "تعذّر الاتصال بـ {{name}}. {{reason}}"
+  },
+  "error": {
+    "hubRefused": "الخادم لا يسمح بالاتصال الآن",
+    "noPath": "لم يُعثر على مسار مباشر إلى الحاسوب في الوقت المحدد",
+    "unreachable": "الحاسوب غير متصل الآن",
+    "reconnecting": "جارٍ تسجيل الدخول من جديد..."
+  }
+}

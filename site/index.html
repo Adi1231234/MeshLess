@@ -24,26 +24,30 @@
     <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
     <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5"/></symbol>
     <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></symbol>
   </svg>
 
   <section id="list">
     <header class="top">
       <div class="brand"><img src="icon.svg" alt="" width="36" height="36"><span>MeshLess</span></div>
-      <button id="refresh" class="btn"><svg class="i"><use href="#i-refresh"/></svg>רענון</button>
+      <div class="actions">
+        <label class="btn language"><svg class="i"><use href="#i-globe"/></svg><select id="language" data-i18n-label="language"></select></label>
+        <button id="refresh" class="btn compact" data-i18n-label="list.refresh"><svg class="i"><use href="#i-refresh"/></svg><span class="label" data-i18n="list.refresh"></span></button>
+      </div>
     </header>
-    <h1 id="hello">שלום</h1>
-    <p id="summary" role="status">טוען את המחשבים...</p>
-    <ul id="devices" aria-label="המחשבים">
+    <h1 id="hello"></h1>
+    <p id="summary" role="status" data-i18n="list.loading"></p>
+    <ul id="devices" data-i18n-label="list.devices">
       <li class="ghost"></li><li class="ghost"></li><li class="ghost"></li>
     </ul>
   </section>
 
   <section id="viewer" data-state="connecting">
     <nav class="bar">
-      <button id="disconnect" class="btn" aria-label="ניתוק וחזרה לרשימה"><svg class="i"><use href="#i-back"/></svg><span class="label">ניתוק</span></button>
+      <button id="disconnect" class="btn compact" data-i18n-label="screen.disconnectLabel"><svg class="i mirror"><use href="#i-back"/></svg><span class="label" data-i18n="screen.disconnect"></span></button>
       <p class="who"><span class="dot"></span><strong id="title"></strong></p>
       <button id="cad" class="btn" disabled><svg class="i"><use href="#i-keys"/></svg>Ctrl+Alt+Del</button>
-      <button id="fullscreen" class="btn icon" aria-label="מסך מלא" aria-pressed="false">
+      <button id="fullscreen" class="btn icon" data-i18n-label="screen.fullscreen" aria-pressed="false">
         <svg class="i enter"><use href="#i-expand"/></svg><svg class="i leave"><use href="#i-shrink"/></svg>
       </button>
     </nav>
@@ -52,7 +56,7 @@
       <div class="overlay">
         <span class="spinner"></span>
         <p id="status" role="status"></p>
-        <button id="retry" class="btn primary"><svg class="i"><use href="#i-refresh"/></svg>לנסות שוב</button>
+        <button id="retry" class="btn primary"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="screen.retry"></span></button>
       </div>
     </div>
   </section>
@@ -62,7 +66,7 @@
       <span class="tile"><svg class="i"><use href="#i-monitor"/></svg></span>
       <span class="name"></span>
       <span class="state"><span class="dot"></span><span class="label"></span></span>
-      <svg class="i go"><use href="#i-go"/></svg>
+      <svg class="i go mirror"><use href="#i-go"/></svg>
     </button></li>
   </template>
 </body>

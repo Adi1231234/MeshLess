@@ -8,7 +8,9 @@
   --shadow: 0 1px 2px #1d22400f, 0 8px 24px #1d224014;
   --radius: 20px; --ease: cubic-bezier(.2, .8, .2, 1);
   font: 16px/1.4 Rubik, system-ui, sans-serif;
+  --line-end: left; /* where a line of text ends: left in right-to-left, right in left-to-right */
 }
+[dir="ltr"] { --line-end: right; }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0d1020; --glow: #23275e; --surface: #181c33d9; --solid: #1b1f38; --line: #2b3052;
@@ -46,6 +48,13 @@ body {
 .btn:active:not(:disabled) { transform: scale(.96); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.icon { width: 44px; padding: 0; }
+/* On a phone a compact button shows only its icon; its aria-label still names it. */
+@media (max-width: 560px) {
+  .btn.compact { width: 44px; padding: 0; }
+  .btn.compact .label { display: none; }
+}
+/* Icons that point along the line (back, go) are drawn for right-to-left. */
+[dir="ltr"] .i.mirror { scale: -1 1; }
 .btn.primary {
   border: 0; color: #fff; background: var(--brand);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent);
