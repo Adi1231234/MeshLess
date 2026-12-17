@@ -111,7 +111,7 @@ the screen about the keyboard.
 press but never its release, and open this computer's Start menu (`docs/findings.md`), so
 `local-win.js` keeps that press from noVNC (sent, it would hold Win down on the PC) and the note
 points to the ways that do work: the "all shortcuts" button, or the Windows-key button in the
-screen's bar (`menu.js`, phones too), a sheet that sends Win alone or Win+R, E, D, Tab, I as
+screen's bar (`menu.js` adds it and its sheet; phones too), a sheet that sends Win alone or Win+R, E, D, Tab, I as
 physical keys (`combos.js`), as MeshCentral's key menu and noVNC's extra keys do.
 
 The Ctrl+Alt+Del button is what opens the PIN box on a locked PC; plain keys and clicks on
