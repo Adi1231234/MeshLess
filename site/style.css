@@ -16,6 +16,8 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; }
+/* Unseen until its texts are written (lib/reveal.js); its colours show meanwhile. */
+:root[data-loading] body { visibility: hidden; }
 body {
   min-height: 100dvh; color: var(--color-ink);
   background:

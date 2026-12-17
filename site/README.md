@@ -34,11 +34,15 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   client does (`hardware-keys.js`): it sends each key it names, arrows and F-keys too, and stops
   the event, so the text path sees no change and never sends that key again.
 - `list/`: the PC list, one card per PC, the connected ones first (`devices.js`, `list.css`).
+  The first cards take the place of the skeleton cards as they are; a refresh (the button, coming
+  back to the tab or from a screen) keeps every card whose PC did not change, and only a PC added
+  later rises in, so the list never blinks.
 - `app.js`: wires the two views together; opening a screen adds a history entry, so a phone's
   Back button returns to the list. Leaving the page (a closed tab) ends the screen, so the PC's
   helper stops at once instead of when the path times out.
 - `lib/`: the shared plumbing. `api.js`: requests to the hub (a lapsed sign-in reloads the page);
   `dom.js`: elements, the view on show, and a two-state button's `aria-pressed`;
+  `reveal.js`: shows the page once its texts are written in its font (below);
   `storage-keys.js`: the choices this browser keeps are all `meshless.<name>` (appearance,
   language, picture size, the touch hint seen); this moves the two kept under older names
   (`meshless:appearance`, i18next's `i18nextLng`) once, before anything reads them.
@@ -61,8 +65,9 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
 - `style.css` (the shared sizes as tokens, buttons, icons, the live dot) and `dialog.css` (the one sheet
   every dialog uses), with each folder's own CSS: plain CSS, no build.
   Text is set in [Rubik](https://fonts.google.com/specimen/Rubik) (Google Fonts, OFL), which has
-  Hebrew, Arabic and Cyrillic; the icons are an SVG sprite, `icons.svg`, and `icon.svg` is
-  the logo. The CSS works both right-to-left and left-to-right; the remote screen stays `ltr`.
+  Hebrew, Arabic and Cyrillic; the icons are an SVG sprite inside `index.html` (a `<use>`
+  into another file is fetched again for every new element, so a card's icons were blank for a round
+  trip), and `icon.svg` is the logo. The CSS works both right-to-left and left-to-right; the remote screen stays `ltr`.
 
 ## Languages (`i18n/`)
 
@@ -81,6 +86,10 @@ up in every part, so code names it the same wherever it lives. English is the fa
   No text of the page is written in code: only key names (Esc, Tab, Ctrl, F1) stay as they are.
   Each value put into a text is bidi-isolated (U+2068/U+2069), so in "מתחבר ל-PC-1..." the dots
   stay after the Latin name.
+- No flash on opening: `<html data-loading>` keeps the page unseen (its colours show, `theme/boot.js`)
+  until the texts are written and their fonts have loaded (`lib/reveal.js`), so it never shows empty
+  labels, the other direction or a font swap. `index.html` loads `i18n/setup.js` as a module
+  script of its own, so the texts load beside the screen's noVNC modules, not after them.
 - A new language: its name in `i18n/languages.js` and a `locales/<code>/` folder with every part
   and every key.
 

@@ -3,7 +3,6 @@
 // the larger preview. The choice on show is read back from <html>, where boot.js marks it.
 import { renderTexts } from "../i18n/text.js";
 import { $, isPressed, setPressed } from "../lib/dom.js";
-import { followInBrowserBar } from "./browser-bar.js";
 import { appearanceDialog } from "./dialog.js";
 
 const root = document.documentElement;
@@ -37,5 +36,4 @@ export function setupSwitcher() {
     markChosen(dialog);
     dialog.showModal();
   };
-  followInBrowserBar();
 }

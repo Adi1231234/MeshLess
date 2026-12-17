@@ -1,4 +1,6 @@
-// The PC list: one card per PC, the connected ones first.
+// The PC list: one card per PC, the connected ones first. A refresh keeps the card of a PC whose
+// details did not change, so the list does not redraw (or lose focus) when nothing happened, and
+// no card fades out and in again.
 import { i18next } from "../i18n/i18next.js";
 import { reasonOf, setText } from "../i18n/text.js";
 import { api } from "../lib/api.js";
@@ -12,7 +14,7 @@ const connectedFirst = (a, b) =>
 function card(device, index, onOpen) {
   const item = $("card").content.firstElementChild.cloneNode(true);
   const button = item.querySelector("button");
-  item.style.setProperty("--i", index); // staggers the cards' entrance
+  item.style.setProperty("--i", index); // staggers the cards' entrance (list.css)
   button.querySelector(".name").textContent = device.name;
   setText(button.querySelector(".label"), ...deviceStatus(device));
   const openable = standing(device) === "online"; // one being removed is not opened
@@ -22,6 +24,32 @@ function card(device, index, onOpen) {
   item.dataset.state = device.state ?? "";
   setupActions(item.querySelector(".more"), device);
   return item;
+}
+
+// The cards on show, by PC id: each card and the details it was drawn from. None while the
+// skeleton cards of index.html are on show: the first cards take their place as they are.
+let shown = null;
+
+function keptOrNew(device, index, onOpen) {
+  const details = JSON.stringify(device);
+  const kept = shown?.get(device.id);
+  if (kept?.details === details) return kept;
+  const item = card(device, index, onOpen);
+  if (shown && !kept) {
+    // A PC new to the list rises in once (list.css); a changed one is drawn again in its place.
+    item.classList.add("enter");
+    item.addEventListener("animationend", () => item.classList.remove("enter"), { once: true });
+  }
+  return { details, item };
+}
+
+function showCards(devices, cards) {
+  const list = $("devices");
+  const items = cards.map(({ item }) => item);
+  if (items.length !== list.children.length || items.some((item, i) => item !== list.children[i])) {
+    list.replaceChildren(...items);
+  }
+  shown = new Map(devices.map((device, i) => [device.id, cards[i]]));
 }
 
 function showSummary(devices) {
@@ -34,7 +62,7 @@ export async function listDevices(onOpen) {
   $("refresh").setAttribute("aria-busy", "true");
   try {
     const devices = (await api("/api/devices")).sort(connectedFirst);
-    $("devices").replaceChildren(...devices.map((device, index) => card(device, index, onOpen)));
+    showCards(devices, devices.map((device, index) => keptOrNew(device, index, onOpen)));
     showSummary(devices);
   } catch (error) {
     setText($("summary"), "list.failed", { reason: reasonOf(error) });
