@@ -33,13 +33,20 @@ On the Worker's own address everything but `/ws/device`, `/api/uninstalled` and
 device's own token, the third its installer's code. On the site's
 address every request needs Cloudflare Access's signed token instead (`worker/src/access.ts`),
 and one that changes something or opens a socket (any method but `GET` and `HEAD`, or a WebSocket
-upgrade) also an `Origin` of the site's own address, else `403`: Access's sign-in cookie goes
-with requests made by any web site's page (`worker/src/site/same-origin.ts`).
+upgrade) also an `Origin` of the site's own address, else `403`: Access's sign-in cookie is
+`SameSite=Lax`, which still goes with requests from a page of another address on the same site
+(another subdomain of the domain) (`worker/src/site/same-origin.ts`).
 
 - `GET /ws/device?id=<id>&v=<version>`: a device's socket.
 - `GET /ws/client`: a client's socket (the site, `MeshLess-pipe forward`), for one connection
   attempt.
-- `GET /api/ice`: the STUN servers, and TURN when configured, both sides use.
+- `GET /api/ice`: the STUN servers, and TURN when configured, both sides use. TURN
+  (Cloudflare Realtime) is free for the first 1,000 GB it sends a month, then charged, and has
+  no spending cap, so the hub stops it itself (`worker/src/ice/`): it hands out TURN only while
+  the TURN data sent today and in the 30 days before is under 800 GB, as Cloudflare's analytics
+  (`callsTurnUsageAdaptiveGroups`) report it, read at most once a minute. When the use cannot be
+  read the answer has no TURN. TURN credentials last 4 hours, and a relay stops when its
+  credentials end, so a connection made just before the stop keeps the relay at most that long.
 - `GET /api/devices`: every device: `id`, `name`, `online`, `state` (`null`, `"removing"` or
   `"uninstalled"`), `stateAt` (ISO time or `null`), `connectedAt` (when it last connected;
   `null` when it never has with its current token) and `version` (the `v` it sent then, or

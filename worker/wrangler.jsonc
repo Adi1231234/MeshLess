@@ -18,5 +18,6 @@
   "rules": [{ "type": "Text", "globs": ["**/*.ps1"], "fallthrough": true }]
   // Secrets (wrangler secret put): CLIENT_TOKEN; for the site SITE_HOST, ACCESS_TEAM, ACCESS_AUD
   // (kept out of this public repo); for "add a PC" DEVICE_HUB and ADMIN_KEY; optionally
-  // TURN_KEY_ID + TURN_KEY_TOKEN.
+  // TURN_KEY_ID + TURN_KEY_TOKEN, with TURN_ACCOUNT_ID + TURN_USAGE_TOKEN to stop it before the
+  // free allowance ends (src/ice/budget.ts).
 }

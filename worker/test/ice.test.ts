@@ -1,21 +1,63 @@
-// TURN is an extra: when Cloudflare's TURN service cannot be reached, peers still get STUN.
-import { afterEach, expect, it, vi } from "vitest";
-import { iceServers } from "../src/ice";
+// TURN is an extra: peers always get STUN, and the relay only while its use is well inside the free allowance.
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { STOP_AT_BYTES } from "../src/ice/budget";
+import { iceServers } from "../src/ice/servers";
 
-const withTurn = { TURN_KEY_ID: "key", TURN_KEY_TOKEN: "token" };
-afterEach(() => { vi.restoreAllMocks(); });
+const withTurn = { TURN_KEY_ID: "key", TURN_KEY_TOKEN: "token", TURN_ACCOUNT_ID: "account", TURN_USAGE_TOKEN: "analytics" };
+const credentials = Response.json({ iceServers: [
+  { urls: ["stun:stun.cloudflare.com:3478"] },
+  { urls: ["turn:turn.cloudflare.com:3478"], username: "u", credential: "c" },
+] });
+const usage = (egressBytes: number) => Response.json({ data: { viewer: { accounts: [{ callsTurnUsageAdaptiveGroups: [{ sum: { egressBytes } }] }] } }, errors: null });
 
-it("gives the STUN servers when the TURN service cannot be reached", async () => {
-  vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Network connection lost."));
-  const servers = await iceServers(withTurn);
-  expect(servers).toHaveLength(1);
-  expect(servers[0].urls[0]).toMatch(/^stun:/);
+// Each test starts past the previous one's cached usage reading.
+let clock = Date.UTC(2026, 11, 1);
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime((clock += 3_600_000)); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+
+function serve(graphql: () => Response | Promise<Response>, turn: () => Response | Promise<Response> = () => credentials.clone()) {
+  return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+    String(input).includes("/graphql") ? graphql() : turn());
+}
+const urls = async (env: object) => (await iceServers(env)).map((s) => s.urls[0]);
+
+it("adds TURN's servers with credentials, not its STUN entry, while use is under the limit", async () => {
+  const fetch = serve(() => usage(STOP_AT_BYTES - 1));
+  expect(await urls(withTurn)).toEqual(["stun:stun.cloudflare.com:3478", "turn:turn.cloudflare.com:3478"]);
+  const sent = JSON.parse(String(fetch.mock.calls[0][1]?.body));
+  expect(sent.variables).toEqual({ account: "account", since: "2026-11-01" });
 });
 
-it("adds TURN's servers with credentials, not its STUN entry", async () => {
-  vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ iceServers: [
-    { urls: ["stun:stun.cloudflare.com:3478"] },
-    { urls: ["turn:turn.cloudflare.com:3478"], username: "u", credential: "c" },
-  ] }));
-  expect((await iceServers(withTurn)).map((s) => s.urls[0])).toEqual(["stun:stun.cloudflare.com:3478", "turn:turn.cloudflare.com:3478"]);
+it("stops handing out TURN once use reaches the limit", async () => {
+  const fetch = serve(() => usage(STOP_AT_BYTES));
+  expect(await urls(withTurn)).toEqual(["stun:stun.cloudflare.com:3478"]);
+  expect(fetch).toHaveBeenCalledTimes(1); // no credentials were asked for
+});
+
+it("gives no TURN when its use cannot be read", async () => {
+  serve(() => Response.json({ data: null, errors: [{ message: "quota" }] }));
+  expect(await urls(withTurn)).toEqual(["stun:stun.cloudflare.com:3478"]);
+  vi.setSystemTime((clock += 3_600_000));
+  serve(() => Promise.reject(new TypeError("Network connection lost.")));
+  expect(await urls(withTurn)).toEqual(["stun:stun.cloudflare.com:3478"]);
+  vi.setSystemTime((clock += 3_600_000));
+  expect(await urls({ TURN_KEY_ID: "key", TURN_KEY_TOKEN: "token" })).toEqual(["stun:stun.cloudflare.com:3478"]);
+});
+
+it("reads the use at most once a minute", async () => {
+  const fetch = serve(() => usage(0));
+  await iceServers(withTurn);
+  await iceServers(withTurn);
+  expect(fetch.mock.calls.filter(([input]) => String(input).includes("/graphql"))).toHaveLength(1);
+});
+
+it("gives the STUN servers when the TURN service cannot be reached", async () => {
+  serve(() => usage(0), () => Promise.reject(new TypeError("Network connection lost.")));
+  expect(await urls(withTurn)).toEqual(["stun:stun.cloudflare.com:3478"]);
+});
+
+it("asks nothing of Cloudflare when TURN is not set up", async () => {
+  const fetch = serve(() => usage(0));
+  expect(await urls({})).toEqual(["stun:stun.cloudflare.com:3478"]);
+  expect(fetch).not.toHaveBeenCalled();
 });

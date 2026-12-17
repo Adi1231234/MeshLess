@@ -47,4 +47,5 @@
 - Direct IPv4 works too, but some ISPs send one socket out through several public addresses:
   always ask STUN servers in several networks and offer every address found.
 - A relay (Cloudflare TURN) is optional and off unless its keys are configured; it has not been
-  needed or measured yet.
+  needed or measured yet. When on, the hub stops it at 800 GB a month, before the free 1,000 GB
+  end, since Cloudflare has no spending cap for it.
