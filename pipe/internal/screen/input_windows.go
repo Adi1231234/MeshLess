@@ -1,9 +1,6 @@
 package screen
 
-import (
-	"unicode/utf16"
-	"unsafe"
-)
+import "unsafe"
 
 // INPUT for SendInput, laid out as on 64-bit Windows: both kinds are 40 bytes.
 type mouseInput struct {
@@ -28,7 +25,7 @@ const (
 	mouseMove, mouseAbsolute  = 0x0001, 0x8000
 	mouseWheel                = 0x0800
 	keyExtended, keyUp        = 0x0001, 0x0002
-	keyUnicode                = 0x0004
+	keyUnicode, keyScancode   = 0x0004, 0x0008
 	wheelStep                 = 120
 )
 
@@ -66,48 +63,6 @@ func (in *input) pointer(m message, width, height int) {
 		}
 	}
 	in.pressed = m.buttons
-}
-
-func (in *input) key(m message) {
-	if m.down {
-		switch systemShortcutFor(m.keysym, in.held) {
-		case secureAttention:
-			in.sendSAS()
-			return
-		case lockWorkstation:
-			lockWorkStation() // the keys still go on, as in Chrome Remote Desktop: Windows ignores them
-		}
-	}
-	k, ok := keyFor(m.keysym, in.held.shortcut())
-	if !ok {
-		return
-	}
-	if k.char != 0 { // typed whole on the press, as one character
-		if m.down {
-			typeChar(k.char)
-		}
-		return
-	}
-	in.held[k.vk] = m.down
-	ev := keyInput{kind: inputKeyboard, vk: k.vk}
-	scan, _, _ := procMapVirtualKey.Call(uintptr(k.vk), 0)
-	ev.scan = uint16(scan) // the sign-in screen and remote sessions read the scan code
-	if k.extended {
-		ev.flags |= keyExtended
-	}
-	if !m.down {
-		ev.flags |= keyUp
-	}
-	send(unsafe.Pointer(&ev))
-}
-
-func typeChar(r rune) {
-	for _, unit := range utf16.Encode([]rune{r}) {
-		for _, flags := range []uint32{keyUnicode, keyUnicode | keyUp} {
-			ev := keyInput{kind: inputKeyboard, scan: unit, flags: flags}
-			send(unsafe.Pointer(&ev))
-		}
-	}
 }
 
 func send(ev unsafe.Pointer) {

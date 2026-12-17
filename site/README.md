@@ -29,6 +29,9 @@ page does (the Ctrl+Alt+Del button sends the first).
 The Ctrl+Alt+Del button is what opens the PIN box on a locked PC; plain keys and clicks on
 the lock picture do nothing.
 
+Keys from a computer keyboard reach the PC as physical keys (`pipe/README.md`), so the letters
+follow the PC's own layout: to type Hebrew, switch the PC's layout (Alt+Shift), not this one.
+
 The screen helper speaks first, so noVNC must take the channel in the same task it opens in:
 a message that arrives before anyone listens is lost, and the screen then stays blank.
 

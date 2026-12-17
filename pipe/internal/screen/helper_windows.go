@@ -74,6 +74,9 @@ func (v *viewer) handle(m message) {
 	switch m.kind {
 	case msgEncodings:
 		v.resizable = m.resizable
+		if m.keycodes {
+			_ = writeQEMUKeysAck(v.w) // a broken channel shows at the next update
+		}
 	case msgUpdate:
 		v.waiting = true
 		if !m.incremental {

@@ -27,6 +27,8 @@ const (
 	uoiName                = 2
 	perMonitorAwareV2      = ^uintptr(3) // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4)
 	smCxScreen, smCyScreen = 0, 1
+	mapVKToScan            = 0 // MAPVK_VK_TO_VSC
+	mapScanToVKEx          = 3 // MAPVK_VSC_TO_VK_EX: left and right modifiers apart
 )
 
 // joinInteractiveStation moves this process to WinSta0, the window station with the screen,

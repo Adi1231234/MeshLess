@@ -24,9 +24,11 @@ type message struct {
 	incremental bool   // msgUpdate
 	down        bool   // msgKey
 	keysym      uint32 // msgKey
+	keycode     uint32 // msgKey: the physical key's scan code (qemukeys.go), or 0 for none
 	buttons     uint8  // msgPointer
 	x, y        int    // msgPointer
 	resizable   bool   // msgEncodings: the viewer takes a new screen size mid-session
+	keycodes    bool   // msgEncodings: the viewer can send keycodes
 }
 
 const encodingDesktopSize = -223
@@ -91,6 +93,8 @@ func readMessages(r *bufio.Reader, out chan<- message) error {
 			_, err = io.ReadFull(r, b[:])
 			m = message{kind: msgPointer, buttons: b[0],
 				x: int(binary.BigEndian.Uint16(b[1:])), y: int(binary.BigEndian.Uint16(b[3:]))}
+		case msgQEMU:
+			m, err = readQEMUMessage(r)
 		case 6: // ClientCutText: the clipboard is not shared
 			var b [7]byte
 			if _, err = io.ReadFull(r, b[:]); err == nil {
@@ -122,6 +126,7 @@ func readEncodings(r *bufio.Reader) (message, error) {
 	m := message{kind: msgEncodings}
 	for _, e := range list {
 		m.resizable = m.resizable || e == encodingDesktopSize
+		m.keycodes = m.keycodes || e == encodingQEMUKeys
 	}
 	return m, nil
 }

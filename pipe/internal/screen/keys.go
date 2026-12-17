@@ -26,8 +26,6 @@ var specialKeys = map[uint32]key{
 	0xffad: {vk: 0x6d}, 0xffae: {vk: 0x6e}, 0xffaf: {vk: 0x6f, extended: true}, // keypad - . /
 }
 
-const keysymDelete = 0xffff
-
 // keyFor turns a keysym into a key. Letters and digits are virtual keys when a shortcut needs
 // them (and digits always, for PIN boxes); other characters are typed as themselves, whatever
 // the PC's keyboard layout. ok is false for keysyms this does not know.

@@ -8,9 +8,9 @@ func TestSystemShortcuts(t *testing.T) {
 		held   []uint16
 		want   systemShortcut
 	}{
-		{keysymDelete, []uint16{vkLControl, vkLAlt}, secureAttention},
-		{keysymDelete, []uint16{vkRControl, vkRAlt}, secureAttention},
-		{keysymDelete, []uint16{vkLControl}, noSystemShortcut},
+		{0xffff, []uint16{vkLControl, vkLAlt}, secureAttention}, // Delete
+		{0xffff, []uint16{vkRControl, vkRAlt}, secureAttention},
+		{0xffff, []uint16{vkLControl}, noSystemShortcut},
 		{'l', []uint16{vkLWin}, lockWorkstation},
 		{'L', []uint16{vkRWin}, lockWorkstation},
 		{'l', []uint16{vkLControl}, noSystemShortcut},
@@ -21,7 +21,8 @@ func TestSystemShortcuts(t *testing.T) {
 		for _, vk := range c.held {
 			held[vk] = true
 		}
-		if got := systemShortcutFor(c.keysym, held); got != c.want {
+		k, _ := keyFor(c.keysym, held.shortcut()) // the keysym path; the scan code path is in scancode_windows_test.go
+		if got := systemShortcutFor(k.vk, held); got != c.want {
 			t.Errorf("%#x with %#x: got %d, want %d", c.keysym, c.held, got, c.want)
 		}
 	}
