@@ -9,7 +9,12 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   [noVNC](https://github.com/novnc/noVNC) (1.7.0, loaded as an ES module from jsDelivr; the
   import map in `index.html` pins the version for every `novnc/...` import, and for the pipe's
   keysym table, `pipe/internal/screen/input/keysyms.txt`), which takes the data
-  channel in place of a WebSocket. `fullscreen.js`: the full-screen button (hidden where the
+  channel in place of a WebSocket. A screen that ends by itself (the PC's pipe restarted for an
+  update, the network dropped) says it is reconnecting and comes back on its own
+  (`reconnect.js`, `come-back.js`): it tries again when the list the hub pushes (`list/live.js`)
+  shows the PC connected anew, or when the page's socket to the hub opens again (this computer's
+  network came back). A PC removed, uninstalled or enrolled again is not waited for, and after
+  three minutes the screen gives up with its message and Try again. `fullscreen.js`: the full-screen button (hidden where the
   browser has no Fullscreen API, as on iPhone). `screen.css`: the view's look. `keep-focus.js`: the
   keyboard stays with the PC: after any of the view's buttons acts (Ctrl+Alt+Del, the Windows-key
   sheet, the picture size, full screen...) the focus goes back to the screen, and the screen takes
@@ -172,16 +177,21 @@ the first). `keyboard/hint.js`: the short note over the screen about the keyboar
 
 `win-key/`: the Windows key. Without that lock, Windows Chrome and Edge hand the page the key's
 press but never its release, and open this computer's Start menu (`docs/findings.md`), so
-`local-win.js` keeps that press from noVNC (sent, it would hold Win down on the PC) and the note
-points to the ways that do work: the "all shortcuts" button, or the Windows-key button that
-`menu.js` adds to the screen's bar (phones too). Its sheet sends Win alone or Win+R, E, D, Tab, I
-as physical keys (`combos.js`), as MeshCentral's key menu and noVNC's extra keys do.
+`local-win.js` keeps that press from noVNC (sent, it would hold Win down on the PC), and any key
+pressed while Win is down too (Win+. is this computer's emoji panel; sent, the PC got a plain
+"."), and the note points to the ways that do work: the "all shortcuts" button, or the
+Windows-key button that `menu.js` adds to the screen's bar (phones too). Its sheet sends Win alone
+or Win+R, E, D, Tab, I, . as physical keys (`combos.js`), as MeshCentral's key menu and noVNC's
+extra keys do.
 
 The Ctrl+Alt+Del button is what opens the PIN box on a locked PC; plain keys and clicks on
 the lock picture do nothing.
 
 Keys from a computer keyboard reach the PC as physical keys (`pipe/README.md`), so the letters
 follow the PC's own layout: to type Hebrew, switch the PC's layout (Alt+Shift), not this one.
+Text that comes with no key of its own (an input method's, the emoji panel's, dictation) is typed
+into an `EditContext` on the screen's canvas (`text/edit-context.js`, Chrome and Edge, not on touch
+screens) and goes to the PC as characters, each its own keysym, whatever the PC's layout.
 
 The site's own tests (`*.test.js`, for what runs without a browser) run in Node:
 `node --test "site/**/*.test.js"`; `.assetsignore` keeps them out of the deployed page.

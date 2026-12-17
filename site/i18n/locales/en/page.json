@@ -31,6 +31,7 @@
     "fullscreen": "Full screen",
     "retry": "Try again",
     "connecting": "Connecting to {{name}}...",
+    "reconnecting": "Reconnecting to {{name}}...",
     "live": "Connected to {{name}}",
     "linkClosed": "The connection to {{name}} closed",
     "screenClosed": "The screen of {{name}} closed",

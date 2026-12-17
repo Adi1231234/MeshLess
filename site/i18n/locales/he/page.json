@@ -33,6 +33,7 @@
     "fullscreen": "מסך מלא",
     "retry": "לנסות שוב",
     "connecting": "מתחבר ל-{{name}}...",
+    "reconnecting": "מתחבר מחדש ל-{{name}}...",
     "live": "מחובר ל-{{name}}",
     "linkClosed": "החיבור ל-{{name}} נסגר",
     "screenClosed": "המסך של {{name}} נסגר",

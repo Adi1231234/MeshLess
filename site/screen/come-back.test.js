@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { comeBack } from "./come-back.js";
+
+const pc = (fields) => ({ id: "pc", online: false, state: null, connectedAt: "2026-01-01T00:00:00.000Z", ...fields });
+const later = (minute, fields) => pc({ online: true, connectedAt: `2026-01-01T00:0${minute}:00.000Z`, ...fields });
+
+// A hub whose list shows `latest`, then pushes each of `pushes` ({record, fresh}) in turn.
+function hub(latest, ...pushes) {
+  const h = { asked: 0, latest: () => latest, next: async () => (h.asked++, pushes.shift()) };
+  return h;
+}
+
+const tries = (...results) => {
+  const attempt = async () => {
+    attempt.count++;
+    if (!results.shift()) throw new Error("no path");
+  };
+  attempt.count = 0;
+  return attempt;
+};
+
+test("the PC's service restarted: it waits for the PC's next connection and tries once", async () => {
+  const h = hub(pc(), { record: later(1) });
+  const attempt = tries(true);
+  assert.equal(await comeBack(h, attempt, () => true), true);
+  assert.equal(h.asked, 1);
+  assert.equal(attempt.count, 1);
+});
+
+test("still listed through the socket it is leaving: it waits for a newer connection", async () => {
+  const h = hub(pc({ online: true }), { record: pc() }, { record: later(2) });
+  const attempt = tries(false, true);
+  assert.equal(await comeBack(h, attempt, () => true), true);
+  assert.equal(h.asked, 2);
+  assert.equal(attempt.count, 2);
+});
+
+test("a change to another PC is no reason to try the same connection again", async () => {
+  const h = hub(pc({ online: true }), { record: pc({ online: true }) }, { record: later(3) });
+  const attempt = tries(false, true);
+  assert.equal(await comeBack(h, attempt, () => true), true);
+  assert.equal(attempt.count, 2);
+});
+
+test("only this network dropped: the PC never left, so it tries at once", async () => {
+  const h = hub(pc({ online: true }));
+  assert.equal(await comeBack(h, tries(true), () => true), true);
+  assert.equal(h.asked, 0);
+});
+
+test("this network came back (a fresh list): the same connection is tried again", async () => {
+  const h = hub(pc({ online: true }), { record: pc({ online: true }), fresh: true });
+  const attempt = tries(false, true);
+  assert.equal(await comeBack(h, attempt, () => true), true);
+  assert.equal(attempt.count, 2);
+});
+
+for (const [why, record, pushed] of [
+  ["gone from the list", pc(), null],
+  ["being removed", pc({ online: true, state: "removing" })],
+  ["uninstalled at the PC", pc(), pc({ state: "uninstalled" })],
+  ["enrolled again", pc(), pc({ connectedAt: null })],
+]) {
+  test(`a PC ${why} is not waited for`, async () => {
+    const attempt = tries(true);
+    const h = hub(record, { record: pushed }, { record: later(4) });
+    assert.equal(await comeBack(h, attempt, () => true), false);
+    assert.equal(attempt.count, 0);
+  });
+}
+
+test("the time to wait ran out", async () => {
+  assert.equal(await comeBack(hub(pc()), tries(true), () => true), false);
+});
+
+test("closed here meanwhile: nothing more is tried", async () => {
+  let wanted = true;
+  const h = hub(pc({ online: true }), { record: later(5) });
+  const attempt = async () => {
+    wanted = false;
+    throw new Error("closed");
+  };
+  assert.equal(await comeBack(h, attempt, () => wanted), false);
+  assert.equal(h.asked, 0);
+});

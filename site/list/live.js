@@ -8,6 +8,9 @@ import { showDevices } from "./devices.js";
 /** A page event for each new log entry, the entry as `detail` (events/). */
 export const EVENT_LOGGED = "event-logged";
 
+/** A page event for each list pushed, `detail` {devices, fresh}: fresh for a socket's first list. */
+export const DEVICES_PUSHED = "devices-pushed";
+
 const FIRST_WAIT_MS = 1000;
 const LONGEST_WAIT_MS = 30_000;
 
@@ -20,9 +23,14 @@ export function watchDevices(onOpen) {
     clearTimeout(retry);
     socket = new WebSocket(new URL("/ws/watch", location.origin.replace(/^http/, "ws")));
     socket.onopen = () => (wait = FIRST_WAIT_MS);
+    let fresh = true;
     socket.onmessage = ({ data }) => {
       const message = JSON.parse(data);
-      if (message.type === "devices") showDevices(message.devices, onOpen);
+      if (message.type === "devices") {
+        showDevices(message.devices, onOpen);
+        dispatchEvent(new CustomEvent(DEVICES_PUSHED, { detail: { devices: message.devices, fresh } }));
+        fresh = false;
+      }
       if (message.type === "event") dispatchEvent(new CustomEvent(EVENT_LOGGED, { detail: message.event }));
     };
     socket.onclose = () => {
