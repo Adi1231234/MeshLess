@@ -42,8 +42,10 @@ export class Registry {
     return this.sql.exec("UPDATE devices SET name = ? WHERE id = ?", name, id).rowsWritten > 0;
   }
 
-  connected(id: string): void {
-    this.sql.exec("UPDATE devices SET connected_at = ? WHERE id = ?", Date.now(), id);
+  /** Records that it connected now; `ifUnknown` keeps a time already recorded. */
+  connected(id: string, ifUnknown = false): void {
+    const unknown = ifUnknown ? " AND connected_at IS NULL" : "";
+    this.sql.exec(`UPDATE devices SET connected_at = ? WHERE id = ?${unknown}`, Date.now(), id);
   }
 
   setState(id: string, state: "removing" | null): void {
