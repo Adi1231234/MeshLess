@@ -86,7 +86,24 @@ here are placeholders.
     larger; libjpeg-turbo needs cgo. Go's encoder stays.
   - Windows 11 reported no move rectangles on that laptop, neither for a moved window nor for a
     scrolled list (500 frames), so CopyRect is rarely used; it costs little and is kept.
-  - Not yet tried on a store PC: Desktop Duplication as SYSTEM on the sign-in and UAC desktops.
+  - The CPU cap (`pace.go`: half a core of the helper's own CPU time, 30 updates/s): busy
+    content redrawn every 16 ms went from 26.9 updates/s at 99% of a core to 16.9/s at 50%.
+- The same on a store PC (2026-12-17; i5-13400, 1080p, Intel UHD 730), through the site, old
+  (v0.7.0) and new (v0.8.1) swapped back to back on the same windows; round trip 13-30 ms.
+  Helper CPU is the session-1 process only (the service's own share includes the measuring
+  command).
+  - A key typed into the Run box shows in 48 ms median (p90 70), was 126 ms (p90 189), both
+    at a 10-13 ms round trip; on a jittery 30-80 ms one, 62 ms against 74-78 ms.
+  - A dragged small window: 23 updates/s, 0.37 MB/s, helper 8-11% of a core; was 4.4/s,
+    0.12 MB/s, 3%. A scrolled Explorer list: 20-22 updates/s, 0.5-0.6 MB/s, 10%; was 4.5/s,
+    0.25 MB/s, 3%. Idle with a blinking caret: 0%, was 6-10%.
+  - Desktop Duplication works as SYSTEM on the Ctrl+Alt+Del screen and the UAC prompt (shown,
+    keys reach them, Esc returns in about 0.1 s) and on a PC with both Intel and NVIDIA
+    graphics; no store PC fell back to GDI.
+  - Counting updates in noVNC: `Display.flip` runs twice for one update while JPEG decoding is
+    queued, so count `_framebufferUpdate` calls that return true instead. Flips made one
+    measurement read as pairs of updates 1-2 ms apart; the 30/s gap now counts from the last
+    frame rather than the last ask, which is the stricter rule either way.
 
 - The UAC prompt and the lock screen, tested through the site on Windows 11 23H2: with TightVNC
   as SYSTEM, the UAC prompt showed and took keys and clicks. With the built-in screen, the lock
