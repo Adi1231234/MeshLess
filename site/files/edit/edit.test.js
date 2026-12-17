@@ -31,3 +31,15 @@ test("a folder is deleted with everything in it; a file alone", async () => {
   await removeTree(pc.client, "/C:/t", true);
   assert.deepEqual([...pc.files.keys()], ["/", "/C:"]);
 });
+
+test("a link to a folder is deleted alone, never what it leads to", async () => {
+  const pc = new FakePc();
+  await pc.client.init();
+  for (const path of ["/C:", "/C:/Users", "/C:/t"]) pc.files.set(path, { dir: true });
+  pc.files.set("/C:/Users/keep.txt", { data: new Uint8Array(3) });
+  pc.files.set("/C:/Docs", { link: "/C:/Users" });
+  pc.files.set("/C:/t/Docs", { link: "/C:/Users" });
+  await removeTree(pc.client, "/C:/t", true);
+  await removeTree(pc.client, "/C:/Docs", false); // as edit.js passes a followed link
+  assert.deepEqual([...pc.files.keys()].sort(), ["/", "/C:", "/C:/Users", "/C:/Users/keep.txt"]);
+});

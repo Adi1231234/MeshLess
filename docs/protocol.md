@@ -255,7 +255,10 @@ on packet boundaries, so the site reads packets by their length prefix. List, do
 delete, rename and make folder are its own requests (`opendir`/`readdir`, `open`/`read`,
 `open`/`write`, `remove`/`rmdir`, `rename` or `posix-rename@openssh.com`, `mkdir`). A `read`
 answers at most 32 KiB. Plain `rename` refuses to replace a file; `posix-rename@openssh.com`
-replaces it. Paths as on `ssh`: `/C:/Users`, and a drive's root with its slash, `/C:/`; the
+replaces it. A `readdir` entry's attributes are the entry's own, not what it leads to: a
+symbolic link has the link type, and a junction (such as `C:\Documents and Settings`) has no
+file type at all, since Go reports it as irregular; `stat` follows either, and `remove` deletes
+only the link. Paths as on `ssh`: `/C:/Users`, and a drive's root with its slash, `/C:/`; the
 drives to start from are `info`'s `disks`.
 
 `shell`: Windows PowerShell in a ConPTY, as SYSTEM, started in `%SystemDrive%\`, 80 by 24.

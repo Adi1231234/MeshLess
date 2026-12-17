@@ -44,6 +44,7 @@
       "folderTitle": "Delete the folder {{name}}?",
       "fileText": "The file is deleted from the computer, not moved to its Recycle Bin.",
       "folderText": "The folder and everything in it are deleted from the computer, not moved to its Recycle Bin.",
+      "linkText": "Only the link is deleted: what it leads to stays as it is.",
       "confirm": "Delete"
     },
     "replace": {

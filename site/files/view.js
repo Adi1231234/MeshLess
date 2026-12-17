@@ -6,6 +6,7 @@ import { i18next } from "../i18n/i18next.js";
 import { clearText, setText } from "../i18n/text.js";
 import { $, showView } from "../lib/dom.js";
 import { showWhere } from "./browse/crumbs.js";
+import { entriesOf } from "./browse/entries.js";
 import { setupListing, showEntries } from "./browse/listing.js";
 import { child, driveRoot } from "./browse/path.js";
 import { drives } from "./disks.js";
@@ -46,7 +47,7 @@ async function go(folder) {
   const fromCrumbs = $("files-crumbs").contains(document.activeElement);
   setState("ready", "files.loading");
   try {
-    session.entries = await session.client.list(folder);
+    session.entries = await entriesOf(session.client, folder);
     if (stale()) return;
     setState("ready", session.entries.length ? null : "files.empty");
   } catch (error) {

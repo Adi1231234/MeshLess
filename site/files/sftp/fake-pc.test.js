@@ -7,13 +7,14 @@ const STATUS = 101, HANDLE = 102, DATA = 103, NAME = 104, ATTRS = 105;
 const EOF = 1, NO_SUCH_FILE = 2, FAILURE = 4, UNSUPPORTED = 8;
 const MTIME = 1_700_000_000;
 
-const attrs = (w, node) =>
-  w.u32(0x1 | 0x4 | 0x8).u64(node.data?.length ?? 0).u32(node.data ? 0o100644 : 0o040755).u32(MTIME).u32(MTIME);
+// A junction ({link: path}) has no file type, as pkg/sftp sends Go's irregular files.
+const TYPE = (node) => (node.link ? 0 : node.data ? 0o100644 : 0o040755);
+const attrs = (w, node) => w.u32(0x1 | 0x4 | 0x8).u64(node.data?.length ?? 0).u32(TYPE(node)).u32(MTIME).u32(MTIME);
 const parent = (path) => path.slice(0, path.lastIndexOf("/")) || "/";
 const inside = (folder) => (path) => path !== folder && parent(path) === folder;
 
 export class FakePc {
-  files = new Map([["/", { dir: true }]]); // path: {dir: true} or {data}
+  files = new Map([["/", { dir: true }]]); // path: {dir: true}, {data} or {link: path}
   handles = new Map(); // handle: {path} or {dir, done}
   asked = []; // the type of every request, in order
   #out = [];
@@ -95,11 +96,14 @@ export class FakePc {
       case 6: return this.#write(id, node(), r.u64(), r.bytes());
       case 11: return this.files.get(at)?.dir ? this.#handle(id, { dir: at }) : this.#status(id, NO_SUCH_FILE);
       case 12: return this.#names(id, this.handles.get(new TextDecoder().decode(r.bytes())));
-      case 13: return result(Boolean(this.files.get(at)?.data) && this.files.delete(at));
+      case 13: return result(Boolean(this.files.get(at)?.data || this.files.get(at)?.link) && this.files.delete(at));
       case 14: return result(!this.files.has(at) && this.files.get(parent(at))?.dir && this.files.set(at, { dir: true }));
       case 15: return result(this.files.get(at)?.dir && ![...this.files.keys()].some(inside(at)) && this.files.delete(at));
       case 16: return new Writer(NAME).u32(id).u32(1).string(at).string("").u32(0);
-      case 17: return this.files.has(at) ? attrs(new Writer(ATTRS).u32(id), this.files.get(at)) : this.#status(id, NO_SUCH_FILE);
+      case 17: {
+        const node = this.files.get(this.files.get(at)?.link ?? at); // stat follows a link
+        return node ? attrs(new Writer(ATTRS).u32(id), node) : this.#status(id, NO_SUCH_FILE);
+      }
       case 18: return this.#move(id, at, r.string(), false);
       case 200: return r.string() === "posix-rename@openssh.com" ? this.#move(id, r.string(), r.string(), true) : this.#status(id, UNSUPPORTED);
     }

@@ -2,10 +2,8 @@
 
 #devices > li { position: relative; }
 #devices .card { padding-inline-end: 64px; }
-.more {
-  position: absolute; inset-inline-end: 10px; top: 50%; translate: 0 -50%;
-  border-color: transparent; background: transparent; color: var(--color-muted);
-}
+.more { border-color: transparent; background: transparent; color: var(--color-muted); }
+#devices .more { position: absolute; inset-inline-end: 10px; top: 50%; translate: 0 -50%; }
 [data-state="uninstalled"] .card { filter: grayscale(1); opacity: .55; }
 [data-state="removing"] .state { color: var(--color-danger); }
 
