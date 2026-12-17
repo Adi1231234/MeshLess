@@ -19,7 +19,7 @@ func (in *Injector) Key(down bool, keysym, keycode uint32) {
 	}
 	if k.char != 0 { // typed whole on the press, as one character
 		if down {
-			typeChar(k.char)
+			in.typeChar(k.char)
 		}
 		return
 	}
@@ -51,13 +51,13 @@ func (in *Injector) press(down bool, vk uint16, ev win.KEYBDINPUT) {
 	if !down {
 		ev.DwFlags |= win.KEYEVENTF_KEYUP
 	}
-	sendKey(ev)
+	in.sendKey(ev)
 }
 
-func typeChar(r rune) {
+func (in *Injector) typeChar(r rune) {
 	for _, unit := range utf16.Encode([]rune{r}) {
 		for _, flags := range []uint32{win.KEYEVENTF_UNICODE, win.KEYEVENTF_UNICODE | win.KEYEVENTF_KEYUP} {
-			sendKey(win.KEYBDINPUT{WScan: unit, DwFlags: flags})
+			in.sendKey(win.KEYBDINPUT{WScan: unit, DwFlags: flags})
 		}
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"io"
 	"log"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -17,26 +18,28 @@ import (
 )
 
 // A device runs for months: sessions that come and go leave nothing behind, neither
-// goroutines nor (on Windows) handles. MESHLESS_SOAK=1 runs 200 of them instead of 20.
+// goroutines nor (on Windows) handles. The process grows its threads and pools for the first
+// hundred or so (measured: handles level off by then), so what counts is the growth over the
+// second half of the sessions against the first. MESHLESS_SOAK=1 runs 200 of them instead of 20.
 func TestSessionsLeaveNothingBehind(t *testing.T) {
-	cycles := 20
+	// A short run is still warming up its threads (see above): it checks goroutines only.
+	cycles, handleSlack := 20, math.MaxInt32
 	if os.Getenv("MESHLESS_SOAK") != "" {
-		cycles = 200
+		cycles, handleSlack = 200, 30
 	}
 	log.SetOutput(io.Discard) // a line per state change of every session
 	t.Cleanup(func() { log.SetOutput(os.Stderr) })
 	hubURL := startDevice(t)
-	for i := range 10 { // the first ones start what lives as long as the process (threads, pools)
-		session(t, hubURL, i)
+	var g, h [2]int
+	for half := range 2 {
+		for i := range cycles / 2 {
+			session(t, hubURL, i)
+		}
+		g[half], h[half] = settled(g[0]+3, h[0]+handleSlack, 3*time.Second+time.Duration(half)*time.Minute)
 	}
-	goroutines, handles := settled(0, 0, 3*time.Second)
-	for i := range cycles {
-		session(t, hubURL, i)
-	}
-	g, h := settled(goroutines+3, handles+30, 60*time.Second)
-	t.Logf("%d sessions: goroutines %d -> %d, handles %d -> %d", cycles, goroutines, g, handles, h)
-	if g > goroutines+3 || h > handles+30 {
-		t.Fatalf("%d sessions left %d goroutines and %d handles", cycles, g-goroutines, h-handles)
+	t.Logf("after %d and %d sessions: goroutines %v, handles %v", cycles/2, cycles, g, h)
+	if g[1] > g[0]+3 || h[1] > h[0]+handleSlack {
+		t.Fatalf("%d sessions left %d goroutines and %d handles", cycles/2, g[1]-g[0], h[1]-h[0])
 	}
 }
 
