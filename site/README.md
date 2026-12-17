@@ -13,6 +13,15 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   drag included, goes to the PC, as the common remote-desktop apps start) and real size, where
   one finger moves the picture (noVNC's clip + drag viewport); a bar that folds away; a one-time
   list of noVNC's gestures. noVNC sends a pinch to the PC as Ctrl+wheel and has no local zoom.
+- `pointer/`: the PC's pointer at the picture's scale (the picture's CSS width over the PC's
+  pixels), so it looks on the picture as it does on the PC, as a CSS cursor or, on touch screens,
+  noVNC's floating canvas. It is redrawn at the screen's device pixels with the browser's best
+  smoothing, and again when the picture's box, its pixels or the device pixel ratio change
+  (`ResizeObserver`, `MutationObserver`, a `resolution` media query). Never below 14 CSS px (the
+  arrow stays about 8 px tall on a phone's fitted picture), never above 128 (Chrome and Firefox
+  ignore a bigger cursor image). noVNC 1.7.0 has no public way to size its pointer, so
+  `pointer/novnc-cursor.js` alone takes the images its `Cursor` would draw; re-check it when the
+  pinned noVNC version changes. noVNC's dot for a hidden pointer keeps its own size.
 - `typing/`: typing from a phone, the way noVNC's own client does it: a hidden field the phone's
   keyboard types into, read by how its text changes (on-screen keyboards do not report keys),
   each character sent as its keysym and a new line as Return; a row of keys a phone lacks (Esc,
