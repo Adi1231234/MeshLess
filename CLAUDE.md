@@ -9,8 +9,8 @@
 - Never copy code from a library with a license that would change ours (e.g. AGPL into MIT).
 
 ## Structure
-- One folder per feature (`pipe/`, `worker/`, `site/`, `mcp/`, `install/`), each with its own
-  short README: what it does, which libraries it uses, how to run and test it.
+- One folder per feature (`pipe/`, `worker/`, `site/`, `mcp/`, `install/`, `tools/rollout/`),
+  each with its own short README: what it does, which libraries it uses, how to run and test it.
 - Shared code lives in one place per language and is reused, never copied. Zero duplicated blocks.
 - Each file and each function does one thing. If it has two reasons to change, split it.
 - **Every source file is at most 150 lines. Hard limit, no exceptions.** Aim for under 100.
@@ -28,6 +28,12 @@
 - Find the root cause and fix it at its source. No workarounds that hide a symptom.
 - Prefer push and events over polling.
 - After any refactor, prove behaviour is unchanged (tests or byte-identical output).
+- CI (`.github/workflows/check.yml`) runs Go's vet, tests and build, `tsc`, the MCP's pytest and
+  ruff (also on `tools/`), and PSScriptAnalyzer (`.github/PSScriptAnalyzerSettings.psd1`).
+
+## Releasing
+- A tag `v*` builds `MeshLess-pipe.exe` into that release (`release.yml`); `install/pipe.ps1`
+  installs the latest release. Update PCs that run MeshLess with `tools/rollout/`.
 
 ## Facts the design rests on (measured, see `docs/`)
 - Direct IPv6 works between peers behind carrier NAT once both sides send first.

@@ -2,6 +2,7 @@
 # and administrators) and its registration with Windows. It runs as SYSTEM.
 
 $PipeHome = Join-Path $env:ProgramFiles 'MeshLess'
+$MeshLessData = Join-Path $env:ProgramData 'MeshLess'
 $PipeRelease = 'https://github.com/Adi1231234/MeshLess/releases/latest/download/MeshLess-pipe.exe'
 # The uninstaller stays beside the program: the service starts it when the site removes the PC.
 $Uninstaller = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1'
@@ -30,7 +31,6 @@ function Install-MeshLessPipe([string] $Hub, [string] $DeviceId, [string] $Devic
     $exe, $download = Get-PipeProgram $PipeExe
     $config = Write-PipeConfig $Hub $DeviceId $DeviceToken $AdminKey
     Remove-PipeService $exe $config
-    Set-FolderCase $PipeHome; Set-FolderCase $MeshLessData
     Move-Item $download $exe -Force         # replaced only once the old service has stopped
     Copy-Item ($Uninstaller | ForEach-Object { Join-Path $PSScriptRoot $_ }) $PipeHome -Force
     Invoke-Checked $exe @('service', 'install', '--config', $config)
@@ -49,7 +49,7 @@ function Remove-PipeService([string] $Exe, [string] $Config) {
 }
 
 # Tells the hub, while the program and its token are still here, so the site shows the PC as
-# uninstalled. Best effort: an unreachable hub or an older program does not stop the uninstall.
+# uninstalled. Best effort: an unreachable hub does not stop the uninstall.
 function Send-UninstallReport([string] $Exe, [string] $Config) {
     if (-not ((Test-Path $Exe) -and (Test-Path $Config))) { return }
     try { & $Exe report-uninstall --config $Config } catch { Write-Warning "The hub was not told: $_" }

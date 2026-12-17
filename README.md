@@ -6,7 +6,8 @@ your own Cloudflare account only introduces the peers; it never carries their da
 
 **Status:** working on several PCs: commands, files and the screen, all over a direct connection.
 The screen works on the lock screen too (Ctrl+Alt+Del, then the PIN). Commands run as SYSTEM or
-as the person at the screen. Not yet: sign-in with Cloudflare Access (the page uses the client token).
+as the person at the screen. The site signs people in with Google through Cloudflare Access, and
+adds a PC with a one-file installer or removes MeshLess from one.
 
 ## Why
 Self-hosted remote management (MeshCentral and similar) routes everything through one
@@ -27,14 +28,15 @@ no such machine.
 - `pipe/` - the per-PC service and the client side, in Go on
   [pion/webrtc](https://github.com/pion/webrtc), with an SSH and SFTP server inside
   ([x/crypto/ssh](https://pkg.go.dev/golang.org/x/crypto/ssh), [pkg/sftp](https://github.com/pkg/sftp)).
-- `worker/` - Cloudflare Worker + Durable Object: signaling, device registry, permissions,
-  TURN credentials, and serving the site.
-- `site/` - the web page: device list, and the desktop of any PC in the browser with
-  [noVNC](https://github.com/novnc/noVNC) over a WebRTC data channel.
+- `worker/` - Cloudflare Worker + Durable Object: signaling, the device registry, sign-in,
+  adding and removing PCs, TURN credentials, and serving the site.
+- `site/` - the web page: the PC list, adding and removing PCs, and the desktop of any PC in the
+  browser with [noVNC](https://github.com/novnc/noVNC) over a WebRTC data channel.
 - `mcp/` - an MCP server, so an AI assistant can list devices, run commands, transfer files
   and reboot PCs, over SSH with
   [asyncssh](https://github.com/ronf/asyncssh).
 - `install/` - one script that sets up a PC: the pipe as one SYSTEM service, and nothing else.
+- `tools/rollout/` - updates PCs that already run MeshLess, through MeshLess itself.
 - `docs/` - what was measured and why the design is what it is.
 
 ## Principles
