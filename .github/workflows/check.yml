@@ -1,7 +1,8 @@
 # Every pull request and every push to main: the pipe vets, passes its tests and builds, and its
-# generated keysyms.txt matches the noVNC version the site pins; the hub type-checks and bundles
-# (with the install scripts the site's installer carries); the MCP imports and passes its tests
-# and ruff, and so do the tools that use it; every PowerShell script passes PSScriptAnalyzer.
+# generated keysyms.txt matches the noVNC version the site pins; the hub type-checks, passes its
+# tests (in the Workers runtime) and bundles (with the install scripts the site's installer
+# carries); the MCP imports and passes its tests and ruff, and so do the tools that use it; every
+# PowerShell script passes PSScriptAnalyzer.
 # Actions are pinned by commit, kept current by dependabot.yml.
 name: check
 on:
@@ -33,7 +34,7 @@ jobs:
           cache: npm
           cache-dependency-path: worker/package-lock.json
       - working-directory: worker
-        run: npm ci && npx tsc --noEmit && npx wrangler deploy --dry-run
+        run: npm ci && npx tsc --noEmit && npm test && npx wrangler deploy --dry-run
   mcp:
     runs-on: ubuntu-latest
     steps:

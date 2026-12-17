@@ -33,9 +33,11 @@ export default {
       if (!(await isSignedIn(request, env))) return reply.unauthorized();
       return (await clientRoute(request, env, hub)) ?? env.ASSETS.fetch(request);
     }
-    // A device's own routes, checked by the hub against its device token.
+    // A device's own routes, checked by the hub against its device token (or its installer's code).
     if (url.pathname === "/ws/device" && isUpgrade(request)) return hub.fetch(request);
     if (url.pathname === "/api/uninstalled" && request.method === "POST") return hub.fetch(request);
+    // A new PC's installer, with its one-time code (claim/claim.ts).
+    if (url.pathname === "/api/devices/claim" && request.method === "POST") return hub.fetch(request);
     if (!(await isClient(request, env))) return reply.unauthorized();
     return (await clientRoute(request, env, hub)) ?? reply.noRoute();
   },

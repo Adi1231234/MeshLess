@@ -18,16 +18,19 @@ the data channels and the names one value goes by. Each side's code: the hub
   file `~/.MeshLess/client-token`.
 - Hub address: `MESHLESS_HUB` on a client, `hub` in `pipe.json`, `-Hub` for the installer,
   `DEVICE_HUB` for the address the hub writes into the installers it hands out.
-- Device token: `token` in `pipe.json`, `-DeviceToken`; shown once, by `POST /api/devices` or in
-  the installer. The hub keeps only its SHA-256.
+- Device token: `token` in `pipe.json`, `-DeviceToken`; shown once, by `POST /api/devices` or by
+  `POST /api/devices/claim`. The hub keeps only its SHA-256.
+- Installer code: `$ClaimCode` in the site's one-file installer, traded for the device token; the
+  hub keeps its SHA-256 until the device first connects, a day at most.
 - Operator key: `ADMIN_KEY` (Worker secret), `-AdminKey` and `admin_keys` in `pipe.json` are
   public keys; the MCP signs in with the private half, `MESHLESS_KEY`
   (default `~/.MeshLess/id_ed25519`).
 
 ## The hub's routes
 
-On the Worker's own address everything but `/ws/device` and `/api/uninstalled` needs
-`Authorization: Bearer <client token>`; those two take the device's own token. On the site's
+On the Worker's own address everything but `/ws/device`, `/api/uninstalled` and
+`/api/devices/claim` needs `Authorization: Bearer <client token>`; the first two take the
+device's own token, the third its installer's code. On the site's
 address every request needs Cloudflare Access's signed token instead (`worker/src/access.ts`).
 
 - `GET /ws/device?id=<id>&v=<version>`: a device's socket.
@@ -56,7 +59,11 @@ address every request needs Cloudflare Access's signed token instead (`worker/sr
   when it is connected, else it is `"removing"` until it next connects. `DELETE` on the same path
   cancels a pending one (`409` when none is).
 - `POST /api/installer {"name"}`: enroll a PC and get its one-file installer
-  (`install/README.md`); `503` without `DEVICE_HUB` and `ADMIN_KEY`.
+  (`install/README.md`), which holds a one-time code, not the token; `503` without `DEVICE_HUB` and
+  `ADMIN_KEY`.
+- `POST /api/devices/claim?id=<id>` with `Authorization: Bearer <installer code>`: the device's
+  token, `{"id", "token"}`, a new one on each call, while the code works: until the device first
+  connects, and a day at most. `401` otherwise.
 - `POST /api/uninstalled?id=<id>`: the device says MeshLess is leaving it. Asked for by the site,
   the record goes; done at the PC, it stays as `"uninstalled"` with its token revoked.
 

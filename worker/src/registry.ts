@@ -5,15 +5,16 @@
  *  "uninstalled": it was uninstalled on the PC itself, at `state_at`. */
 type State = "removing" | "uninstalled";
 /** `connected_at`: when it last connected; null until it has connected with its current token.
- *  `version`: the MeshLess version it said it runs when it last connected; null if it did not say. */
+ *  `version`: the MeshLess version it said it runs when it last connected; null if it did not say.
+ *  `claim_hash`, `claim_until`: its installer's one-time code (claim/claim.ts), until it connects. */
 export type Device = {
   id: string; name: string; token_hash: string; state: State | null; state_at: number | null;
-  connected_at: number | null; version: string | null;
+  connected_at: number | null; version: string | null; claim_hash: string | null; claim_until: number | null;
 };
 
 // Columns added after the table was first made: a hub made before them gets them empty, and each
 // device fills them in when it next connects. Never drop or rename one: the rows must stay.
-const ADDED_COLUMNS = { connected_at: "INTEGER", version: "TEXT" };
+const ADDED_COLUMNS = { connected_at: "INTEGER", version: "TEXT", claim_hash: "TEXT", claim_until: "INTEGER" };
 
 export class Registry {
   constructor(private sql: SqlStorage) {
@@ -43,9 +44,19 @@ export class Registry {
     return this.sql.exec("UPDATE devices SET name = ? WHERE id = ?", name, id).rowsWritten > 0;
   }
 
-  /** Records that it connected now, running `version`. */
+  /** Records that it connected now, running `version`; its installer's code stops working. */
   connected(id: string, version: string | null): void {
-    this.sql.exec("UPDATE devices SET connected_at = ?, version = ? WHERE id = ?", Date.now(), version, id);
+    this.sql.exec("UPDATE devices SET connected_at = ?, version = ?, claim_hash = NULL, claim_until = NULL WHERE id = ?",
+      Date.now(), version, id);
+  }
+
+  /** Gives it an installer's code, which can be traded for a token until `until` (or until it connects). */
+  setClaim(id: string, codeHash: string, until: number): void {
+    this.sql.exec("UPDATE devices SET claim_hash = ?, claim_until = ? WHERE id = ?", codeHash, until, id);
+  }
+
+  setToken(id: string, tokenHash: string): void {
+    this.sql.exec("UPDATE devices SET token_hash = ? WHERE id = ?", tokenHash, id);
   }
 
   /** Records that it has connected at some point, unless a time is already recorded. */

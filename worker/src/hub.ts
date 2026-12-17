@@ -4,6 +4,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { Arrivals } from "./arrivals/arrivals";
 import { bearer, sameDigest, sha256 } from "./auth";
+import { claim, enrollWithCode } from "./claim/claim";
 import type { Env } from "./env";
 import type { DeviceLinks } from "./links";
 import { type Body, enroll, rename } from "./manage/manage";
@@ -55,6 +56,9 @@ export class Hub extends DurableObject<Env> {
       case "GET /api/devices": return Response.json(this.devices.all().map((d) => this.describe(d)));
       case "GET /api/devices/connected": return this.arrivals.request(id, url);
       case "POST /api/devices": return enroll(this.devices, this.links, await body(request));
+      // Reached only through the Worker's own POST /api/installer (index.ts), which makes the file.
+      case "POST /api/installer": return enrollWithCode(this.devices, this.links, await body(request));
+      case "POST /api/devices/claim": return claim(this.devices, request, id);
       case "PATCH /api/devices": return rename(this.devices, id, await body(request));
       case "DELETE /api/devices": return this.forget(id);
       case "POST /api/devices/uninstall": return this.uninstall.request(id);

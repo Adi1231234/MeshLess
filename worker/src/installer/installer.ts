@@ -1,5 +1,6 @@
 // POST /api/installer {"name"}: adds a PC under a free id and answers with its one-file installer
-// (script.ts). The hub address PCs use and the operator's SSH key come from the Worker's settings.
+// (script.ts), which carries a one-time code for the PC's token (claim/claim.ts). The hub address
+// PCs use and the operator's SSH key come from the Worker's settings.
 import { reply } from "../reply";
 import { installerScript } from "./script";
 
@@ -13,10 +14,10 @@ export async function installer(request: Request, env: InstallerEnv, hub: Durabl
     return reply.unavailable("set DEVICE_HUB and ADMIN_KEY on the hub first (wrangler secret put)");
   }
   const { name } = await request.json<{ name?: unknown }>().catch(() => ({ name: undefined }));
-  const enrolled = await hub.fetch("https://hub/api/devices", { method: "POST", body: JSON.stringify({ name }) });
+  const enrolled = await hub.fetch("https://hub/api/installer", { method: "POST", body: JSON.stringify({ name }) });
   if (!enrolled.ok) return enrolled;
-  const { id, token } = await enrolled.json<{ id: string; token: string }>();
-  const script = installerScript({ hub: env.DEVICE_HUB, id, token, adminKey: env.ADMIN_KEY });
+  const { id, code } = await enrolled.json<{ id: string; code: string }>();
+  const script = installerScript({ hub: env.DEVICE_HUB, id, code, adminKey: env.ADMIN_KEY });
   return new Response(script, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",

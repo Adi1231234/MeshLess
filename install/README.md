@@ -18,8 +18,11 @@ editing that file). `-Version v0.8.4` installs that release instead of the lates
 
 The site's "add a PC" button downloads `MeshLess-<id>.ps1`, made by the hub: the PC's values,
 these scripts as the hub was deployed with them, then `from-site.ps1`, which asks for
-administrator rights (`Start-Process -Verb RunAs`, its window stays open) and runs `install.ps1`
-from a temporary folder. It installs the latest release. On the new PC, Win+R and:
+administrator rights (`Start-Process -Verb RunAs`, its window stays open), trades the file's
+one-time code for the PC's token (`worker/README.md`) and runs `install.ps1` from a temporary
+folder. It installs the latest release. Chrome holds the download back as a dangerous file type
+until the person chooses to keep it (`docs/findings.md`); the dialog says so. On the new PC, Win+R
+and:
 
 ```
 powershell -ExecutionPolicy Bypass -File "%USERPROFILE%\Downloads\MeshLess-pc-1.ps1"
@@ -30,9 +33,9 @@ on Windows client is `Restricted`, `RemoteSigned` refuses unsigned scripts from 
 "Run with PowerShell" runs `powershell.exe -file "%1"`, subject to the policy
 ([about_Execution_Policies](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies),
 [about_Run_With_PowerShell](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_run_with_powershell)).
-A Group Policy "Turn on Script Execution" still wins over it. The file holds the PC's token, so
-it deletes itself once the install succeeded (`$PSCommandPath`; PowerShell has read the whole
-file by then). After a failure it stays, to be run again.
+A Group Policy "Turn on Script Execution" still wins over it. The file deletes itself once the
+install succeeded (`$PSCommandPath`; PowerShell has read the whole file by then). After a
+failure it stays, to be run again while its code works.
 
 Every install checks the downloaded `MeshLess-pipe.exe` against the SHA-256 GitHub publishes for
 that release's asset (`release.ps1`) and refuses it when they differ or the digest cannot be
@@ -57,8 +60,15 @@ From the site: "remove" on the PC's card (`worker/README.md`). The service then 
 `lib.ps1` and `pipe.ps1`), in a process of its own; its output goes to `MeshLess-uninstall.log`
 in the system's temporary folder.
 
-At the PC: `uninstall.ps1`, as administrator, not through a MeshLess command (the command would
-end with the service that runs it).
+At the PC, in a terminal opened as administrator, not through a MeshLess command (the command
+would end with the service that runs it):
+
+```
+powershell -ExecutionPolicy Bypass -File "C:\Program Files\MeshLess\uninstall.ps1"
+```
+
+`-ExecutionPolicy Bypass` for the same reason as above: under Windows' default policy `&
+'...\uninstall.ps1'` stops with "running scripts is disabled on this system".
 
 Either way, `uninstall.ps1` first tells the hub (`MeshLess-pipe report-uninstall`, 5 s at most),
 so the site shows the PC as uninstalled, then removes the service, its program and its data.
