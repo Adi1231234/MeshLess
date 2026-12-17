@@ -3,6 +3,19 @@
     "capture": "All keyboard shortcuts to the computer",
     "hint": "All keyboard shortcuts now go to the computer. To leave, hold Esc."
   },
+  "winKey": {
+    "button": "Windows key",
+    "title": "Windows key",
+    "text": "Sends the Windows key or a shortcut with it to the computer.",
+    "start": "Start menu",
+    "run": "Run",
+    "explorer": "File Explorer",
+    "desktop": "Show the desktop",
+    "taskView": "Task view",
+    "settings": "Settings",
+    "hint": "Your own computer took the Windows key. To send it, use the Windows key button above.",
+    "hintCapture": "Your own computer took the Windows key. To send it, use the Windows key button above, or turn on all keyboard shortcuts to the computer."
+  },
   "typing": {
     "keyboard": "Keyboard",
     "phoneKeyboard": "Phone keyboard",

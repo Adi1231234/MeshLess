@@ -4,24 +4,28 @@
 // hidden. Holding Esc for two seconds is the browser's own way out, and it leaves full screen.
 import { $, isPressed, setPressed } from "../lib/dom.js";
 import { enterFullscreen } from "../screen/fullscreen.js";
+import { hideKeysHint, setupKeysHint, showKeysHint } from "./hint.js";
 
-const supported = Boolean(navigator.keyboard?.lock) && document.fullscreenEnabled;
+export const captureSupported = Boolean(navigator.keyboard?.lock) && document.fullscreenEnabled;
+
+// Whether every key goes to the page now, the Windows key with the rest.
+export const keysCaptured = () => isPressed($("keys"));
 
 export function setupKeyCapture(focusScreen) {
   const button = $("keys");
-  const hint = $("keys-hint");
   const show = (on) => {
     setPressed(button, on);
-    hint.hidden = !on;
+    if (on) showKeysHint("keys.hint");
+    else hideKeysHint();
   };
   const release = () => {
     navigator.keyboard.unlock();
     show(false);
   };
 
-  button.hidden = !supported;
-  if (!supported) return; // and navigator.keyboard may not exist, so nothing below may run
-  hint.onanimationend = () => (hint.hidden = true);
+  button.hidden = !captureSupported;
+  setupKeysHint();
+  if (!captureSupported) return; // and navigator.keyboard may not exist, so nothing below may run
   // The lock works only in full screen that the page asked for, so leaving it ends the lock.
   document.addEventListener("fullscreenchange", () => document.fullscreenElement || release());
   button.onclick = async () => {

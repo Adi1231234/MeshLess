@@ -104,7 +104,15 @@ served at all.
 `navigator.keyboard.lock()` (the Keyboard Lock API, Chrome and Edge only; hidden elsewhere), so
 Win, Alt+Tab, Ctrl+W, F5 and Esc go to the PC. The lock holds only in full screen; holding Esc for
 two seconds leaves both. On a Windows computer, Ctrl+Alt+Del and Win+L stay with it whatever a
-page does (the Ctrl+Alt+Del button sends the first).
+page does (the Ctrl+Alt+Del button sends the first). `keyboard/hint.js`: the short note over
+the screen about the keyboard.
+
+`win-key/`: the Windows key. Without that lock, Windows Chrome and Edge hand the page the key's
+press but never its release, and open this computer's Start menu (`docs/findings.md`), so
+`local-win.js` keeps that press from noVNC (sent, it would hold Win down on the PC) and the note
+points to the ways that do work: the "all shortcuts" button, or the Windows-key button in the
+screen's bar (`menu.js`, phones too), a sheet that sends Win alone or Win+R, E, D, Tab, I as
+physical keys (`combos.js`), as MeshCentral's key menu and noVNC's extra keys do.
 
 The Ctrl+Alt+Del button is what opens the PIN box on a locked PC; plain keys and clicks on
 the lock picture do nothing.

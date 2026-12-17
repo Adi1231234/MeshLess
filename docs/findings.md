@@ -223,6 +223,21 @@ Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, thr
   full screen the page asked for, and ends when Esc is held for two seconds. Ctrl+Alt+Del and
   Win+L on the viewer's own Windows never reach a page. On the PC, `SendInput` ignores both, so
   the helper carries them out itself (the service's SAS, `LockWorkStation`).
+- The Windows key (Chrome 159 on Windows 11, 2026-12-17, the key pressed by `SendInput` as a
+  keyboard does): on a page without the lock, the page gets `keydown Meta` but never its
+  `keyup`, no `blur` either, and this computer's Start menu opens; with the lock in a full screen
+  the page asked for (an element's, not only the document's), the page gets Win and Win+R down
+  and up and nothing opens here. Chrome does it with a `WH_KEYBOARD_LL` hook that takes only
+  Ctrl, Alt and Win ([modifier_keyboard_hook_win.cc](https://source.chromium.org/chromium/chromium/src/+/main:ui/events/win/modifier_keyboard_hook_win.cc):
+  "only engaged when our window is fullscreen and focused"), installed only while the page is in
+  full screen ([keyboard_lock_controller.cc](https://source.chromium.org/chromium/chromium/src/+/main:chrome/browser/ui/exclusive_access/keyboard_lock_controller.cc)
+  unlocks when `!web_contents->IsFullscreen()`); the spec: "only valid when the a
+  JavaScript-initiated fullscreen is active. During F11 fullscreen, no Keyboard Lock processing
+  of keyboard events will take place" ([Keyboard Lock](https://wicg.github.io/keyboard-lock/)).
+  noVNC 1.7.0 never calls `keyboard.lock()` and sent that lone press on, so Win stayed down on
+  the PC (noVNC [#1799](https://github.com/novnc/noVNC/issues/1799): the browser sends no
+  release). Others offer the key as a button: noVNC's extra keys, MeshCentral's key menu, and
+  Microsoft's web RDP client maps Alt+F3 to it.
 - With the QEMU Extended Key Event, keys from a computer keyboard arrive as scan codes and
   follow the PC's layout: to type Hebrew there, switch the PC's layout, not the viewer's.
 - Phones: on-screen keyboards report no keys (Android: keyCode 229), so text is read from a

@@ -44,6 +44,10 @@ body[data-view="screen"] { height: 100dvh; overflow: hidden; overscroll-behavior
   .stage { margin: 14px; border-radius: 18px; box-shadow: var(--shadow); }
   #viewer:fullscreen .stage { margin: 0; border-radius: 0; }
 }
+/* A phone's bar holds up to six buttons: narrower gaps leave the PC's name some room. */
+@media (max-width: 400px) {
+  .bar { gap: 4px; }
+}
 @media (max-width: 560px) {
   #cad .i { display: none; }
   #cad { padding: 0 12px; font-size: 14px; }

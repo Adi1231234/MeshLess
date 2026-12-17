@@ -9,6 +9,9 @@ dialog.sheet::backdrop { -webkit-backdrop-filter: blur(4px); backdrop-filter: bl
 .sheet h2 { margin: 0 0 8px; font-size: 21px; overflow-wrap: anywhere; }
 .sheet p, .sheet ol, .sheet ul { margin: 0 0 12px; color: var(--color-muted); }
 .sheet .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+/* A choice that sends keys shows them at its line's end (the Windows-key sheet). */
+.sheet .btn:has(kbd) { justify-content: space-between; }
+.sheet kbd { font: inherit; font-size: 14px; color: var(--color-muted); }
 
 @media (max-width: 479px) {
   dialog.sheet {

@@ -14,6 +14,8 @@ import { ctrlAltDel, currentRfb, endScreen, focusScreen, retryScreen, showScreen
 import { setupSwitcher } from "./theme/switcher.js";
 import { setupTouch } from "./touch/setup.js";
 import { setupTyping } from "./typing/setup.js";
+import { keepLocalWinKey } from "./win-key/local-win.js";
+import { setupWinKey } from "./win-key/menu.js";
 
 function greet() {
   const hour = new Date().getHours();
@@ -50,6 +52,8 @@ document.addEventListener("visibilitychange", () => {
 });
 setupFullscreen();
 setupKeyCapture(focusScreen);
+setupWinKey(currentRfb, focusScreen);
+keepLocalWinKey();
 setupTouch(currentRfb);
 setupTyping(currentRfb);
 setupAddPc();
