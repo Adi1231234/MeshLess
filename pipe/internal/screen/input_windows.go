@@ -43,7 +43,7 @@ var buttons = []struct {
 // input types and clicks on the desktop the calling thread is attached to.
 type input struct {
 	pressed uint8           // the RFB buttons down now
-	held    map[uint16]bool // the modifier keys down now
+	held    map[uint16]bool // the virtual keys down now
 	sendSAS func()          // Ctrl+Alt+Del: only a service may send it (see internal/session)
 }
 
@@ -84,14 +84,19 @@ func (in *input) key(m message) {
 		}
 		return
 	}
-	in.held[k.vk] = m.down
+	in.press(k, m.down)
+}
+
+// press puts a virtual key down or up, and remembers which keys are down.
+func (in *input) press(k key, down bool) {
+	in.held[k.vk] = down
 	ev := keyInput{kind: inputKeyboard, vk: k.vk}
 	scan, _, _ := procMapVirtualKey.Call(uintptr(k.vk), 0)
 	ev.scan = uint16(scan) // the sign-in screen and remote sessions read the scan code
 	if k.extended {
 		ev.flags |= keyExtended
 	}
-	if !m.down {
+	if !down {
 		ev.flags |= keyUp
 	}
 	send(unsafe.Pointer(&ev))
