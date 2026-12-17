@@ -6,6 +6,7 @@
 #   powershell -ExecutionPolicy Bypass -File "C:\Program Files\MeshLess\uninstall.ps1"
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib.ps1"
+Assert-NativePowerShell
 . "$PSScriptRoot\pipe.ps1"
 
 Uninstall-MeshLessPipe

@@ -49,6 +49,9 @@ read. The program is not code-signed.
 - `pipe.ps1`: `MeshLess-pipe` as a SYSTEM service that starts with Windows, with its config
   (`pipe.json`) and SSH host key in `%ProgramData%\MeshLess`, readable only by SYSTEM and
   administrators. The keys in `admin_keys` are the only ones its SSH server accepts.
+  It stops when that folder, or anything in it, is owned by anyone but SYSTEM or the
+  Administrators group: a user may have made it first, and an owner can always open it up again.
+- Run it in 64-bit Windows PowerShell; the (x86) one is refused (`docs/findings.md`).
 
 No account is created, and nothing else is installed: no VNC server, and not Windows' own
 OpenSSH Server. The screen is inside `MeshLess-pipe` too.

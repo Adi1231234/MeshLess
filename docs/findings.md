@@ -62,6 +62,21 @@ here are placeholders.
 - Windows PowerShell started with `DETACHED_PROCESS` (no console at all) exits at once with code
   0 and runs nothing; the uninstaller, which must outlive the service, is started with
   `CREATE_NO_WINDOW`.
+- Any signed-in user may make a folder in `C:\ProgramData` (`Users: (CI)(WD,AD)`), and a folder
+  an installer makes there takes that grant until it is protected. Measured on a store PC as a
+  non-elevated user: after the installer reset the DACL of a `MeshLess` folder the user had made
+  first, the user, still its owner, granted itself access again and read the token, and the
+  admin key it had planted in `pipe.json` was kept. So the installer stops unless SYSTEM or the
+  Administrators group owns the folder and all it holds.
+- In Windows PowerShell run as SYSTEM, `[IO.Path]::GetTempPath()` is `C:\Windows\Temp`, where
+  users may create files (`Users: (CI)(WD,AD)`) and own them; only Go's `os.TempDir` gives
+  `C:\Windows\SystemTemp`. A user made the file an update was about to write there, rewrote it
+  after SYSTEM wrote it, and SYSTEM ran the user's code. Updates work in `%ProgramData%\MeshLess`.
+- 32-bit Windows PowerShell on 64-bit Windows sees `C:\Program Files (x86)` as
+  `$env:ProgramFiles` and its own branch of `HKLM\SOFTWARE` (`WOW6432Node`): the installer refuses
+  it, and the site's installer hands over to the 64-bit one (`Sysnative`).
+- Windows PowerShell 5.1 reads a file without a byte order mark in the ANSI code page: `pipe.json`
+  (UTF-8) is read as UTF-8, or every install mangled a non-ASCII admin key and added it again.
 
 ### On a real store PC (2026-12)
 
