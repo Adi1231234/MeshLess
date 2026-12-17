@@ -28,8 +28,8 @@
 - Find the root cause and fix it at its source. No workarounds that hide a symptom.
 - Prefer push and events over polling.
 - After any refactor, prove behaviour is unchanged (tests or byte-identical output).
-- CI (`.github/workflows/check.yml`) runs Go's vet, tests and build, `tsc`, ruff's error rules
-  and PSScriptAnalyzer (`.github/PSScriptAnalyzerSettings.psd1`); keep them passing.
+- CI (`.github/workflows/check.yml`) runs Go's vet, tests and build, `tsc`, the MCP's pytest and
+  ruff (also on `tools/`), and PSScriptAnalyzer (`.github/PSScriptAnalyzerSettings.psd1`).
 
 ## Releasing
 - A tag `v*` builds `MeshLess-pipe.exe` into that release (`release.yml`); `install/pipe.ps1`

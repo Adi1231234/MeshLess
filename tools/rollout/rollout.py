@@ -10,6 +10,7 @@ import sys
 
 import asyncssh
 import httpx
+
 from meshless_mcp.link import close_all
 from meshless_mcp.run import run
 
@@ -104,7 +105,7 @@ async def main() -> int:
             reports = await asyncio.gather(*(update(d, args.repo, args.ref) for d in args.devices))
     finally:
         await close_all()
-    for device, report in zip(args.devices, reports):
+    for device, report in zip(args.devices, reports, strict=True):
         report["latest"] = report.get("sha256") == sha256
         print(device, json.dumps(report))
     good = all(r["latest"] and r.get("service") == "Running" and "failed" not in (r.get("update") or "")
