@@ -19,6 +19,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib.ps1"
 . "$PSScriptRoot\pipe.ps1"
+. "$PSScriptRoot\release.ps1"
 . "$PSScriptRoot\sas.ps1"
 
 Enable-SoftwareSasGeneration

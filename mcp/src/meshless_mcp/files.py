@@ -1,12 +1,16 @@
 """Moving files and folders to and from a PC over SFTP."""
 
+import asyncio
+import contextlib
 import ntpath
 from pathlib import Path
 
 import asyncssh
 
-from . import tree
+from . import cancel, replace, tree
 from .link import channel
+
+CLEANUP_SECONDS = 20  # to remove what a cut upload left: a PC out of reach does not hold the call
 
 
 def _sftp(path: str) -> str:
@@ -41,25 +45,53 @@ async def _session(device: str) -> asyncssh.SFTPClient:
 
 
 async def upload(device: str, local: str, remote: str) -> str:
-    """A file to `remote`, or a folder's contents into the folder `remote`, folders made as needed."""
+    """A file to `remote`, or a folder's contents into the folder `remote`, folders made as needed.
+    Each file replaces its target only once all of it arrived (replace.py)."""
     source = Path(local)
     if not source.exists():
         raise FileNotFoundError(f"{local} does not exist on this machine")
-    async with await _session(device) as sftp:
-        if source.is_dir():
-            await _folder(sftp, _sftp(remote))
-            return f"a folder, {await tree.put(sftp, source, _sftp(remote))} files"
-        await _folder(sftp, _parent(remote))
-        await sftp.put(str(source), _sftp(remote))
-        return f"{source.stat().st_size:,} bytes"
+    return await cancel.once(_upload(device, source, remote))
+
+
+async def _upload(device: str, source: Path, remote: str) -> str:
+    sftp = await _session(device)
+    sent = replace.Uploads(sftp)
+    try:
+        async with sftp:
+            if source.is_dir():
+                await _folder(sftp, _sftp(remote))
+                return f"a folder, {await tree.put(sftp, source, _sftp(remote), sent.put)} files"
+            await _folder(sftp, _parent(remote))
+            await sent.put(source, _sftp(remote))
+            return f"{source.stat().st_size:,} bytes"
+    except BaseException:
+        await _remove(device, sent.left)
+        raise
+
+
+async def _remove(device: str, parts: set[str]) -> None:
+    """Deletes the parts a cut upload left, in a session of its own: the PC closes a session's
+    files only as that session ends, and Windows deletes no file that is still open. Best
+    effort, since the PC may be out of reach; the upload's own failure is what the call reports."""
+    if not parts:
+        return
+    with contextlib.suppress(OSError, asyncssh.Error, TimeoutError):
+        async with asyncio.timeout(CLEANUP_SECONDS), await _session(device) as sftp:
+            # One already renamed over its target is gone, and its removal fails: that is fine.
+            await asyncio.gather(*(sftp.remove(part) for part in parts), return_exceptions=True)
 
 
 async def download(device: str, remote: str, local: str) -> str:
-    """A file, or a folder with everything in it, to `local`, folders made as needed."""
+    """A file, or a folder with everything in it, to `local`, folders made as needed. Each file
+    replaces one already here only once all of it arrived (replace.py)."""
+    return await cancel.once(_download(device, remote, local))
+
+
+async def _download(device: str, remote: str, local: str) -> str:
     Path(local).absolute().parent.mkdir(parents=True, exist_ok=True)
     target = _landing(local, remote)
     async with await _session(device) as sftp:
         if await sftp.isdir(_sftp(remote)):
             return f"a folder, {await tree.get(sftp, _sftp(remote), target)} files"
-        await sftp.get(_sftp(remote), str(target))
+        await replace.get(sftp, _sftp(remote), target)
     return f"{target.stat().st_size:,} bytes"

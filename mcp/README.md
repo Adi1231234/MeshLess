@@ -14,7 +14,13 @@ Libraries: [mcp](https://pypi.org/project/mcp/) 2 (`MCPServer`), [asyncssh](http
 - `run_command_as_user`: the same, as the person signed in at the screen.
 - `device_toast`: a notification on that person's screen.
 - `upload_file`, `download_file`: a file or a whole folder (32 files in flight at once, see
-  `tree.py`), folders made as needed.
+  `tree.py`), folders made as needed. Each file is written beside its target under a temporary
+  name and renamed over it only once all of it arrived (`replace.py`), so a cut transfer leaves
+  the old file whole. A cut upload's temporary files are removed in a new session, since Windows
+  deletes no file the cut session still holds open; only a PC out of reach keeps them
+  (`*.meshless-part`). A file that replaces another takes its folder's permissions, not the old
+  file's. A cancelled call cancels the transfer once, so it can close its files and clean up
+  (`cancel.py`).
 - `probe_devices`, `device_info` (with the PC's MeshLess-pipe version), `device_power` (refuses
   without `confirm=True`).
 

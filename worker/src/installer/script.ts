@@ -4,10 +4,14 @@ import fromSite from "../../../install/from-site.ps1";
 import install from "../../../install/install.ps1";
 import lib from "../../../install/lib.ps1";
 import pipe from "../../../install/pipe.ps1";
+import release from "../../../install/release.ps1";
 import sas from "../../../install/sas.ps1";
 import uninstall from "../../../install/uninstall.ps1";
 
-const FILES = { "install.ps1": install, "lib.ps1": lib, "pipe.ps1": pipe, "sas.ps1": sas, "uninstall.ps1": uninstall };
+const FILES = {
+  "install.ps1": install, "lib.ps1": lib, "pipe.ps1": pipe, "release.ps1": release, "sas.ps1": sas,
+  "uninstall.ps1": uninstall,
+};
 
 export type Values = { hub: string; id: string; token: string; adminKey: string };
 
@@ -25,7 +29,7 @@ const fileTable = Object.entries(FILES).map(([name, text]) => `    ${quote(name)
 export function installerScript(v: Values): string {
   return [
     "\uFEFF# MeshLess installer for one PC. Run it on that PC; it asks for administrator rights.",
-    "# It holds this PC's secret token: delete this file once MeshLess is installed.",
+    "# It holds this PC's secret token, so it deletes itself once MeshLess is installed.",
     `$Hub = ${quote(v.hub)}`,
     `$DeviceId = ${quote(v.id)}`,
     `$DeviceToken = ${quote(v.token)}`,
