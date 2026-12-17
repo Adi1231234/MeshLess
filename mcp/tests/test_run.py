@@ -53,7 +53,7 @@ class FakeProcess:
 
 
 def started(proc: FakeProcess, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def start(_device: str, _as_user: bool) -> FakeProcess:
+    async def start(_device: str, _as_user: bool, _show: bool = False) -> FakeProcess:
         return proc
     monkeypatch.setattr(run_module, "_start", start)
 
@@ -107,3 +107,9 @@ def test_a_cancelled_call_closes_the_channel_so_the_pc_stops_the_command(monkeyp
 
     asyncio.run(cancel_while_running())
     assert proc.channel_closed
+
+
+def test_show_asks_for_the_user_and_a_window():
+    assert run_module._env(as_user=False, show=False) == {}
+    assert run_module._env(as_user=True, show=False) == {"MESHLESS_AS": "user"}
+    assert run_module._env(as_user=True, show=True) == {"MESHLESS_AS": "user", "MESHLESS_SHOW": "1"}

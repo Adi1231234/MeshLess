@@ -110,8 +110,12 @@ A client opens channels on the direct connection by label:
 
 - `ssh`: the SSH server inside the pipe, for the keys in `admin_keys` only. It names itself
   `SSH-2.0-MeshLess-pipe_<version>`. A command runs through `cmd.exe /c` as SYSTEM, or as the
-  person signed in at the screen when the session sets `MESHLESS_AS=user`. SFTP paths are
-  written `/C:/...`. An upload goes to `<target>.<8 hex digits>.meshless-part` beside its target
+  person signed in at the screen when the session sets `MESHLESS_AS=user`. `MESHLESS_SHOW=1`
+  runs it as that person too and also shows it on their screen: a console window titled
+  `MeshLess: <command line>` shows its output as it runs and closes when it ends; its stdin is
+  still the session's, so typing in the window reaches nothing. The output and the exit code
+  still come back over SSH. A pipe before v0.8.9 ignores `MESHLESS_SHOW`. SFTP paths are
+  written `/C:/...`; `/` lists the drives. An upload goes to `<target>.<8 hex digits>.meshless-part` beside its target
   and is renamed over it with `posix-rename@openssh.com` once complete, which pkg/sftp offers and
   serves with Go's `os.Rename` (it replaces an existing file; plain SFTP rename refuses to).
 - `screen`: RFB (VNC) from a screen helper started for that channel in the signed-in session.
@@ -127,8 +131,51 @@ A client opens channels on the direct connection by label:
   text the helper set itself. While the secure desktop shows (lock, sign-in, UAC) the clipboard
   is neither read nor set. The original ClientCutText (ISO 8859-1) is taken too; a viewer
   without the extension is never sent the PC's clipboard.
+- `control`, `files`, `shell`: for the site, below.
 - `ready`: `forward`'s own, so the offer has a data section and it knows when the path is up.
   The device ignores it and any other label.
+
+## The site's channels
+
+They come with the `screen` channel's trust: whoever the hub let open the connection (a client
+token, or Cloudflare Access with the site's own `Origin`) may open them; the pipe checks nothing
+more. Each runs as SYSTEM unless said otherwise. A channel's end ends what it started.
+
+`files`: SFTP version 3 (the protocol of `ssh`'s `sftp` subsystem, served by the same
+pkg/sftp), one channel message per SFTP packet in each direction, with no SSH around it. List,
+download, upload, delete, rename and make folder are its own requests (`opendir`/`readdir`,
+`open`/`read`, `open`/`write`, `remove`/`rmdir`, `rename` or `posix-rename@openssh.com`,
+`mkdir`). Paths as on `ssh`: `/` lists the drives, `/C:/Users`.
+
+`shell`: Windows PowerShell in a ConPTY, as SYSTEM, started in `%SystemDrive%\`, 80 by 24.
+The framing is [ttyd](https://github.com/tsl0922/ttyd)'s: each message from the site is one
+frame, `0` and then keystrokes as UTF-8, or `1` and then `{"columns":C,"rows":R}` (1 to 32767
+each); other frames are skipped. Every message from the PC is console output as it comes, VT
+sequences included, with no prefix, for a terminal such as xterm.js. The channel closes when
+PowerShell ends (`exit`), and closing it ends PowerShell and what it started in its console.
+
+`control`: [JSON-RPC 2.0](https://www.jsonrpc.org/specification), one JSON object per line,
+calls answered in any order. Errors: `-32601` no such method, `-32602` bad params (the message
+says which), `1` confirm first (`data` says what would be done), `2` failed (the message says
+why). Methods:
+
+- `info`, no params: `{"computer", "windows" (product name and version),
+  "uptimeSeconds", "user" (`DOMAIN\name` at the screen, `""` for no one), "cpu": {"model",
+  "cores" (logical), "percent" (busy over half a second)}, "memory": {"total", "available"},
+  "disks": [{"path" ("C:"), "type" ("NTFS"), "total", "free"}], "network": [{"name", "mac",
+  "addresses" (CIDR, IPv4 and IPv6)}]}`, sizes in bytes. Adapters that are down or have no
+  address are left out; what cannot be read stays empty.
+- `message`, `{"text", "title" (default "MeshLess"), "seconds", "wait"}`: a message box on top
+  of the screen of the session at the PC's screen, with one OK button, as `msg.exe` shows it.
+  `text` is 1 to 4000 characters, `title` 1 to 100. It closes itself after `seconds` (at most
+  86400; 0 keeps it until closed). Answers `{"answer"}`: `"sent"` at once, or with `wait`
+  `"ok"` once closed or `"timeout"`.
+- `power`, `{"action": "restart" | "shutdown" | "sleep", "confirm"}`: without `"confirm": true`
+  nothing is done and the answer is error `1` whose `data` is the plan, `{"action", "user"
+  (who is signed in, `""` for no one), "seconds" (until it happens)}`, for the site to show
+  and ask about; sent again with `confirm` it does it and answers the plan. Restart and
+  shutdown come 5 s later, forced (unsaved work is lost), with "Asked for on the MeshLess
+  site." on the screen; sleep 1 s later.
 
 ## On the device
 

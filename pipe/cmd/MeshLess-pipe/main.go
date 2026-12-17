@@ -4,6 +4,7 @@
 //	MeshLess-pipe service install|configure|uninstall|start|stop|run --config FILE
 //	MeshLess-pipe forward --device ID [--target ssh|screen] [--listen 127.0.0.1:0] [--until-stdin-closes]
 //	MeshLess-pipe screen-helper   (started by the service itself, see internal/session)
+//	MeshLess-pipe show-command|show-here APP LINE   (a command shown on the screen, internal/show)
 //	MeshLess-pipe report-uninstall --config FILE   (tell the hub this PC is being uninstalled)
 //	MeshLess-pipe version
 //
@@ -20,6 +21,7 @@ import (
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/screen"
 	"github.com/Adi1231234/MeshLess/pipe/internal/serve"
+	"github.com/Adi1231234/MeshLess/pipe/internal/show"
 	"github.com/Adi1231234/MeshLess/pipe/internal/svc"
 	"github.com/kardianos/service"
 )
@@ -29,7 +31,7 @@ var version = "dev"
 
 func main() {
 	if len(os.Args) < 2 {
-		fail("usage: MeshLess-pipe serve|service|forward|screen-helper|report-uninstall|version ...")
+		fail("usage: MeshLess-pipe serve|service|forward|screen-helper|show-command|show-here|report-uninstall|version ...")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
@@ -47,6 +49,8 @@ func main() {
 		if err := screen.RunHelper(); err != nil {
 			fail(err.Error())
 		}
+	case "show-command", "show-here":
+		os.Exit(show.Main(os.Args[1:]))
 	case "version":
 		fmt.Println(version)
 	default:

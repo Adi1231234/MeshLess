@@ -59,9 +59,18 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
 - `internal/sshd`: the SSH server: commands run through `cmd.exe /c` as Windows' own OpenSSH
   does (as SYSTEM, or as the person signed in at the screen when the session sets
   `MESHLESS_AS=user`); files over SFTP with Windows paths written `/C:/...`. Only the
-  configured keys get in.
+  configured keys get in. `MESHLESS_SHOW=1` also shows the command on that person's screen:
+  `internal/show` runs it through `MeshLess-pipe show-command` (hidden, as the user), which
+  starts `show-here` in a console window on `winsta0\default` (Go's exec cannot name the
+  desktop) that runs the command and copies its output to that window and back to SSH.
+- `internal/files`, `internal/shell`, `internal/control`: the site's `files` (pkg/sftp),
+  `shell` (PowerShell in a ConPTY, `charmbracelet/x/conpty`, ttyd's framing) and `control`
+  (JSON-RPC 2.0 by `sourcegraph/jsonrpc2`: PC details from `shirou/gopsutil`, a message box
+  by `WTSSendMessage`, restart, shutdown and sleep after a confirm) channels
+  (`docs/protocol.md`).
 - `internal/session`: starts the screen helper in the console session, presses Ctrl+Alt+Del
-  for it (only a service may), and runs a command as the person signed in there.
+  for it (only a service may), runs a command as the person signed in there, names that person
+  and shows them a message box.
 - `internal/screen`: the screen helper, `MeshLess-pipe screen-helper`: an RFB server on its
   stdin and stdout that captures the screen; `internal/screen/input` types and clicks for it
   with `SendInput`. It asks noVNC for the QEMU Extended Key Event (`qemukeys.go`), so each key

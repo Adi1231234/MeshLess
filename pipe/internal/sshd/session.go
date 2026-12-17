@@ -1,22 +1,24 @@
 package sshd
 
 import (
-	"errors"
-	"io"
 	"log"
 
-	"github.com/pkg/sftp"
+	"github.com/Adi1231234/MeshLess/pipe/internal/files"
 	"golang.org/x/crypto/ssh"
 )
 
 // asUserEnv, set to "user" on a session before its command, runs that command as the person
 // signed in at the PC's screen instead of as the service's own account. SFTP is not affected.
-const asUserEnv = "MESHLESS_AS"
+// showEnv, set to "1" as well, also shows the command in a window on that person's screen.
+const (
+	asUserEnv = "MESHLESS_AS"
+	showEnv   = "MESHLESS_SHOW"
+)
 
 // serveSession waits for the one thing a session asks for: a command, a shell or SFTP.
 func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 	defer ch.Close()
-	asUser := false
+	asUser, show := false, false
 	for req := range reqs {
 		switch req.Type {
 		case "exec":
@@ -26,11 +28,11 @@ func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 				continue
 			}
 			_ = req.Reply(true, nil)
-			exit(ch, run(ch, payload.Command, asUser))
+			exit(ch, run(ch, payload.Command, asUser, show))
 			return
 		case "shell":
 			_ = req.Reply(true, nil)
-			exit(ch, run(ch, "", asUser))
+			exit(ch, run(ch, "", asUser, show))
 			return
 		case "subsystem":
 			var payload struct{ Name string }
@@ -41,10 +43,16 @@ func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 				return
 			}
 		case "env":
-			// Accepted; only asUserEnv means anything: commands get their account's environment.
+			// Accepted; only asUserEnv and showEnv mean anything: commands get their account's
+			// environment.
 			var payload struct{ Name, Value string }
-			if ssh.Unmarshal(req.Payload, &payload) == nil && payload.Name == asUserEnv {
-				asUser = payload.Value == "user"
+			if ssh.Unmarshal(req.Payload, &payload) == nil {
+				switch payload.Name {
+				case asUserEnv:
+					asUser = payload.Value == "user"
+				case showEnv:
+					show = payload.Value == "1"
+				}
 			}
 			_ = req.Reply(true, nil)
 		default:
@@ -56,11 +64,7 @@ func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 // serveFiles runs SFTP until the client ends it, and returns the exit code to report, as
 // OpenSSH does for a subsystem (scp treats a missing one as a failure).
 func serveFiles(ch ssh.Channel) int {
-	server, err := sftp.NewServer(ch)
-	if err == nil {
-		err = server.Serve()
-	}
-	if err != nil && !errors.Is(err, io.EOF) {
+	if err := files.Serve(ch); err != nil {
 		log.Printf("sftp: %v", err)
 		return 1
 	}
