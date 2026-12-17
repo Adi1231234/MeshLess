@@ -36,7 +36,7 @@ async def get(sftp: asyncssh.SFTPClient, remote: str, target: Path) -> int:
     while level:
         listings = await _all(lambda r=r: sftp.readdir(r) for r, _ in level)
         deeper = []
-        for (here, there), names in zip(level, listings):
+        for (here, there), names in zip(level, listings, strict=True):
             there.mkdir(exist_ok=True)
             for entry in names:
                 name = entry.filename

@@ -1,8 +1,9 @@
 """Moving files and folders to and from a PC over SFTP."""
 
 import ntpath
-import os
 from pathlib import Path
+
+import asyncssh
 
 from . import tree
 from .link import connect
@@ -18,7 +19,15 @@ def _parent(path: str) -> str:
     return _sftp(ntpath.dirname(path.replace("/", "\\")))
 
 
-async def _folder(sftp, path: str) -> None:
+def _landing(local: str, remote: str) -> Path:
+    """Where a download lands: `local`, or inside it when it is a folder already, as asyncssh does."""
+    target = Path(local)
+    if not target.is_dir():
+        return target
+    return target / ntpath.basename(remote.replace("/", "\\").rstrip("\\"))
+
+
+async def _folder(sftp: asyncssh.SFTPClient, path: str) -> None:
     """Makes the folder `path` if missing. makedirs alone tries every level from the drive down,
     two round trips each even when all exist (215 ms measured); one look usually settles it."""
     if not await sftp.isdir(path):
@@ -39,18 +48,10 @@ async def upload(device: str, local: str, remote: str) -> str:
 
 async def download(device: str, remote: str, local: str) -> str:
     """A file, or a folder with everything in it, to `local`, folders made as needed."""
-    os.makedirs(os.path.dirname(os.path.abspath(local)), exist_ok=True)
+    Path(local).absolute().parent.mkdir(parents=True, exist_ok=True)
     target = _landing(local, remote)
     async with (await connect(device)).start_sftp_client() as sftp:
         if await sftp.isdir(_sftp(remote)):
             return f"a folder, {await tree.get(sftp, _sftp(remote), target)} files"
         await sftp.get(_sftp(remote), str(target))
     return f"{target.stat().st_size:,} bytes"
-
-
-def _landing(local: str, remote: str) -> Path:
-    """Where a download lands: `local`, or inside it when it is a folder already, as asyncssh does."""
-    target = Path(local)
-    if not target.is_dir():
-        return target
-    return target / ntpath.basename(remote.replace("/", "\\").rstrip("\\"))

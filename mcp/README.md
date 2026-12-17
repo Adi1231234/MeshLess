@@ -27,6 +27,15 @@ MESHLESS_HUB=https://hub.example.workers.dev uv run MeshLess-mcp
 It also reads `MESHLESS_TOKEN` (or the file `~/.MeshLess/client-token`), `MESHLESS_KEY`
 (default `~/.MeshLess/id_ed25519`) and `MESHLESS_PIPE` (default: `MeshLess-pipe` on PATH).
 
+## Test
+
+```
+uv run pytest       # the pure parts: paths, the folder copy plan, what goes to the PC
+uv run ruff check
+```
+
+Talking to a PC is checked live, by calling each tool against a real one.
+
 ## How a command runs (`remote/`)
 
 The SSH server inside MeshLess-pipe runs it as SYSTEM, the way Windows' own sshd would:

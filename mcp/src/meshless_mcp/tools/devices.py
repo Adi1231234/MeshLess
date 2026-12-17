@@ -5,9 +5,9 @@ from typing import Literal
 
 from .. import hub
 from ..app import mcp
-from ..run import run, run_many
+from ..outcome import succeeded, summary
+from ..run import QUICK_SECONDS, run, run_many
 
-PROBE_SECONDS = 30
 _INFO = """\
 $os = Get-CimInstance Win32_OperatingSystem
 [ordered]@{
@@ -15,7 +15,9 @@ $os = Get-CimInstance Win32_OperatingSystem
   os = "$($os.Caption) $($os.Version)"
   user = (Get-CimInstance Win32_ComputerSystem).UserName
   up_since = $os.LastBootUpTime.ToString('s')
-  addresses = @(Get-NetIPAddress | Where-Object { $_.PrefixOrigin -ne 'WellKnown' -and $_.AddressState -eq 'Preferred' } | ForEach-Object IPAddress)
+  addresses = @(Get-NetIPAddress |
+    Where-Object { $_.PrefixOrigin -ne 'WellKnown' -and $_.AddressState -eq 'Preferred' } |
+    ForEach-Object IPAddress)
 } | ConvertTo-Json
 """
 _POWER = {"reboot": "shutdown.exe /r /t 5 /f", "shutdown": "shutdown.exe /s /t 5 /f"}
@@ -32,15 +34,15 @@ async def list_devices() -> list[dict]:
 async def probe_devices(devices: list[str]) -> dict[str, bool]:
     """Whether each PC really answers a command right now, checked in parallel."""
     online = {d["id"] for d in await hub.devices() if d["online"]}
-    replies = await run_many([d for d in devices if d in online], "1", PROBE_SECONDS)
+    replies = await run_many([d for d in devices if d in online], "1", QUICK_SECONDS)
     return {d: bool(replies.get(d, {}).get("complete")) for d in devices}
 
 
 @mcp.tool()
 async def device_info(device: str) -> dict:
     """A PC's computer name, Windows version, signed-in user, last start and addresses."""
-    reply = await run(device, _INFO, PROBE_SECONDS)
-    if not (reply["complete"] and reply["exit_code"] == 0):
+    reply = await run(device, _INFO, QUICK_SECONDS)
+    if not succeeded(reply):
         raise RuntimeError(reply["result"])
     return json.loads(reply["result"])
 
@@ -55,7 +57,5 @@ async def device_power(devices: list[str], action: Literal["reboot", "shutdown"]
     """
     if not confirm:
         return "Refused: pass confirm=True to really reboot or shut down these PCs."
-    replies = await run_many(devices, _POWER[action], PROBE_SECONDS)
-    sent = [d for d, r in replies.items() if r["complete"] and r["exit_code"] == 0]
-    failed = {d: r["result"] for d, r in replies.items() if d not in sent}
-    return f"{action} in 5 s on {sent}" + (f"; failed: {failed}" if failed else "")
+    replies = await run_many(devices, _POWER[action], QUICK_SECONDS)
+    return summary(replies, f"{action} in 5 s on", "failed")

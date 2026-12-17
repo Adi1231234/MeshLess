@@ -8,11 +8,13 @@ forward or SSH ends; the next call makes a new one.
 import asyncio
 import os
 from collections import deque
+from collections.abc import Coroutine
 
 import asyncssh
 
-from .config import SSH_USER, config
+from .config import config
 
+SSH_USER = "MeshLess"  # any name works: the SSH server inside MeshLess-pipe checks only the key
 CONNECT_SECONDS = 40  # the forward gives up after 20 s; SSH sign-in takes well under a second
 asyncssh.set_log_level("WARNING")  # its INFO logs every channel, and every command is one
 
@@ -69,14 +71,15 @@ class Link:
         if self._tasks:
             await asyncio.wait(self._tasks)
 
-    def _keep(self, coro) -> asyncio.Task:
+    def _keep(self, coro: Coroutine) -> asyncio.Task:
         """A task held until it ends: the loop keeps only a weak reference to it."""
         task = asyncio.create_task(coro)
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
         return task
 
-    async def _end_together(self, conn: asyncssh.SSHClientConnection, proc) -> None:
+    async def _end_together(self, conn: asyncssh.SSHClientConnection,
+                            proc: asyncio.subprocess.Process) -> None:
         ends = [asyncio.create_task(conn.wait_closed()), asyncio.create_task(proc.wait())]
         _, pending = await asyncio.wait(ends, return_when=asyncio.FIRST_COMPLETED)
         if self._conn is conn:
