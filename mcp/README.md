@@ -56,7 +56,8 @@ too old to run it as them would have, so it refuses instead (`as_user.ps1`).
 
 The command runs in the runner's own PowerShell (`invoke.ps1`), so `exit N` gives its code and
 every stream is merged in order. Its output is written as UTF-8, so Hebrew arrives intact.
-A command takes about 0.25 s on a warm connection.
+How long a warm command takes depends on the line's round trip: see "The command channel" in
+[docs/findings.md](../docs/findings.md).
 
 The SSH server reports every command's exit status, so a call that ends without one lost its
 connection first (the PC's service restarted, the path died): it returns `complete=False` with the
