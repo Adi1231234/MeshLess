@@ -26,7 +26,7 @@ packages = ["src/meshless_mcp"]
 dev = ["pytest>=8", "ruff>=0.8"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "../tools"]  # the tools that use the MCP too
 # asyncssh (latest, 2.24) still names cryptography's deprecated DSA types when it is imported.
 filterwarnings = ["ignore:DSA is deprecated"]
 

@@ -12,10 +12,10 @@ On each PC, at once:
    which reuses `install/pipe.ps1`'s paths and names: the pipe's version and SHA-256, checked
    against the release's (GitHub's asset digest), the service's state, and how the update ended.
 
-The service's restart cuts the call that waits, so it is made again every 5 s, for 10 minutes in
-all. That retry is polling, kept on purpose: the hub offers a client no signal that a device is
-back (a message to an offline device is answered `unreachable` at once, and `GET /api/devices`
-is a snapshot), so there is nothing to wait on. A hub event for that would let this wait instead.
+The service's restart cuts the call that waits. The call is then made again once the PC has
+connected to the hub anew: `GET /api/devices/connected` (`docs/protocol.md`), with the
+`connectedAt` the hub listed before the update, is held open by the hub and answered the moment
+the PC connects, so nothing asks again and again. 10 minutes bound the whole wait.
 
 `--dry-run` only reports and changes nothing. The exit code is 1 unless every PC runs the release
 and no update failed.
@@ -33,3 +33,7 @@ uv run python ../tools/rollout/rollout.py pc-1 pc-2
 `--ref` (default `main`) is the branch, tag or commit whose `install/` runs; it must have
 `install.ps1 -Version` (after v0.8.3). Try install changes on one PC from their branch before
 merging them: `--ref my-branch pc-1`.
+
+## Test
+
+`test_rollout.py` runs with the MCP's tests (`uv run pytest` from `mcp/`).

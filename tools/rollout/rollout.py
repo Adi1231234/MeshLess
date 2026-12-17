@@ -10,13 +10,13 @@ import sys
 
 import httpx
 
+from meshless_mcp import hub
 from meshless_mcp.link import close_all
 from meshless_mcp.outcome import succeeded
 from meshless_mcp.run import Reply, run
 
 HERE = pathlib.Path(__file__).parent
 UPDATE_SECONDS = 600  # download, reinstall and the service's restart, with room to spare
-RETRY_SECONDS = 5
 # The installer's own paths, names and repo, so they are written in one place.
 PIPE_PS1 = (HERE.parent.parent / "install" / "pipe.ps1").read_text(encoding="utf-8")
 REPO = re.search(r"^\$PipeRepo = '([\w.-]+/[\w.-]+)'", PIPE_PS1, re.MULTILINE)[1]
@@ -58,26 +58,27 @@ def parsed(reply: Reply) -> dict | None:
     return status if isinstance(status, dict) else None
 
 
-async def until_reported(device: str) -> dict:
+async def until_reported(device: str, since: str | None) -> dict:
     """How the update on `device` ended. Installing restarts the service and so cuts the call that
-    waits, and the hub tells no client when a PC is back (README.md), so a cut call is made again
-    until UPDATE_SECONDS have passed in all."""
+    waits; the call is made again once the PC has connected to the hub anew (later than `since`,
+    its last `connectedAt`), which the hub tells the moment it happens. UPDATE_SECONDS in all."""
     loop = asyncio.get_running_loop()
     deadline = loop.time() + UPDATE_SECONDS
     while True:
         reply = await run(device, WAIT_AND_REPORT, max(deadline - loop.time(), 1))
         if (status := parsed(reply)) is not None:
             return status
-        if loop.time() >= deadline:
-            return {"error": reply["result"].strip()}
-        await asyncio.sleep(RETRY_SECONDS)
+        left = deadline - loop.time()
+        if left <= 0 or (since := await hub.connected(device, since, left)) is None:
+            return {"error": f"{reply['result'].strip()} It did not connect to the hub again in time."}
+        print(f"{device}: connected again at {since}", flush=True)
 
 
-async def update(device: str, ref: str, version: str) -> dict:
+async def update(device: str, ref: str, version: str, since: str | None) -> dict:
     started = await run(device, launch_command(ref, version), 60)
     if not (succeeded(started) and started["result"].strip().isdigit()):
         return {"error": f"the update did not start: {started['result'].strip()}"}
-    return await until_reported(device)
+    return await until_reported(device, since)
 
 
 async def release(version: str | None) -> tuple[str, str | None]:
@@ -112,7 +113,8 @@ async def main() -> int:
             reports = [parsed(r) or {"error": r["result"].strip()}
                        for r in await asyncio.gather(*(run(d, STATUS, 60) for d in args.devices))]
         else:
-            reports = await asyncio.gather(*(update(d, args.ref, tag) for d in args.devices))
+            since = {d["id"]: d["connectedAt"] for d in await hub.devices()}
+            reports = await asyncio.gather(*(update(d, args.ref, tag, since.get(d)) for d in args.devices))
     finally:
         await close_all()
     for device, report in zip(args.devices, reports, strict=True):

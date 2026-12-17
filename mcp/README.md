@@ -34,7 +34,7 @@ It also reads `MESHLESS_TOKEN` (or the file `~/.MeshLess/client-token`), `MESHLE
 ## Test
 
 ```
-uv run pytest       # the pure parts: paths, the folder copy plan, what goes to the PC, replies
+uv run pytest       # the pure parts: paths, the folder copy plan, what goes to the PC, replies; tools/ too
 uv run ruff check
 ```
 
