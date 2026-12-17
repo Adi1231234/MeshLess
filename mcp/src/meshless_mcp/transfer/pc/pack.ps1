@@ -25,8 +25,10 @@ function Test-MeshLessWorth([IO.FileInfo]$File) {
 
 function Get-MeshLessPacked([IO.FileInfo]$File) {
   $folder = [IO.Directory]::CreateDirectory((Join-Path $env:ProgramData 'MeshLess\transfers'))
-  $folder.GetFiles() | Where-Object LastWriteTimeUtc -lt ([DateTime]::UtcNow.AddDays(-2)) |
-    ForEach-Object { try { $_.Delete() } catch { } }
+  # One a fetch still holds open stays until a later look.
+  Get-ChildItem -LiteralPath $folder.FullName -File |
+    Where-Object LastWriteTimeUtc -lt ([DateTime]::UtcNow.AddDays(-2)) |
+    Remove-Item -Force -ErrorAction SilentlyContinue
   $name = [Text.Encoding]::UTF8.GetBytes("$($File.FullName)|$($File.Length)|$($File.LastWriteTimeUtc.Ticks)")
   $key = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($name)).Replace('-', '')
   $path = Join-Path $folder.FullName "$($key.Substring(0, 32).ToLower()).gz"
