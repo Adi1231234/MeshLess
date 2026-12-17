@@ -18,16 +18,18 @@ export async function reconnect(id, attempt, signal) {
     unseen = { record: find(devices), fresh: fresh || Boolean(unseen?.fresh) };
     wake();
   };
-  const next = () => new Promise((resolve) => {
-    const end = () => {
+  // With a wait (come-back.js), a list that pushes nothing by then still has the PC tried again.
+  const next = (wait = Infinity) => new Promise((resolve) => {
+    const left = until - Date.now();
+    const end = (again) => {
       wake = () => {};
       clearTimeout(timer);
       signal.removeEventListener("abort", end);
-      const news = unseen;
+      const news = unseen ?? (again === true && !signal.aborted ? { record: find(listedPcs()), due: true } : undefined);
       unseen = null;
-      resolve(news ?? undefined);
+      resolve(news);
     };
-    const timer = setTimeout(end, until - Date.now());
+    const timer = setTimeout(() => end(wait < left), Math.min(wait, left));
     signal.addEventListener("abort", end);
     wake = end;
     if (unseen) end();
