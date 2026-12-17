@@ -6,7 +6,7 @@
 import { isSignedIn, isSite } from "./access";
 import { isClient } from "./auth";
 import type { Env } from "./env";
-import { iceServers } from "./ice";
+import { iceServers } from "./ice/servers";
 import { installer } from "./installer/installer";
 import { reply } from "./reply";
 import { isUpgrade } from "./request";

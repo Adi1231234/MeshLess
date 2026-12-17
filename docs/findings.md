@@ -286,8 +286,20 @@ Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, thr
 ## The site (2026-12)
 
 - The page's language cannot come from the Google account: with `locale` listed under the Access
-  Google login's OIDC claims, `get-identity` still has `"oidc_fields": {}`, because Google's ID
-  token carries no `locale`. The browser's language decides unless the picker was used.
+  Google login's OIDC claims, `get-identity` still had `"oidc_fields": {}`, because Google's ID
+  token carries no `locale`. Google's discovery document
+  (`accounts.google.com/.well-known/openid-configuration`, 2026-12-17) lists no `locale` among its
+  `claims_supported`; Google's userinfo endpoint and People API need a Google access token, which
+  Access does not hand the app; `Accept-Language` is the browser's language, which the page already
+  reads. So the claim was taken off the login again, and the browser's language decides unless
+  the picker was used.
+- Access's sign-in cookie set to `SameSite=Lax` (2026-12-17): `/cdn-cgi/access/authorized` sets
+  `CF_Authorization=...; SameSite=lax`; Google sign-in, the PC list, a PC's screen and
+  `wss://<site>/ws/client` all work with it.
+- Cloudflare TURN's use is readable from GraphQL (`callsTurnUsageAdaptiveGroups`,
+  `sum { egressBytes }`, filtered by `date_geq`) with a token that has Account Analytics Read; a
+  range wider than `4w4d` is refused. Turning TURN on means activating Cloudflare Realtime, whose
+  page asks to agree that the card on file is charged for use past the free limits.
 - Keyboard Lock (`navigator.keyboard.lock()`) exists only in Chrome and Edge, holds only in a
   full screen the page asked for, and ends when Esc is held for two seconds. Ctrl+Alt+Del and
   Win+L on the viewer's own Windows never reach a page. On the PC, `SendInput` ignores both, so

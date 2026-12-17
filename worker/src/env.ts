@@ -1,5 +1,5 @@
 import type { AccessEnv } from "./access";
-import type { IceEnv } from "./ice";
+import type { IceEnv } from "./ice/servers";
 import type { InstallerEnv } from "./installer/installer";
 import type { SiteEnv } from "./site/files";
 
