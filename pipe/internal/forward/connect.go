@@ -15,7 +15,9 @@ import (
 	"github.com/pion/webrtc/v4"
 )
 
-const connectTimeout = 20 * time.Second
+// directPathTimeout is how long forward looks for a direct path to a device before it gives up.
+// It is the one place this limit is set; docs/protocol.md (Signaling) states it for every caller.
+const directPathTimeout = 20 * time.Second
 
 // connect opens a direct connection to device, signalling through the hub, and returns it once
 // its first data channel is open. onState (may be nil) hears every later state change.
@@ -68,7 +70,7 @@ func (a attempt) open(ctx context.Context, pc *webrtc.PeerConnection, release fu
 		return err
 	}
 	release()
-	timeout := time.After(connectTimeout)
+	timeout := time.After(directPathTimeout)
 	for {
 		select {
 		case <-opened:
