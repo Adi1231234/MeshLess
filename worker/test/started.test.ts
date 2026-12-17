@@ -1,16 +1,27 @@
-// The hub logs its own start, with its version, when it holds no socket from before; a new
-// instance that still has sockets (a wake from hibernation) logs nothing.
+// The hub logs its own start, with its version, after a deploy (a new version id) or when it holds
+// no socket from before; a new instance of the same version that still has sockets (a wake from
+// hibernation) logs nothing.
 import { env, runInDurableObject } from "cloudflare:test";
-import { expect, it } from "vitest";
+import { afterEach, expect, it } from "vitest";
+import { VERSION_KEY } from "../src/events/started";
 import { Hub } from "../src/hub";
 import { connectDevice, enrollDevice, type Entry, eventsOf } from "./lib/hub";
 
 const starts = async () => (await eventsOf("")).filter((entry) => entry.type === "hub.started");
 
-// A new instance on the hub's own storage and sockets, as the runtime makes one.
-const startAgain = () => runInDurableObject(env.HUB.getByName("hub"), (_, state) => {
+// A new instance on the hub's own storage and sockets, as the runtime makes one; `kept` stands for
+// the version id an earlier deploy left in the hub's storage.
+const startAgain = (kept?: string) => runInDurableObject(env.HUB.getByName("hub"), (_, state) => {
+  if (kept) state.storage.kv.put(VERSION_KEY, kept);
   new Hub(state, env);
   return state.getWebSockets().length;
+});
+
+let device: WebSocket | undefined;
+afterEach(() => {
+  device?.accept();
+  device?.close();
+  device = undefined;
 });
 
 it("logs hub.started, by the hub, with its version, when it starts with no socket open", async () => {
@@ -21,11 +32,20 @@ it("logs hub.started, by the hub, with its version, when it starts with no socke
   expect(entry.detail).toEqual({ version: env.VERSION.id });
 });
 
-it("logs nothing when the new instance still holds a socket", async () => {
+it("logs nothing when a new instance of the same version still holds a socket", async () => {
   const before = (await starts()).length;
-  const device = await connectDevice("pc-started", await enrollDevice("pc-started"));
+  device = await connectDevice("pc-started", await enrollDevice("pc-started"));
   expect(await startAgain()).toBe(1);
   expect(await starts()).toHaveLength(before);
-  device.accept();
-  device.close();
+});
+
+it("logs hub.started after a deploy, which keeps the devices' sockets open", async () => {
+  const before = (await starts()).length;
+  device = await connectDevice("pc-deployed", await enrollDevice("pc-deployed"));
+  expect(await startAgain("an earlier version")).toBe(1);
+  const all = await starts();
+  expect(all).toHaveLength(before + 1);
+  expect(all[0].detail).toEqual({ version: env.VERSION.id });
+  expect(await startAgain()).toBe(1); // the same version again: a wake, not a deploy
+  expect(await starts()).toHaveLength(before + 1);
 });

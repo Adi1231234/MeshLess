@@ -149,9 +149,10 @@ Only the Worker names a request's actor: it passes it to the Durable Object in t
   id. The site opens only screens, so a person's session is a screen; a client program's carries
   what it was asked for (commands, files).
 - `hub.started` (actor `"hub"`, `device` `""`, so it is listed only without `id`): `{"version"}`,
-  the deploy's version id. Logged when a new instance of the hub starts holding no socket from
-  before: after a deploy or a restart of Cloudflare's runtime, which close every socket without a
-  `disconnected`, or after it was unloaded with none open. A wake from hibernation logs nothing.
+  the deploy's version id. Logged when a new instance of the hub starts with a version id other
+  than the one it kept from its last start (a deploy, which leaves the devices' sockets open), or
+  holding no socket from before (a restart of Cloudflare's runtime that closed them, or after it
+  was unloaded with none open). A wake from hibernation keeps both and logs nothing.
 - `device.<event>`: what a device reports of itself. A device may send the hub
   `{"to": "hub", "type": "event", "event": "<event>", "session"?: "<session>", "detail"?: {...}}`
   on its socket for what only it sees (a command run, a file sent): `event` lowercase letters,
