@@ -1,5 +1,5 @@
 // One direct WebRTC connection from this browser to a PC, introduced by the hub, carrying one
-// data channel to a target on that PC ("screen", "tcp:<port>"). The same messages as
+// data channel by its label ("screen" here; docs/protocol.md lists them). The same messages as
 // pipe/internal/forward.
 import { TextError } from "../i18n/text.js";
 import { api } from "../lib/api.js";
