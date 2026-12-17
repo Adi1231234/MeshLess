@@ -5,7 +5,7 @@ over SSH, through a direct connection that `MeshLess-pipe forward` opens; the hu
 introduces the two ends.
 
 Libraries: [mcp](https://pypi.org/project/mcp/) 2 (`MCPServer`), [asyncssh](https://pypi.org/project/asyncssh/)
-(SSH and SFTP), [httpx](https://pypi.org/project/httpx/) (the hub's API).
+(SSH and SFTP), [httpx2](https://pypi.org/project/httpx2/) (the hub's API; the HTTP client mcp itself uses).
 
 ## Tools
 

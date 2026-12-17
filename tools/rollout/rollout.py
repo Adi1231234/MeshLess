@@ -8,7 +8,7 @@ import pathlib
 import re
 import sys
 
-import httpx
+import httpx2
 
 from meshless_mcp import hub
 from meshless_mcp.link import close_all
@@ -84,7 +84,7 @@ async def update(device: str, ref: str, version: str, since: str | None) -> dict
 async def release(version: str | None) -> tuple[str, str | None]:
     """The tag of release `version` (None: the latest) and its MeshLess-pipe.exe's SHA-256."""
     path = f"tags/{version}" if version else "latest"
-    async with httpx.AsyncClient(timeout=15) as client:
+    async with httpx2.AsyncClient(timeout=15) as client:
         reply = await client.get(f"https://api.github.com/repos/{REPO}/releases/{path}")
         reply.raise_for_status()
     release = reply.json()

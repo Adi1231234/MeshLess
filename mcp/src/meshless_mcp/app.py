@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 import asyncssh
-import httpx
+import httpx2
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -37,8 +37,8 @@ mcp = MCPServer("MeshLess", instructions=INSTRUCTIONS, lifespan=_lifespan)
 
 
 # Failures a call can meet: a PC out of reach or a file missing (OSError, asyncssh), the hub
-# (httpx), this machine's setup (RuntimeError, config.py). Anything else is a bug.
-_EXPECTED = (OSError, asyncssh.Error, httpx.HTTPError, RuntimeError)
+# (httpx2), this machine's setup (RuntimeError, config.py). Anything else is a bug.
+_EXPECTED = (OSError, asyncssh.Error, httpx2.HTTPError, RuntimeError)
 
 
 def tool[**P, R](function: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:
