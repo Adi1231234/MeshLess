@@ -36,7 +36,9 @@ export async function showScreen(device) {
     // message that comes before noVNC listens is lost.
     const rfb = new RFB($("screen"), link.channel);
     rfb.scaleViewport = true;
-    rfb.showDotCursor = true; // the picture has no mouse pointer of its own
+    // noVNC draws the PC's own pointer, whose shape the PC sends. The dot shows only while that
+    // pointer is hidden (no mouse at the PC, or before the first shape comes).
+    rfb.showDotCursor = true;
     rfb.addEventListener("connect", () => show(session, "live", "screen.live"));
     rfb.addEventListener("disconnect", () => show(session, "ended", "screen.screenClosed"));
     Object.assign(session, { rfb, close: link.close });

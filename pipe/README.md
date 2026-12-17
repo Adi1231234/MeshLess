@@ -69,6 +69,12 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   changed), and that copy follows whichever desktop has the input (the normal one, or the sign-in
   and UAC one). Capture is `kbinani/screenshot`; input and Ctrl+Alt+Del are Windows calls through
   `x/sys/windows`. No separate VNC server is installed.
+- The captured picture has no mouse pointer, so the helper sends the pointer's shape (RFB's
+  VMware cursor, which has an alpha channel and which noVNC asks for first) and noVNC draws it
+  as the browser's own pointer, at the PC's size whatever the picture's scale. The shape is read
+  from the cursor's bitmaps (`GetIconInfo`, through `lxn/win`, which `kbinani/screenshot`
+  already brings) and sent again only when the cursor's handle changes, checked with each frame.
+  Pixels that invert the screen (the text I-beam) become black edged in white.
 
 - Windows keeps many temporary IPv6 addresses; gathering all of them made connecting take
   20 s or fail. Only the IPv6 address the OS itself would use is offered, and virtual adapters

@@ -45,6 +45,8 @@ type viewer struct {
 	size      image.Point // the screen size the viewer has
 	waiting   bool        // the viewer asked for an update that has not been sent
 	resizable bool
+	pointers  bool // the viewer draws the pointer: its shape is sent when it changes
+	pointer   pointerWatch
 }
 
 func (v *viewer) serve(messages <-chan message) error {
@@ -73,7 +75,7 @@ func (v *viewer) serve(messages <-chan message) error {
 func (v *viewer) handle(m message) {
 	switch m.kind {
 	case msgEncodings:
-		v.resizable = m.resizable
+		v.resizable, v.pointers = m.resizable, m.pointers
 		if m.keycodes {
 			_ = writeQEMUKeysAck(v.w) // a broken channel shows at the next update
 		}
@@ -106,10 +108,14 @@ func (v *viewer) sendChanges() error {
 		return fmt.Errorf("the screen size changed and the viewer cannot follow")
 	}
 	v.size = img.Bounds().Size()
+	var pointer *cursor
+	if v.pointers {
+		pointer = v.pointer.changed(v.prev == nil)
+	}
 	rects := changed(v.prev, img)
-	if len(rects) == 0 {
+	if len(rects) == 0 && pointer == nil {
 		return nil
 	}
 	v.prev, v.waiting = img, false
-	return writeUpdate(v.w, img, rects, resized)
+	return writeUpdate(v.w, img, rects, resized, pointer)
 }

@@ -29,6 +29,7 @@ type message struct {
 	x, y        int    // msgPointer
 	resizable   bool   // msgEncodings: the viewer takes a new screen size mid-session
 	keycodes    bool   // msgEncodings: the viewer can send keycodes
+	pointers    bool   // msgEncodings: the viewer draws the pointer shapes it is sent
 }
 
 const encodingDesktopSize = -223
@@ -127,6 +128,7 @@ func readEncodings(r *bufio.Reader) (message, error) {
 	for _, e := range list {
 		m.resizable = m.resizable || e == encodingDesktopSize
 		m.keycodes = m.keycodes || e == encodingQEMUKeys
+		m.pointers = m.pointers || e == encodingVMwareCursor
 	}
 	return m, nil
 }
