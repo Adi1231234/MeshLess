@@ -14,7 +14,7 @@ Libraries: [mcp](https://pypi.org/project/mcp/) 2 (`MCPServer`), [asyncssh](http
 - `run_command_as_user`: the same, as the person signed in at the screen; `show_window=True`
   also shows it to them in a console window that closes when it ends.
 - `device_toast`: a notification on that person's screen.
-- `upload_file`, `download_file`: a file or a whole folder (32 files in flight at once, see
+- `upload_file`, `download_file`: a file or a whole folder (64 files in flight at once, see
   `transfer/tree.py`), folders made as needed. Each file is written beside its target as
   `<target>.meshless-part` and renamed over it only once all of it arrived
   (`transfer/replace.py`), so a cut transfer leaves the old file whole. A file of 1 MiB or more
