@@ -9,12 +9,13 @@ import type { Env } from "./env";
 import { iceServers } from "./ice";
 import { installer } from "./installer/installer";
 import { reply } from "./reply";
+import { isUpgrade } from "./request";
 import { siteFile } from "./site/files";
+import { isFromSite } from "./site/same-origin";
 
 export { Hub } from "./hub";
 
 const DEVICE_ROUTES = ["/api/devices", "/api/devices/uninstall", "/api/devices/connected"];
-const isUpgrade = (request: Request) => request.headers.get("Upgrade")?.toLowerCase() === "websocket";
 
 /** What a client may reach, once it is known to be one. */
 async function clientRoute(request: Request, env: Env, hub: DurableObjectStub): Promise<Response | null> {
@@ -32,6 +33,7 @@ export default {
     const hub = env.HUB.getByName("hub");
     if (isSite(url, env)) {
       if (!(await isSignedIn(request, env))) return reply.unauthorized();
+      if (!isFromSite(request, url)) return reply.crossSite();
       return (await clientRoute(request, env, hub)) ?? siteFile(request, env);
     }
     // A device's own routes, checked by the hub against its device token (or its installer's code).

@@ -31,7 +31,10 @@ the data channels and the names one value goes by. Each side's code: the hub
 On the Worker's own address everything but `/ws/device`, `/api/uninstalled` and
 `/api/devices/claim` needs `Authorization: Bearer <client token>`; the first two take the
 device's own token, the third its installer's code. On the site's
-address every request needs Cloudflare Access's signed token instead (`worker/src/access.ts`).
+address every request needs Cloudflare Access's signed token instead (`worker/src/access.ts`),
+and one that changes something or opens a socket (any method but `GET` and `HEAD`, or a WebSocket
+upgrade) also an `Origin` of the site's own address, else `403`: Access's sign-in cookie goes
+with requests made by any web site's page (`worker/src/site/same-origin.ts`).
 
 - `GET /ws/device?id=<id>&v=<version>`: a device's socket.
 - `GET /ws/client`: a client's socket (the site, `MeshLess-pipe forward`), for one connection
