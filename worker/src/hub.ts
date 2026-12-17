@@ -10,6 +10,7 @@ import { reply } from "./reply";
 import { type Peer, relay, sendJson } from "./signal";
 
 const body = (request: Request): Promise<Body> => request.json<Body>().catch(() => ({}));
+const DEVICE = "device:";
 const isoTime = (time: number | null) => (time === null ? null : new Date(time).toISOString());
 
 export class Hub extends DurableObject<Env> {
@@ -24,6 +25,16 @@ export class Hub extends DurableObject<Env> {
       close: (id, reason) => this.disconnect(id, reason),
     });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); // keepalives never wake it
+    this.recordOpenSockets();
+  }
+
+  // A device's socket outlives the hub's code (a deploy, a wake from hibernation), so one accepted
+  // before the hub kept connected_at has no time in its record although its device has connected.
+  private recordOpenSockets(): void {
+    for (const ws of this.ctx.getWebSockets()) {
+      const tag = this.ctx.getTags(ws).find((t) => t.startsWith(DEVICE));
+      if (tag) this.devices.connected(tag.slice(DEVICE.length), true);
+    }
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -50,7 +61,7 @@ export class Hub extends DurableObject<Env> {
   }
 
   private sockets(id: string): WebSocket[] {
-    return this.ctx.getWebSockets(`device:${id}`);
+    return this.ctx.getWebSockets(`${DEVICE}${id}`);
   }
 
   private disconnect(id: string, reason: string): void {
@@ -60,7 +71,7 @@ export class Hub extends DurableObject<Env> {
   private async acceptDevice(request: Request, id: string): Promise<Response> {
     if (!(await this.isDevice(request, id))) return reply.unauthorized();
     for (const old of this.sockets(id)) old.close(4000, "replaced by a newer connection");
-    const response = this.accept(`device:${id}`);
+    const response = this.accept(`${DEVICE}${id}`);
     this.devices.connected(id);
     this.removal.connected(id);
     return response;
