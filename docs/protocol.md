@@ -70,9 +70,11 @@ it cannot pass on with `{"type": "error", "error": ...}`: `not JSON`, `bad messa
 
 The hub's own message to a device carries `"from": "hub"`: `uninstall`, which a device obeys
 from no one else. The pipe's sockets send `ping` every 25 s; Cloudflare answers `pong` without
-waking the hub. The hub closes a device's socket with `4000` when the same id connected again
-(the pipe tries again after a minute, then longer) and `4001` when the device was deleted from
-the list, uninstalled or enrolled again (it tries again after an hour).
+waking the hub, and a socket silent for 50 s is taken as dropped. The hub closes a device's
+socket with `4000` when the same id connected again, and `4001` when the device was deleted from
+the list, uninstalled or enrolled again. The pipe reconnects at once after a dropped socket,
+after `4000` in a minute and longer each time up to an hour, and after `4001` or a refused token
+(`401`) once an hour (`pipe/internal/hub/ended.go`, `pipe/internal/serve/retry.go`).
 
 ## Data channels
 
