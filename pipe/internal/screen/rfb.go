@@ -27,6 +27,7 @@ type message struct {
 	buttons     uint8  // msgPointer
 	x, y        int    // msgPointer
 	resizable   bool   // msgEncodings: the viewer takes a new screen size mid-session
+	pointers    bool   // msgEncodings: the viewer draws the pointer shapes it is sent
 }
 
 const encodingDesktopSize = -223
@@ -122,6 +123,7 @@ func readEncodings(r *bufio.Reader) (message, error) {
 	m := message{kind: msgEncodings}
 	for _, e := range list {
 		m.resizable = m.resizable || e == encodingDesktopSize
+		m.pointers = m.pointers || e == encodingVMwareCursor
 	}
 	return m, nil
 }
