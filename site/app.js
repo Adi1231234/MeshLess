@@ -41,6 +41,8 @@ $("disconnect").onclick = () => (history.state?.screen ? history.back() : backTo
 $("cad").onclick = ctrlAltDel;
 $("retry").onclick = retryScreen;
 addEventListener("popstate", backToList);
+// A closed tab tells the PC nothing: its screen helper ran on until the path timed out (26 s).
+addEventListener("pagehide", endScreen);
 addEventListener(DEVICES_CHANGED, refresh);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && document.body.dataset.view === "list") refresh();

@@ -175,6 +175,19 @@ Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, thr
     queued, so count `_framebufferUpdate` calls that return true instead. Flips made one
     measurement read as pairs of updates 1-2 ms apart; the 30/s gap now counts from the last
     frame rather than the last ask, which is the stricter rule either way.
+- Two viewers at once (2026-12-17, the same store PC, v0.8.4): each gets its own helper; both
+  pictures stay live and input from either reaches the PC. A large window dragged from one tab
+  showed 20.5 and 20.7 updates/s in the two tabs, 19.8 with one viewer; each helper used 5-34%
+  of a core. The CPU cap is per helper (`pace.go` reads its own process's time), so n viewers
+  may use up to n halves of a core together; with one viewer at a time the usual case, it stays.
+- A closed tab told the PC nothing (the browser sends no close for it): its helper ran on for
+  26 s, until the path timed out. The site now ends the screen on `pagehide`, and the helper
+  ends at once, as with the Disconnect button.
+- The lock screen (Windows 11 23H2, same day): Win+L from the site locks the PC; Desktop
+  Duplication shows the lock screen and its clock as it changes; the site's Ctrl+Alt+Del shows
+  the sign-in box 0.13 s later, and when that times out the lock screen comes back, still
+  shown. No GDI fallback and nothing in the log across the desktop switches; the helper idles
+  at 0% on the lock screen.
 
 ## The site (2026-12)
 
