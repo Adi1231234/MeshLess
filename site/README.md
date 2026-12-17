@@ -78,8 +78,8 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
 ## Loading
 
 The PC list is the first thing shown, so nothing it does not need is loaded before it. Measured
-in Chrome with Fast 4G throttling, before these changes the page first showed at about 4.3 s on
-a first visit and 1.0 s on a later one (2.5 s throttled), each file asked again level by level.
+live in Chrome until the list is complete: a first visit on Fast 4G went from 4.5 s to 2.2 s, a
+later visit from 1.1 s to 0.4 s (1.6 s to 0.9 s on Fast 4G), with no layout shift.
 
 - The screen's code, noVNC's fifty modules above all, is not imported by the list: `app.js`
   imports `screen/view.js` once the list is on show (and at the latest when a screen opens), so
