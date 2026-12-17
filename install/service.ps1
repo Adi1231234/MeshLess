@@ -44,11 +44,8 @@ function Remove-PipeService {
 # Windows reports the service stopped a moment before its processes (the service and any screen
 # helper) end and let go of the program, whose folder the uninstaller then deletes. Only processes
 # of this program are waited for: a `MeshLess-pipe forward` run from elsewhere on the same PC never
-# ends on its own. WaitForExit, since Wait-Process throws for a process that ends while it starts
-# waiting.
+# ends on its own.
 function Wait-PipeProgramFree {
     $filter = "ExecutablePath = '$($PipeProgram -replace '\\', '\\')'"
-    foreach ($p in @(Get-CimInstance Win32_Process -Filter $filter)) {
-        Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue | ForEach-Object { [void]$_.WaitForExit(30000) }
-    }
+    foreach ($p in @(Get-CimInstance Win32_Process -Filter $filter)) { Wait-ProcessEnd $p.ProcessId }
 }

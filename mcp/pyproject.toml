@@ -32,6 +32,8 @@ dev = ["pytest>=8", "ruff>=0.8"]
 testpaths = ["tests", "../tools"]  # the tools that use the MCP too
 # asyncssh (latest, 2.24) still names cryptography's deprecated DSA types when it is imported.
 filterwarnings = ["ignore:DSA is deprecated"]
+# Tests that need Windows: skipped elsewhere, run on their own by CI's Windows job (check.yml).
+markers = ["windows: needs Windows (Windows PowerShell 5.1)"]
 
 [tool.ruff]
 line-length = 120

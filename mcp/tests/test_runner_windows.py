@@ -8,7 +8,7 @@ import pytest
 
 from meshless_mcp import remote
 
-pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows PowerShell 5.1")
+pytestmark = [pytest.mark.windows, pytest.mark.skipif(sys.platform != "win32", reason="Windows PowerShell 5.1")]
 
 
 def ran(command: str) -> tuple[int, str, str]:

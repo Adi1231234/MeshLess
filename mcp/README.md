@@ -44,6 +44,9 @@ uv run pytest       # the pure parts, tools/ too, and on Windows the runner itse
 uv run ruff check
 ```
 
+Tests that need Windows carry the `windows` marker (and skip elsewhere); CI runs them on their own
+Windows job, `uv run pytest -m windows`.
+
 Talking to a PC is checked live, by calling each tool against a real one.
 
 ## How a command runs (`remote/`)

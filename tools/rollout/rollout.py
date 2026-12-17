@@ -9,6 +9,7 @@ import re
 import sys
 
 import httpx2
+from github import REPO, release
 
 from meshless_mcp import hub
 from meshless_mcp.link import close_all
@@ -17,11 +18,8 @@ from meshless_mcp.run import Reply, run
 
 HERE = pathlib.Path(__file__).parent
 UPDATE_SECONDS = 600  # download, reinstall and the service's restart, with room to spare
-# The installer's own paths, names and repo, so they are written in one place.
+# The installer's own paths and names, so they are written in one place.
 PIPE_PS1 = (HERE.parent.parent / "install" / "pipe.ps1").read_text(encoding="utf-8")
-RELEASE_PS1 = (HERE.parent.parent / "install" / "release.ps1").read_text(encoding="utf-8")
-REPO = re.search(r"^\$PipeRepo = '([\w.-]+/[\w.-]+)'", RELEASE_PS1, re.MULTILINE)[1]
-ASSET = re.search(r"^\$PipeAsset = '([\w.-]+)'", RELEASE_PS1, re.MULTILINE)[1]
 STATUS_PS1 = (HERE / "status.ps1").read_text(encoding="utf-8")
 STATUS = PIPE_PS1 + "\n" + STATUS_PS1
 # Where both the update and the calls that follow it find its files: MeshLess's data folder, which
@@ -90,17 +88,19 @@ async def update(device: str, ref: str, version: str, since: str | None) -> dict
     return await until_reported(device, since)
 
 
-async def release(version: str | None) -> tuple[str, str | None]:
-    """The tag of release `version` (None: the latest) and its program's SHA-256."""
-    path = f"tags/{version}" if version else "latest"
-    async with httpx2.AsyncClient(timeout=15) as client:
-        reply = await client.get(f"https://api.github.com/repos/{REPO}/releases/{path}")
-        if reply.status_code == httpx2.codes.NOT_FOUND:
-            raise SystemExit(f"{REPO} has no release {version or '(none published)'}")
-        reply.raise_for_status()
-    release = reply.json()
-    digest = next((a.get("digest") for a in release["assets"] if a["name"] == ASSET), None)
-    return release["tag_name"], digest and digest.removeprefix("sha256:")
+def at_release(report: dict, sha256: str | None) -> bool:
+    """Does the PC run the release's program? Never known when GitHub published no SHA-256 for it,
+    nor for a report with none (an error)."""
+    return sha256 is not None and report.get("sha256") == sha256
+
+
+async def status(device: str) -> dict:
+    reply = await run(device, STATUS, 60)
+    return parsed(reply) or {"error": reply["result"].strip()}
+
+
+async def skipped(report: dict, tag: str) -> dict:
+    return {**report, "skipped": f"already at {tag}"}
 
 
 def arguments() -> argparse.Namespace:
@@ -109,6 +109,8 @@ def arguments() -> argparse.Namespace:
     parser.add_argument("--ref", default="main", help="the git ref whose install/ runs (default main)")
     parser.add_argument("--version", help="the pipe release to install, e.g. v0.8.4 (default the latest)")
     parser.add_argument("--dry-run", action="store_true", help="only report, change nothing")
+    parser.add_argument("--force", action="store_true",
+                        help="reinstall a PC that already runs the release (default: leave it alone)")
     args = parser.parse_args()
     if not all(re.fullmatch(r"[\w./-]+", v) for v in (args.ref, args.version or "latest")):
         parser.error("--ref and --version may hold only letters, digits and . _ - /")
@@ -121,16 +123,18 @@ async def main() -> int:
     tag, sha256 = await release(args.version)
     print(f"release {tag}: {sha256}")
     try:
-        if args.dry_run:
-            reports = [parsed(r) or {"error": r["result"].strip()}
-                       for r in await asyncio.gather(*(run(d, STATUS, 60) for d in args.devices))]
-        else:
+        reports = await asyncio.gather(*(status(d) for d in args.devices))
+        if not args.dry_run:
+            # A PC at the release, its service running, has nothing to gain: reinstalling would only
+            # restart the service and cut what runs through it.
             since = {d["id"]: d["connectedAt"] for d in await hub.devices()}
-            reports = await asyncio.gather(*(update(d, args.ref, tag, since.get(d)) for d in args.devices))
+            reports = await asyncio.gather(*(
+                skipped(r, tag) if not args.force and at_release(r, sha256) and r.get("service") == "Running"
+                else update(d, args.ref, tag, since.get(d)) for d, r in zip(args.devices, reports, strict=True)))
     finally:
         await close_all()
     for device, report in zip(args.devices, reports, strict=True):
-        report["at_release"] = report.get("sha256") == sha256
+        report["at_release"] = at_release(report, sha256)
         print(device, json.dumps(report))
     good = all(r["at_release"] and r.get("service") == "Running" and r.get("update", "ok") == "ok"
                for r in reports)
