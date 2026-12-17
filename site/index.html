@@ -35,43 +35,6 @@
   <script type="module" src="app.js"></script>
 </head>
 <body data-view="list">
-  <!-- The icons (<use href="#i-...">), here so a card's show at once: a <use> into a file is fetched per element. -->
-  <svg hidden>
-    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
-    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/></symbol>
-    <symbol id="i-back" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-    <symbol id="i-go" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
-    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
-    <symbol id="i-command" viewBox="0 0 24 24"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></symbol>
-    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5"/></symbol>
-    <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.6-.7 1.6-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.5-.7-.5-1.1 0-.9.8-1.7 1.7-1.7h2c3 0 5.6-2.5 5.6-5.5C22 6 17.5 2 12 2Z"/></symbol>
-    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
-    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
-    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-    <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></symbol>
-    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></symbol>
-    <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6M11 8v6"/></symbol>
-    <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/></symbol>
-    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
-    <symbol id="i-windows" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></symbol>
-    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/></symbol>
-    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5M12 7v5l4 2"/></symbol>
-    <symbol id="i-more" viewBox="0 0 24 24"><path d="M12 6h.01M12 12h.01M12 18h.01" stroke-width="3"/></symbol>
-    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
-    <symbol id="i-paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
-    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
-    <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 10v6M9 13h6"/></symbol>
-    <symbol id="i-folder-up" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 16v-6M9 13l3-3 3 3"/></symbol>
-    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8ZM14 3v5h5"/></symbol>
-    <symbol id="i-drive" viewBox="0 0 24 24"><path d="M22 12H2M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6ZM6 16h.01M10 16h.01"/></symbol>
-    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></symbol>
-    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
-    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></symbol>
-  </svg>
   <section id="list">
     <header class="top">
       <div class="brand"><img src="icon.svg" alt="" width="36" height="36"><span>MeshLess</span></div>
@@ -87,18 +50,6 @@
     <h1 id="hello"></h1>
     <p id="summary" role="status" data-i18n="list.loading"></p>
     <ul id="devices" data-i18n-label="list.devices"></ul>
-  </section>
-
-  <section id="log">
-    <header class="top">
-      <button id="log-back" class="btn compact" data-i18n-label="events.back"><svg class="i mirror"><use href="#i-back"/></svg><span class="label" data-i18n="events.back"></span></button>
-    </header>
-    <h1 data-i18n="events.button"></h1>
-    <label class="log-filter"><span data-i18n="events.filter"></span><select id="log-pc"></select></label>
-    <p id="log-status" role="status"></p>
-    <ol id="log-entries" data-i18n-label="events.entries"></ol>
-    <button id="log-older" class="btn" type="button" data-i18n="events.older" hidden></button>
-    <p class="log-keep" data-i18n="events.keep"></p>
   </section>
 
   <section id="files" data-state="connecting">
@@ -133,62 +84,6 @@
     <ol id="files-transfers" data-i18n-label="files.transfer.list"></ol>
   </section>
 
-  <section id="viewer" data-state="connecting">
-    <nav class="bar">
-      <div class="bar-title">
-        <button id="disconnect" class="btn compact" data-i18n-label="screen.disconnectLabel"><svg class="i mirror"><use href="#i-back"/></svg><span class="label" data-i18n="screen.disconnect"></span></button>
-        <p class="who"><span class="dot"></span><strong id="title"></strong></p>
-      </div>
-      <div class="bar-buttons">
-        <button id="keyboard" class="btn icon toggle touch-only" data-live disabled data-i18n-label="typing.keyboard" aria-pressed="false"><svg class="i"><use href="#i-keys"/></svg></button>
-        <button id="zoom" class="btn icon touch-only" data-live disabled data-i18n-label="touch.realSize" aria-pressed="false"><svg class="i enter"><use href="#i-zoom-in"/></svg><svg class="i leave"><use href="#i-zoom-out"/></svg></button>
-        <button id="cad" class="btn" data-live disabled><svg class="i"><use href="#i-keys"/></svg>Ctrl+Alt+Del</button>
-        <button id="keys" class="btn icon toggle" data-i18n-label="keys.capture" aria-pressed="false" hidden><svg class="i"><use href="#i-command"/></svg></button>
-        <button id="fullscreen" class="btn icon" data-i18n-label="screen.fullscreen" aria-pressed="false"><svg class="i enter"><use href="#i-expand"/></svg><svg class="i leave"><use href="#i-shrink"/></svg></button>
-        <button id="screen-more" class="btn icon" data-i18n-label="tools.more"><svg class="i"><use href="#i-more"/></svg></button>
-        <button id="fold-bar" class="btn icon touch-only" data-i18n-label="touch.foldBar"><svg class="i"><use href="#i-up"/></svg></button>
-      </div>
-    </nav>
-    <div class="stage">
-      <div id="screen" dir="ltr"></div>
-      <p id="keys-hint" class="keys-hint" role="status" data-i18n="keys.hint" hidden></p>
-      <div class="overlay">
-        <span class="spinner"></span>
-        <p id="status" role="status"></p>
-        <button id="retry" class="btn primary"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="screen.retry"></span></button>
-      </div>
-      <button id="unfold-bar" class="btn" data-i18n-label="touch.unfoldBar"><svg class="i"><use href="#i-down"/></svg></button>
-    </div>
-    <div id="softkeys" class="softkeys" dir="ltr" role="toolbar" data-i18n-label="typing.softkeys" hidden>
-      <button id="phone-keyboard" class="btn key toggle" type="button" data-i18n-label="typing.phoneKeyboard" aria-pressed="false"><svg class="i"><use href="#i-keys"/></svg></button>
-      <button id="paste" class="btn key" type="button" data-i18n="clipboard.paste"></button>
-    </div>
-    <textarea id="typing" aria-hidden="true" tabindex="-1" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
-  </section>
-
-  <section id="terminal" data-state="connecting">
-    <nav class="bar">
-      <div class="bar-title">
-        <button id="term-back" class="btn compact" data-i18n-label="terminal.backLabel"><svg class="i mirror"><use href="#i-back"/></svg><span class="label" data-i18n="terminal.back"></span></button>
-        <p class="who"><span class="dot"></span><strong id="term-title"></strong></p>
-      </div>
-      <div class="bar-buttons">
-        <button id="term-copy" class="btn icon" data-i18n-label="terminal.copy"><svg class="i"><use href="#i-copy"/></svg></button>
-        <button id="term-paste" class="btn icon" data-i18n-label="terminal.paste"><svg class="i"><use href="#i-paste"/></svg></button>
-        <button id="term-more" class="btn icon" data-i18n-label="tools.more"><svg class="i"><use href="#i-more"/></svg></button>
-      </div>
-    </nav>
-    <div class="stage">
-      <div id="term-screen" dir="ltr"></div>
-      <div class="overlay">
-        <span class="spinner"></span>
-        <p id="term-status" role="status"></p>
-        <button id="term-again" class="btn primary"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="terminal.again"></span></button>
-      </div>
-    </div>
-    <div id="term-keys" class="softkeys" dir="ltr" role="toolbar" data-i18n-label="terminal.keys"></div>
-  </section>
-
   <template id="card">
     <li><button class="card">
       <span class="tile"><svg class="i"><use href="#i-monitor"/></svg></span>
@@ -196,10 +91,6 @@
       <span class="state"><span class="dot"></span><span class="label"></span></span>
       <svg class="i go mirror"><use href="#i-go"/></svg>
     </button><button class="btn icon more" type="button"><svg class="i"><use href="#i-more"/></svg></button></li>
-  </template>
-
-  <template id="log-entry">
-    <li><time></time><span class="pc"></span><span class="what"></span><span class="who"></span></li>
   </template>
 
   <template id="files-row">
@@ -213,87 +104,10 @@
       <button class="btn compact" type="button"><svg class="i"><use href="#i-close"/></svg><span class="label"></span></button></li>
   </template>
 
-  <dialog id="ask" class="sheet" aria-labelledby="ask-title">
-    <form>
-      <h2 id="ask-title"></h2>
-      <p id="ask-text"></p>
-      <label id="ask-field"><span id="ask-label" data-i18n="manage.name"></span><input id="ask-input" maxlength="64" autocomplete="off" enterkeyhint="done"></label>
-      <p id="ask-error" class="error" role="alert"></p>
-      <div class="actions">
-        <button id="ask-ok" class="btn primary"></button>
-        <button id="ask-cancel" class="btn" type="button" data-i18n="common.cancel"></button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="pc-menu" class="sheet" aria-labelledby="pc-menu-title" closedby="any">
-    <h2 id="pc-menu-title"></h2>
-    <p id="pc-menu-state"></p>
-    <p id="pc-menu-version" class="version" hidden></p>
-    <div id="pc-menu-actions" class="stack"></div>
-    <form method="dialog" class="stack"><button class="btn" data-i18n="common.close"></button></form>
-  </dialog>
-
   <dialog id="files-menu" class="sheet" aria-labelledby="files-menu-title" closedby="any">
     <h2 id="files-menu-title" dir="auto"></h2>
     <div id="files-menu-actions" class="stack"></div>
     <form method="dialog" class="stack"><button class="btn" data-i18n="common.close"></button></form>
-  </dialog>
-
-  <dialog id="added" class="sheet" aria-labelledby="added-title">
-    <h2 id="added-title"></h2>
-    <p data-i18n="manage.added.keep"></p>
-    <ol>
-      <li><span data-i18n="manage.added.run"></span>
-        <code id="added-command" dir="ltr"></code>
-        <button id="added-copy" class="btn" type="button"></button></li>
-      <li data-i18n="manage.added.allow"></li>
-    </ol>
-    <p data-i18n="manage.added.downloads"></p>
-    <p data-i18n="manage.added.offline"></p>
-    <p class="warn" data-i18n="manage.added.secret"></p>
-    <form method="dialog" class="actions"><button class="btn primary" data-i18n="common.ok"></button></form>
-  </dialog>
-  <dialog id="details" class="sheet wide" aria-labelledby="details-title" closedby="any">
-    <h2 id="details-title"></h2>
-    <p role="status"></p>
-    <dl id="details-list"></dl>
-    <form method="dialog" class="actions">
-      <button id="details-refresh" class="btn" type="button"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="details.refresh"></span></button>
-      <button class="btn primary" data-i18n="common.close"></button>
-    </form>
-  </dialog>
-
-  <dialog id="message" class="sheet" aria-labelledby="message-title">
-    <form>
-      <h2 id="message-title"></h2>
-      <label><span data-i18n="message.text"></span><textarea id="message-text" rows="3" maxlength="4000" required></textarea></label>
-      <label><span data-i18n="message.seconds"></span><input id="message-seconds" type="number" inputmode="numeric" min="0" max="86400" value="0"></label>
-      <label class="check"><input id="message-wait" type="checkbox"><span data-i18n="message.wait"></span></label>
-      <p role="status"></p>
-      <div class="actions">
-        <button id="message-send" class="btn primary" data-i18n="message.send"></button>
-        <button id="message-close" class="btn" type="button" data-i18n="common.close"></button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="power" class="sheet" aria-labelledby="power-title">
-    <h2 id="power-title"></h2>
-    <div id="power-choose" class="stack">
-      <button class="btn" type="button" data-action="restart" data-i18n="power.restart"></button>
-      <button class="btn" type="button" data-action="shutdown" data-i18n="power.shutdown"></button>
-      <button class="btn" type="button" data-action="sleep" data-i18n="power.sleep"></button>
-    </div>
-    <div id="power-plan" hidden>
-      <p id="power-text"></p>
-      <p id="power-user"></p>
-    </div>
-    <p role="status"></p>
-    <div class="actions">
-      <button id="power-confirm" class="btn danger" type="button" hidden></button>
-      <button id="power-cancel" class="btn" type="button" data-i18n="common.cancel"></button>
-    </div>
   </dialog>
 </body>
 </html>

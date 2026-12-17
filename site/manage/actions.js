@@ -3,6 +3,7 @@
 // remove it (which uninstalls MeshLess from it); keep one whose removal still waits
 // for it to connect; or take it off the list, which a PC that is not connected (gone, perhaps)
 // always offers, and one that never connected offers instead of removing it.
+import "./markup.js"; // the PC's menu, before this looks for it
 import { clearText, setLabel, setText } from "../i18n/text.js";
 import { send } from "../lib/api.js";
 import { $ } from "../lib/dom.js";

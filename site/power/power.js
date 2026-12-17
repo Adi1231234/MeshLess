@@ -2,6 +2,7 @@
 // first call does nothing but answer the plan (error 1: what, who is signed in, in how many
 // seconds), which the dialog shows, warning when someone is at the PC; only Confirm sends it again
 // with "confirm": true.
+import "./markup.js"; // the sheet, before this looks for it
 import { setText } from "../i18n/text.js";
 import { $ } from "../lib/dom.js";
 import { CONFIRM_FIRST } from "../rpc/client.js";

@@ -1,6 +1,7 @@
 // A message on a PC's screen, in a box with an OK button over whatever is open there (`message`
 // on its control channel). It can close itself after some seconds, and the dialog can wait for
 // it to be closed, by the person at the PC or by that timeout (Windows tells them apart not).
+import "./markup.js"; // the sheet, before this looks for it
 import { $ } from "../lib/dom.js";
 import { openSheet } from "../tools/sheet.js";
 

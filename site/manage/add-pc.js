@@ -1,5 +1,6 @@
 // "Add a PC": asks for its name, adds it to the hub and downloads the one file that installs
 // MeshLess on it (worker/src/installer), then says how to run that file there.
+import "./markup.js"; // the sheet that shows how to install it
 import { setText } from "../i18n/text.js";
 import { send } from "../lib/api.js";
 import { $ } from "../lib/dom.js";

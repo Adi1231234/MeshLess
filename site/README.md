@@ -13,12 +13,14 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   update, the network dropped) says it is reconnecting and comes back on its own
   (`reconnect.js`, `come-back.js`): it tries again when the list the hub pushes (`list/live.js`)
   shows the PC connected anew, or when the page's socket to the hub opens again (this computer's
-  network came back). A PC removed, uninstalled or enrolled again is not waited for, and after
+  network came back). When only the direct path dropped and the PC never left the hub, it tries
+  again through the same connection after 1, 2, 4 and then every 8 seconds. A PC removed, uninstalled or enrolled again is not waited for, and after
   three minutes the screen gives up with its message and Try again. `fullscreen.js`: the full-screen button (hidden where the
   browser has no Fullscreen API, as on iPhone). `screen.css`: the view's look. `keep-focus.js`: the
   keyboard stays with the PC: after any of the view's buttons acts (Ctrl+Alt+Del, the Windows-key
   sheet, the picture size, full screen...) the focus goes back to the screen, and the screen takes
-  it each time it connects (Try again too). The bar puts the way back and the PC's name first;
+  it each time it connects (Try again too). The screen says it is connected only once the PC's
+  first picture is on show (`first-picture.js`), not at noVNC's "connect", which comes before it. The bar puts the way back and the PC's name first;
   when the buttons do not fit beside the name they take a line of their own. `view.js`: the
   view's code as one module (noVNC, `keyboard/`, `touch/`, `typing/`, `pointer/`, `win-key/`,
   `monitors/`),
@@ -29,8 +31,9 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   one finger moves the picture (noVNC's clip + drag viewport); a bar that folds away; a one-time
   list of noVNC's gestures. noVNC sends a pinch to the PC as Ctrl+wheel and has no local zoom.
 - `pointer/`: the PC's pointer at the picture's scale (the picture's CSS width over the PC's
-  pixels), so it looks on the picture as it does on the PC, as a CSS cursor or, on touch screens,
-  noVNC's floating canvas. It is redrawn at the screen's device pixels with the browser's best
+  pixels), so it looks on the picture as it does on the PC, as a CSS cursor or, on touch screens
+  (where noVNC would float its own canvas only under a finger), a canvas of ours on the picture at
+  the last spot sent to the PC, following the picture as it moves (`drawn.js`, `place.js`). It is redrawn at the screen's device pixels with the browser's best
   smoothing, and again when the picture's box, its pixels or the device pixel ratio change
   (`ResizeObserver`, `MutationObserver`, a `resolution` media query). Never below 14 CSS px (the
   arrow stays about 8 px tall on a phone's fitted picture), never above 128 (Chrome and Firefox
@@ -123,6 +126,9 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   page's language);
   `dom.js`: elements, the view on show, and a two-state button's `aria-pressed`;
   `sheet-action.js`: a button of a menu sheet that closes it and acts;
+  `markup.js`: adds a feature's part of the page (each folder's `markup.js`: its view, dialogs
+  and templates) when the feature's module is imported, so `index.html` keeps only the list and
+  the files;
   `reveal.js`: shows the page once its texts are written in its font (below);
   `storage-keys.js`: the choices this browser keeps are all `meshless.<name>` (appearance,
   language, picture size, the touch hint seen, the number of PCs last listed); this moves the two kept under older names
@@ -150,7 +156,7 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   every dialog uses), with each folder's own CSS: plain CSS, no build.
   Text is set in [Rubik](https://fonts.google.com/specimen/Rubik) (OFL), which has Hebrew, Arabic
   and Cyrillic, served with the page from `fonts/` (below, "Loading"); the icons are an SVG sprite
-  inside `index.html` (a `<use>` into another file is fetched again for every new element, so a card's icons were blank for a round
+  in the page (`icons/markup.js`) (a `<use>` into another file is fetched again for every new element, so a card's icons were blank for a round
   trip), and `icon.svg` is the logo. The CSS works both right-to-left and left-to-right; the remote screen stays `ltr`.
 
 ## Loading
