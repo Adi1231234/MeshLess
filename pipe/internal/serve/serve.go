@@ -15,17 +15,6 @@ import (
 	"github.com/pion/webrtc/v4"
 )
 
-// Config is what a device needs: where the hub is, who it is, which administrator keys may run
-// commands, where its own SSH key lives, and which local ports it serves.
-type Config struct {
-	Hub         string   `json:"hub"`
-	ID          string   `json:"id"`
-	Token       string   `json:"token"`
-	AdminKeys   []string `json:"admin_keys"`
-	HostKeyFile string   `json:"host_key_file"`
-	Ports       []string `json:"ports"`
-}
-
 type device struct {
 	cfg      Config
 	ssh      *sshd.Server // nil when the config has no administrator keys
