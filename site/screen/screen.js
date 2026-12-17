@@ -2,6 +2,7 @@
 import RFB from "novnc/core/rfb.js"; // noVNC 1.7.0, pinned by the import map in index.html
 import { reasonOf, setText } from "../i18n/text.js";
 import { $, showView } from "../lib/dom.js";
+import { followMonitors } from "../monitors/menu.js";
 import { scalePointer } from "../pointer/pointer.js";
 import { sizePicture } from "../touch/zoom.js";
 import { openChannel } from "./peer.js";
@@ -65,6 +66,7 @@ async function connect(session) {
   // dot shows only while that pointer is hidden (no mouse at the PC, or before the first shape).
   scalePointer(rfb);
   rfb.showDotCursor = true;
+  followMonitors(rfb); // the monitors button, for a PC with more than one
   Object.assign(session, { rfb, close: link.close });
   await new Promise((resolve, reject) => {
     rfb.addEventListener("connect", () => {

@@ -1,5 +1,6 @@
 // The short note over the screen about the keyboard (all shortcuts on, or where the Windows key
-// went). It fades out by itself (keyboard.css) and starts over each time it is shown.
+// went) or the PC's monitors (they changed, or a view was refused). It fades out by itself
+// (keyboard.css) and starts over each time it is shown.
 import { setText } from "../i18n/text.js";
 import { $ } from "../lib/dom.js";
 

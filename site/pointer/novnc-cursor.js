@@ -1,8 +1,9 @@
-// The one file that reaches into noVNC's internals, because noVNC 1.7.0 (pinned in index.html)
-// has no public way to size the PC's pointer. RFB hands every pointer image to its Cursor
-// (`_cursor`, from core/util/cursor.js) as change(rgba, hotx, hoty, w, h), drawn one image pixel
-// to one CSS pixel: as a CSS cursor on the picture (`_target`), or on touch screens as a floating
-// canvas (`_canvas`, in the page only then). Its mark for a hidden pointer is RFB.cursors.dot.
+// The one file that reaches into noVNC for the pointer (monitors/novnc-desktop.js does for the
+// monitors), because noVNC 1.7.0 (pinned in index.html) has no public way to size the PC's
+// pointer. RFB hands every pointer image to its Cursor (`_cursor`, from core/util/cursor.js) as
+// change(rgba, hotx, hoty, w, h), drawn one image pixel to one CSS pixel: as a CSS cursor on the
+// picture (`_target`), or on touch screens as a floating canvas (`_canvas`, in the page only
+// then). Its mark for a hidden pointer is RFB.cursors.dot.
 // Read this again when the pinned noVNC version changes.
 import RFB from "novnc/core/rfb.js";
 
