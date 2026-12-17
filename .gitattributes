@@ -1,0 +1,3 @@
+# One line ending everywhere: Go, the install scripts the hub bundles and the release are
+# then the same bytes whichever machine checks them out. Windows PowerShell 5.1 reads LF fine.
+* text=auto eol=lf

@@ -1,5 +1,6 @@
 # A tag v* builds MeshLess-pipe.exe and attaches it to that tag's release, where install/pipe.ps1
-# downloads it from (releases/latest/download/MeshLess-pipe.exe).
+# downloads it from (releases/latest/download/MeshLess-pipe.exe). GitHub publishes each asset's
+# SHA-256 with it, which tools/rollout checks PCs against.
 name: release
 on:
   push:
@@ -10,11 +11,11 @@ jobs:
   pipe:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: pipe/go.mod
-          cache-dependency-path: pipe/go.sum
+          cache: false # a release is built from nothing but the tag and the Go module proxy
       - name: build
         working-directory: pipe
         run: go build -trimpath -ldflags "-s -w -X main.version=${{ github.ref_name }}" -o MeshLess-pipe.exe ./cmd/MeshLess-pipe

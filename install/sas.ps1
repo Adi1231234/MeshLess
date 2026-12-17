@@ -4,7 +4,7 @@
 
 $SasPolicy = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
 
-function Enable-ServiceSas {
+function Enable-SoftwareSasGeneration {
     $current = (Get-ItemProperty $SasPolicy -ErrorAction SilentlyContinue).SoftwareSASGeneration
     $value = [int]$current -bor 1
     if ($value -ne $current) {

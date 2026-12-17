@@ -28,16 +28,18 @@
 - Find the root cause and fix it at its source. No workarounds that hide a symptom.
 - Prefer push and events over polling.
 - After any refactor, prove behaviour is unchanged (tests or byte-identical output).
-- CI (`.github/workflows/check.yml`) runs Go's vet, tests and build, `tsc`, the MCP's pytest and
-  ruff (also on `tools/`), and PSScriptAnalyzer (`.github/PSScriptAnalyzerSettings.psd1`).
+- CI (`.github/workflows/check.yml`) runs Go's vet, tests and build, `tsc` and a dry-run bundle of
+  the hub, the MCP's pytest and ruff (also on `tools/`), and PSScriptAnalyzer
+  (`.github/PSScriptAnalyzerSettings.psd1`). Actions are pinned by commit; Dependabot updates them.
 
 ## Releasing
-- A tag `v*` builds `MeshLess-pipe.exe` into that release (`release.yml`); `install/pipe.ps1`
-  installs the latest release. Update PCs that run MeshLess with `tools/rollout/`.
+- A tag `v*` builds `MeshLess-pipe.exe` into that release (`release.yml`); `install/install.ps1`
+  installs the latest release, or `-Version <tag>`. Update PCs that run MeshLess with
+  `tools/rollout/`, and try install changes on one PC first (`--ref <branch>`).
 
-## Facts the design rests on (measured, see `docs/`)
+## Facts the design rests on (measured, see `docs/findings.md`)
 - Direct IPv6 works between peers behind carrier NAT once both sides send first.
-- Direct IPv4 also works through carrier NAT, but some ISPs send one socket out through
-  several public addresses depending on the destination. Always learn the mapped address
-  from STUN servers in several different networks and offer every address found.
-- A relay (Cloudflare TURN) is the fallback only when no direct path is found.
+- Direct IPv4 works too, but some ISPs send one socket out through several public addresses:
+  always ask STUN servers in several networks and offer every address found.
+- A relay (Cloudflare TURN) is optional and off unless its keys are configured; it has not been
+  needed or measured yet.

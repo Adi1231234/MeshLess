@@ -1,15 +1,19 @@
-# Sets up one Windows PC for MeshLess. Run as administrator (or SYSTEM). Safe to run again.
+#Requires -RunAsAdministrator
+# Sets up one Windows PC for MeshLess, or updates it. Run as administrator (or SYSTEM). Safe to
+# run again: a value not given is kept from the PC's earlier install.
 #   -Hub          the hub URL, e.g. https://hub.example.workers.dev
 #   -DeviceId     this PC's id in the hub (enroll it first: POST /api/devices)
 #   -DeviceToken  the token the hub returned when it was enrolled
-#   -AdminKey     the operator's SSH public key (one line, "ssh-ed25519 AAAA... name"): the only
-#                 key the SSH server inside MeshLess-pipe accepts
-#   -PipeExe      a local MeshLess-pipe.exe; without it the latest release is downloaded
+#   -AdminKey     an operator's SSH public key (one line, "ssh-ed25519 AAAA... name"), added to
+#                 the keys the SSH server inside MeshLess-pipe accepts
+#   -Version      the release to install (a tag such as v0.8.4); without it the latest
+#   -PipeExe      a local MeshLess-pipe.exe to install instead of a release
 param(
-    [Parameter(Mandatory)] [string] $Hub,
-    [Parameter(Mandatory)] [string] $DeviceId,
-    [Parameter(Mandatory)] [string] $DeviceToken,
-    [Parameter(Mandatory)] [string] $AdminKey,
+    [string] $Hub,
+    [string] $DeviceId,
+    [string] $DeviceToken,
+    [string] $AdminKey,
+    [string] $Version,
     [string] $PipeExe
 )
 $ErrorActionPreference = 'Stop'
@@ -17,6 +21,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\pipe.ps1"
 . "$PSScriptRoot\sas.ps1"
 
-Enable-ServiceSas
-Install-MeshLessPipe -Hub $Hub -DeviceId $DeviceId -DeviceToken $DeviceToken -AdminKey $AdminKey -PipeExe $PipeExe
-Write-Host "MeshLess is set up on this PC as '$DeviceId'."
+Enable-SoftwareSasGeneration
+Install-MeshLessPipe -Hub $Hub -DeviceId $DeviceId -DeviceToken $DeviceToken -AdminKey $AdminKey `
+    -Version $Version -PipeExe $PipeExe
+Write-Host "MeshLess is set up on this PC as '$((Read-PipeConfig).id)'."

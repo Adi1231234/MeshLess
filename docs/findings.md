@@ -25,17 +25,14 @@ here are placeholders.
 ## The command channel: an SSH server inside the pipe
 
 - The first version used Windows' own OpenSSH Server with a hidden local administrator account
-  for the operator's key. It worked, but meant three programs to install and an extra account.
-  Now one program does it: the SSH server inside MeshLess-pipe, running as SYSTEM, which
-  accepts only the keys in its config. Nothing listens on the network.
-- What Windows' sshd taught (kept because the MCP's runner still follows it):
-  - It put each command in a job (flags 0x2800) that ended everything the command left
-    running, so a launcher had to start the runner outside that job. Our server has no such
-    job, and that launcher (`boot.ps1`) is gone: it cost 1.5-3 s per command once the server
-    ran as SYSTEM. A warm command now takes 0.25 s.
-  - `[Console]::In` under it never returned from a read that started before data arrived.
-    Under our server it does, but the runner keeps reading through a `FileStream`.
-  - `[Environment]::Exit` took 2.2 s to end PowerShell, so the runner ends itself directly.
+  for the operator's key: three programs to install and an extra account. Now the SSH server
+  inside MeshLess-pipe does it, as SYSTEM, for the keys in its config only. Nothing listens on
+  the network.
+- Windows' sshd put each command in a job (flags 0x2800) that ended everything it left running,
+  and starting the runner outside that job cost 1.5-3 s per command. Our server has no such job:
+  a warm command takes 0.25 s. Two more of its lessons stay in the MCP's runner: a
+  `[Console]::In` read started before data arrived never returned (it reads a `FileStream`), and
+  `[Environment]::Exit` took 2.2 s (it ends its own process).
 - Uploading 8 MB to a store PC takes about 1 s over SFTP.
 - A stopping service used to drop its direct connections without a word, so a client noticed
   only after 25 s of silence and the first call in that time failed. Now the service closes
@@ -53,8 +50,15 @@ here are placeholders.
   timeout still ends everything it started. Starting it from a process inside a job failed with
   "Access is denied": a job cannot take a process of another session. The service has no job,
   so the SSH server starts it directly.
+
+## Installing and removing
+
 - After a service stops, Windows reports it stopped a moment before its process ends and lets
-  go of the exe; replacing the exe at once failed. The installer now waits for the process.
+  go of the exe; replacing the exe at once failed. The installer waits for the processes of that
+  exe.
+- Windows PowerShell started with `DETACHED_PROCESS` (no console at all) exits at once with code
+  0 and runs nothing; the uninstaller, which must outlive the service, is started with
+  `CREATE_NO_WINDOW`.
 
 ## Moving files (2026-12)
 
@@ -174,8 +178,6 @@ Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, thr
 - The page's language cannot come from the Google account: with `locale` listed under the Access
   Google login's OIDC claims, `get-identity` still has `"oidc_fields": {}`, because Google's ID
   token carries no `locale`. The browser's language decides unless the picker was used.
-- Windows PowerShell started with `DETACHED_PROCESS` (no console at all) exits at once with code
-  0 and runs nothing; a process that must outlive the service uses `CREATE_NO_WINDOW`.
 - Keyboard Lock (`navigator.keyboard.lock()`) exists only in Chrome and Edge, holds only in a
   full screen the page asked for, and ends when Esc is held for two seconds. Ctrl+Alt+Del and
   Win+L on the viewer's own Windows never reach a page. On the PC, `SendInput` ignores both, so

@@ -1,68 +1,90 @@
 # The MeshLess-pipe service: its program, its config and SSH host key (readable only by SYSTEM
 # and administrators) and its registration with Windows. It runs as SYSTEM.
 
+$PipeRepo = 'Adi1231234/MeshLess'
+$PipeService = 'MeshLess-pipe'
 $PipeHome = Join-Path $env:ProgramFiles 'MeshLess'
+$PipeProgram = Join-Path $PipeHome 'MeshLess-pipe.exe'
 $MeshLessData = Join-Path $env:ProgramData 'MeshLess'
-$PipeRelease = 'https://github.com/Adi1231234/MeshLess/releases/latest/download/MeshLess-pipe.exe'
+$PipeConfig = Join-Path $MeshLessData 'pipe.json'
 # The uninstaller stays beside the program: the service starts it when the site removes the PC.
-$Uninstaller = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1'
+$UninstallerFiles = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1'
 
-function Get-PipeProgram([string] $PipeExe) {
+# Puts the new program beside the old one, which the running service still holds; answers its path.
+function Save-NewPipeProgram([string] $Version, [string] $PipeExe) {
     New-Item -ItemType Directory -Force $PipeHome | Out-Null
-    $target = Join-Path $PipeHome 'MeshLess-pipe.exe'
-    $download = Join-Path $PipeHome 'MeshLess-pipe.new'
-    if ($PipeExe) { Copy-Item $PipeExe $download -Force }
-    else { Invoke-Checked curl.exe @('-fsSL', '-o', $download, $PipeRelease) }
-    $target, $download
+    $new = Join-Path $PipeHome 'MeshLess-pipe.new'
+    $release = if ($Version) { "download/$Version" } else { 'latest/download' }
+    if ($PipeExe) { Copy-Item $PipeExe $new -Force }
+    else { Invoke-Checked curl.exe @('-fsSL', '-o', $new, "https://github.com/$PipeRepo/releases/$release/MeshLess-pipe.exe") }
+    $new
 }
 
+# The config of the earlier install, or $null.
+function Read-PipeConfig {
+    if (Test-Path $PipeConfig) { Get-Content $PipeConfig -Raw | ConvertFrom-Json }
+}
+
+# Values not given are kept from the earlier install; the key is added to the ones it had.
 function Write-PipeConfig([string] $Hub, [string] $DeviceId, [string] $DeviceToken, [string] $AdminKey) {
     New-Item -ItemType Directory -Force $MeshLessData | Out-Null
     Protect-AdminOnly $MeshLessData
-    $path = Join-Path $MeshLessData 'pipe.json'
-    $config = [ordered]@{ hub = $Hub; id = $DeviceId; token = $DeviceToken
-        admin_keys = @($AdminKey.Trim()) }
-    Set-PlainText $path ($config | ConvertTo-Json)
-    $path
+    $old = Read-PipeConfig
+    $config = [ordered]@{ hub = $Hub; id = $DeviceId; token = $DeviceToken }
+    foreach ($name in @($config.Keys)) { if (-not $config[$name]) { $config[$name] = $old.$name } }
+    if (-not ($config.hub -and $config.id -and $config.token)) {
+        throw 'Give -Hub, -DeviceId and -DeviceToken: this PC has no earlier install to keep them from.'
+    }
+    $config.admin_keys = @(@($old.admin_keys) + $AdminKey.Trim() | Where-Object { $_ } | Select-Object -Unique)
+    Set-PlainText $PipeConfig ($config | ConvertTo-Json)
 }
 
 function Install-MeshLessPipe([string] $Hub, [string] $DeviceId, [string] $DeviceToken,
-                              [string] $AdminKey, [string] $PipeExe) {
-    $exe, $download = Get-PipeProgram $PipeExe
-    $config = Write-PipeConfig $Hub $DeviceId $DeviceToken $AdminKey
-    Remove-PipeService $exe $config
-    Move-Item $download $exe -Force         # replaced only once the old service has stopped
-    Copy-Item ($Uninstaller | ForEach-Object { Join-Path $PSScriptRoot $_ }) $PipeHome -Force
-    Invoke-Checked $exe @('service', 'install', '--config', $config)
-    Invoke-Checked $exe @('service', 'start', '--config', $config)
+                              [string] $AdminKey, [string] $Version, [string] $PipeExe) {
+    Write-PipeConfig $Hub $DeviceId $DeviceToken $AdminKey
+    $new = Save-NewPipeProgram $Version $PipeExe
+    Remove-PipeService
+    Move-Item $new $PipeProgram -Force
+    Copy-Item ($UninstallerFiles | ForEach-Object { Join-Path $PSScriptRoot $_ }) $PipeHome -Force
+    Invoke-Checked $PipeProgram @('service', 'install', '--config', $PipeConfig)
+    Invoke-Checked $PipeProgram @('service', 'start', '--config', $PipeConfig)
 }
 
 # Stops the service and takes it out of Windows, when it is there.
-function Remove-PipeService([string] $Exe, [string] $Config) {
-    if (-not (Get-Service MeshLess-pipe -ErrorAction SilentlyContinue)) { return }
-    Stop-Service MeshLess-pipe
-    # Windows reports the service stopped a moment before its processes (the service and any
-    # screen helper) end and let go of the exe. WaitForExit, since Wait-Process throws for a
-    # process that ends while it starts waiting.
-    foreach ($p in @(Get-Process MeshLess-pipe -ErrorAction SilentlyContinue)) { [void]$p.WaitForExit(30000) }
-    Invoke-Checked $Exe @('service', 'uninstall', '--config', $Config)
+function Remove-PipeService {
+    if (-not (Get-Service $PipeService -ErrorAction SilentlyContinue)) { return }
+    Stop-Service $PipeService
+    Wait-PipeProgramFree
+    Invoke-Checked $PipeProgram @('service', 'uninstall', '--config', $PipeConfig)
+}
+
+# Windows reports the service stopped a moment before its processes (the service and any screen
+# helper) end and let go of the program. Only processes of this program are waited for: a
+# `MeshLess-pipe forward` run from elsewhere on the same PC never ends on its own. WaitForExit,
+# since Wait-Process throws for a process that ends while it starts waiting.
+function Wait-PipeProgramFree {
+    $filter = "ExecutablePath = '$($PipeProgram -replace '\\', '\\')'"
+    foreach ($p in @(Get-CimInstance Win32_Process -Filter $filter)) {
+        Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue | ForEach-Object { [void]$_.WaitForExit(30000) }
+    }
 }
 
 # Tells the hub, while the program and its token are still here, so the site shows the PC as
-# uninstalled. Best effort: an unreachable hub does not stop the uninstall.
-function Send-UninstallReport([string] $Exe, [string] $Config) {
-    if (-not ((Test-Path $Exe) -and (Test-Path $Config))) { return }
-    try { & $Exe report-uninstall --config $Config } catch { Write-Warning "The hub was not told: $_" }
+# uninstalled. Best effort: the uninstall goes on without it (the program says why it failed).
+function Send-UninstallReport {
+    if (-not ((Test-Path $PipeProgram) -and (Test-Path $PipeConfig))) { return }
+    try {
+        & $PipeProgram report-uninstall --config $PipeConfig
+        if ($LASTEXITCODE) { throw "report-uninstall exited with code $LASTEXITCODE" }
+    } catch { Write-Warning "Going on without telling the hub: $_" }
 }
 
 # Removes the service, its program and its data (config, SSH host key, log).
 function Uninstall-MeshLessPipe {
-    $exe = Join-Path $PipeHome 'MeshLess-pipe.exe'
-    $config = Join-Path $MeshLessData 'pipe.json'
-    Send-UninstallReport $exe $config
+    Send-UninstallReport
     # A folder that is some process's working folder cannot be deleted, this one's included.
     Set-Location $env:SystemRoot; [Environment]::CurrentDirectory = $env:SystemRoot
-    Remove-PipeService $exe $config
+    Remove-PipeService
     foreach ($dir in $PipeHome, $MeshLessData) {
         if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
     }
