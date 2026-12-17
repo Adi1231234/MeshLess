@@ -36,6 +36,17 @@ type message struct {
 	enable      bool   // msgContinuous: continuous updates on, or off
 }
 
+// Client message types (RFC 6143 section 7.5); the QEMU and continuous-updates ones are
+// with their extensions (qemukeys.go, continuous.go).
+const (
+	clientSetPixelFormat = 0
+	clientSetEncodings   = 2
+	clientUpdateRequest  = 3
+	clientKey            = 4
+	clientPointer        = 5
+	clientCutText        = 6
+)
+
 const encodingDesktopSize = -223
 
 // handshake: version 3.8, no RFB password (the data channel is already the operator's), and a
@@ -78,22 +89,22 @@ func readMessages(r *bufio.Reader, out chan<- message) error {
 		}
 		var m message
 		switch kind {
-		case 0: // SetPixelFormat: JPEG does not depend on it
+		case clientSetPixelFormat: // JPEG does not depend on it
 			if _, err = r.Discard(19); err != nil {
 				return err
 			}
 			continue
-		case 2:
+		case clientSetEncodings:
 			m, err = readEncodings(r)
-		case 3:
+		case clientUpdateRequest:
 			var b [9]byte
 			_, err = io.ReadFull(r, b[:])
 			m = message{kind: msgUpdate, incremental: b[0] != 0}
-		case 4:
+		case clientKey:
 			var b [7]byte
 			_, err = io.ReadFull(r, b[:])
 			m = message{kind: msgKey, down: b[0] != 0, keysym: binary.BigEndian.Uint32(b[3:])}
-		case 5:
+		case clientPointer:
 			var b [5]byte
 			_, err = io.ReadFull(r, b[:])
 			m = message{kind: msgPointer, buttons: b[0],
@@ -102,7 +113,7 @@ func readMessages(r *bufio.Reader, out chan<- message) error {
 			m, err = readQEMUMessage(r)
 		case clientEnableContinuous:
 			m, err = readEnableContinuous(r)
-		case 6: // ClientCutText: the clipboard is not shared
+		case clientCutText: // the clipboard is not shared
 			var b [7]byte
 			if _, err = io.ReadFull(r, b[:]); err == nil {
 				_, err = r.Discard(int(binary.BigEndian.Uint32(b[3:])))

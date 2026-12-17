@@ -17,11 +17,8 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-const (
-	tokenSessionID = 12         // TOKEN_INFORMATION_CLASS TokenSessionId
-	noConsole      = 0x08000000 // CREATE_NO_WINDOW: no console window on that person's screen
-	noSession      = 0xffffffff
-)
+// noSession is what WTSGetActiveConsoleSessionId answers while no session is at the console.
+const noSession = 0xffffffff
 
 // StartScreen runs `<this exe> screen-helper` at the console and returns its stdin and stdout
 // as one stream. Closing the stream ends the helper.
@@ -36,7 +33,8 @@ func StartScreen() (io.ReadWriteCloser, error) {
 		return nil, err
 	}
 	cmd := exec.Command(exe, "screen-helper")
-	cmd.SysProcAttr = &syscall.SysProcAttr{Token: syscall.Token(token), CreationFlags: noConsole}
+	// No console window on that person's screen.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Token: syscall.Token(token), CreationFlags: windows.CREATE_NO_WINDOW}
 	cmd.WaitDelay = 5 * time.Second
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -71,7 +69,7 @@ func consoleToken() (windows.Token, error) {
 	err := windows.DuplicateTokenEx(own, windows.MAXIMUM_ALLOWED, nil,
 		windows.SecurityImpersonation, windows.TokenPrimary, &dup)
 	if err == nil {
-		err = windows.SetTokenInformation(dup, tokenSessionID, (*byte)(unsafe.Pointer(&id)), 4)
+		err = windows.SetTokenInformation(dup, windows.TokenSessionId, (*byte)(unsafe.Pointer(&id)), 4)
 	}
 	if err != nil {
 		dup.Close()

@@ -10,10 +10,11 @@ import (
 )
 
 const (
-	tile          = 64 // the screen is compared in squares of this many pixels
-	stack         = 4  // runs of tiles on up to this many rows become one rectangle
-	encodingTight = 7
-	tightJPEG     = 0x90 // Tight compression-control byte: JPEG
+	tile             = 64 // the screen is compared in squares of this many pixels
+	stack            = 4  // runs of tiles on up to this many rows become one rectangle
+	encodingCopyRect = 1
+	encodingTight    = 7
+	tightJPEG        = 0x90 // Tight compression-control byte: JPEG
 )
 
 // update is one FramebufferUpdate: a new screen size, a new pointer, regions the viewer copies
