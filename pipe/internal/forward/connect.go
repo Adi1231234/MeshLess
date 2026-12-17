@@ -103,6 +103,9 @@ func (a attempt) offer(pc *webrtc.PeerConnection) error {
 func apply(pc *webrtc.PeerConnection, m hub.Message) error {
 	switch m.Type {
 	case "answer":
+		if m.SDP == nil {
+			return errors.New("device: an answer without a session description")
+		}
 		return pc.SetRemoteDescription(*m.SDP)
 	case "candidate":
 		if m.Candidate != nil {

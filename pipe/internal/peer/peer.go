@@ -77,7 +77,7 @@ func preferredIPv6() net.IP {
 
 // path describes the candidate pair in use once connected: which addresses, and whether relayed.
 func path(pc *webrtc.PeerConnection, s webrtc.PeerConnectionState) string {
-	if s != webrtc.PeerConnectionStateConnected || pc.SCTP() == nil {
+	if s != webrtc.PeerConnectionStateConnected {
 		return ""
 	}
 	pair, err := pc.SCTP().Transport().ICETransport().GetSelectedCandidatePair()
