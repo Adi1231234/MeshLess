@@ -17,7 +17,7 @@ import asyncssh
 
 from . import SUFFIX
 
-IN_FLIGHT = 32  # files at once: 16 left uploads 30% slower, 64 gained little (docs/findings.md)
+IN_FLIGHT = 64  # files at once: 32 left small files 20-45% slower both ways (docs/findings.md)
 
 
 async def put(sftp: asyncssh.SFTPClient, source: Path, remote: str,

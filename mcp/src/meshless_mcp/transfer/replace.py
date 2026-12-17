@@ -36,10 +36,23 @@ class Mover:
                 return await up.put(self.device, self.sftp, local, remote)
         part = part_name(remote)
         self.left.add(part)
-        await self.sftp.put(str(local), part)
+        if size <= self.sftp.limits.max_write_len:
+            await self._whole(local.read_bytes(), part)
+        else:
+            await self.sftp.put(str(local), part)
         await self.sftp.posix_rename(part, remote)
         self.left.discard(part)
         return f"{size:,} bytes"
+
+    async def _whole(self, data: bytes, part: str) -> None:
+        """A file that fits in one write, in two round trips: open, then its write and close sent
+        together. sftp.put takes four (it first asks whether the target is a folder, then opens,
+        writes and closes), which with many files in flight is most of a small file's time
+        (docs/findings.md). pkg/sftp closes a file only after the writes sent before the close
+        are done and answers in order, so a failed write or close still fails here."""
+        flags = asyncssh.FXF_WRITE | asyncssh.FXF_CREAT | asyncssh.FXF_TRUNC
+        file = await self.sftp.open(part, flags, encoding=None, block_size=0)  # 0: sent at once
+        await asyncio.gather(file.write(data, 0), file.close())
 
     async def get(self, remote: str, local: Path, size: int) -> str:
         """The PC's file `remote`, `size` bytes, as the local file `local`; returns how it came."""

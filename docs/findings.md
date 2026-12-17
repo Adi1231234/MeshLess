@@ -158,6 +158,16 @@ Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, thr
   each still copied by asyncssh (`mcp/src/meshless_mcp/transfer/tree.py`): 1.2-1.4 s up, 5.5 s
   down (72% of the store's upload). On an emulated link 16 in flight was 30% slower uploading
   and 64 no faster than 32. More SFTP sessions in parallel did not help.
+- In 2026-12, from a home PC at a 24-26 ms round trip, 320 files of 16 KB took 1.6-1.75 s up and
+  2,000 of 512 bytes 6.9-7.4 s. pkg/sftp's server was not the limit, though it closes every file
+  on one worker: in a Go benchmark on that PC it took 0.41 ms a file, and at a 15 ms round trip
+  with 32 in flight 807 ms for the 320 (750 the round trips alone). asyncssh's `put` was: four
+  round trips a file (it first asks whether the target is a folder, then opens, writes, closes),
+  and one more for the rename. A file that fits in one write is now opened, then written and
+  closed without waiting between the two (`transfer/replace.py`); pkg/sftp closes only after
+  the writes before it and answers in order, so a failed write or close still fails the upload.
+  320 files 1.27 s, 2,000 files 3.95-4.06 s. With 64 in flight instead of 32: 0.94-1.18 s and 2.6-3.3 s up,
+  and downloads 6.5-6.9 s instead of 8.0-9.1 (320) and 8.3-12.9 instead of 14.5-16.7 (2,000).
 - asyncssh's `makedirs` tries each folder from the drive down, two round trips each, even when
   all exist (215 ms); an `isdir` first makes one 1 KB `upload_file` 134 ms instead of 351.
 - pkg/sftp's `WindowsRootEnumeratesDrives` (`/` lists the drives) is not used: its `stat` of

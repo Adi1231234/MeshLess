@@ -37,7 +37,7 @@ def test_a_file_downloaded_into_a_folder_is_reported_where_it_landed(tmp_path, m
 def _cut(conn):
     """What a restarted service does to a transfer: the connection closes, and the pending SFTP
     request fails with the socket's error."""
-    async def fail(*_):
+    async def fail(*_, **__):
         conn.closed = True
         raise OSError(22, "The specified network name is no longer available", None, 64)
     return fail
@@ -46,7 +46,7 @@ def _cut(conn):
 def test_a_cut_upload_says_the_connection_was_lost_and_the_target_is_whole(tmp_path, monkeypatch):
     (tmp_path / "f.bin").write_bytes(b"new")
     sftp = FakeSFTP(folders={"/C:", "/C:/to"}, files={"/C:/to/f.bin": b"old"})
-    sftp.put = _cut(reach(monkeypatch, files, sftp))
+    sftp.put = sftp.open = _cut(reach(monkeypatch, files, sftp))  # however the file is sent
     failed, text = _call("upload_file", local_path=str(tmp_path / "f.bin"), remote_path=r"C:\to\f.bin")
     assert failed
     assert "The connection to pc-1 was lost before the upload ended" in text
