@@ -45,7 +45,7 @@ func Run(ctx context.Context, cfg Config) {
 	for ctx.Err() == nil {
 		conn, err := hub.Dial(ctx, cfg.Hub, path, cfg.Token)
 		if err == nil {
-			log.Printf("hub: connected as %s", cfg.ID)
+			log.Printf("hub: connected as %s via %s", cfg.ID, conn.Route())
 			d.setHub(conn)
 			d.listen(ctx, conn)
 			err = conn.Err()

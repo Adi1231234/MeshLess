@@ -57,6 +57,12 @@ func (c *Conn) In() <-chan Message { return c.in }
 // Err is why the socket ended (ErrReplaced, ErrRemoved, or what broke it), once In is closed.
 func (c *Conn) Err() error { return c.err }
 
+// Route is "local -> remote" for the socket's own addresses (IPv4 or IPv6, with ports), so a log
+// can tell a change on this machine's network from a restart on the hub's side.
+func (c *Conn) Route() string {
+	return c.ws.LocalAddr().String() + " -> " + c.ws.RemoteAddr().String()
+}
+
 // Close ends the socket. A message nobody takes from In then no longer holds the reader up.
 func (c *Conn) Close() {
 	c.once.Do(func() {

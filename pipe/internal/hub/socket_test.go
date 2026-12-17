@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -37,11 +38,16 @@ func fakeHub(t *testing.T, count int) *httptest.Server {
 }
 
 func TestSocketDeliversTheHubsMessages(t *testing.T) {
-	conn, err := Dial(context.Background(), fakeHub(t, 2).URL, "/ws/client", "secret")
+	hub := fakeHub(t, 2)
+	conn, err := Dial(context.Background(), hub.URL, "/ws/client", "secret")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer conn.Close()
+	if route := conn.Route(); !strings.HasPrefix(route, "127.0.0.1:") ||
+		!strings.HasSuffix(route, " -> "+hub.Listener.Addr().String()) {
+		t.Fatalf("route %q", route)
+	}
 	for range 2 {
 		if m := <-conn.In(); m.Type != "candidate" || m.Session != "s" {
 			t.Fatalf("got %+v", m)
