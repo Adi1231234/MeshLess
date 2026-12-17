@@ -12,7 +12,8 @@ body[data-view="screen"] { height: 100dvh; overflow: hidden; overscroll-behavior
   background: var(--surface); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
 }
 .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; margin: 0 6px; font-size: 17px; }
-.who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A name keeps its own direction, so a long English name is cut at its end. */
+.who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
 #fullscreen .leave, #fullscreen[aria-pressed="true"] .enter { display: none; }
 #fullscreen[aria-pressed="true"] .leave { display: block; }
 

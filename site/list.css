@@ -34,7 +34,8 @@ h1 {
   color: #fff; background: var(--brand);
 }
 .tile .i { width: 26px; height: 26px; }
-.name { grid-area: name; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 700; }
+.name { grid-area: name; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 700;
+  unicode-bidi: plaintext; text-align: right; } /* cut at the end of an English name too */
 .state { grid-area: state; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
 .card.online .state { color: var(--ok-text); }
 .go { grid-area: go; color: var(--muted); transition: transform .25s var(--ease), color .25s; }
