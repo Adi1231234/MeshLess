@@ -13,6 +13,7 @@ dependencies = [
     # The hub's HTTP API (also tools/rollout). httpx2 is Pydantic's maintained continuation of httpx,
     # the same API under a new name, and the client mcp 2 itself uses: one HTTP library, not two.
     "httpx2>=2.18",
+    "pydantic>=2",  # mcp's own: a tool argument checked before the call (tools/files.py)
 ]
 
 [project.scripts]

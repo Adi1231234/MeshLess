@@ -2,36 +2,23 @@
 
 import asyncio
 import contextlib
-import ntpath
 import posixpath
 from pathlib import Path
+from typing import NamedTuple
 
 import asyncssh
 
-from . import cancel, replace, tree
+from . import cancel, lost, paths, replace, tree
 from .link import channel
 
 CLEANUP_SECONDS = 20  # to remove what a cut upload left: a PC out of reach does not hold the call
 
 
-def _sftp(path: str) -> str:
-    """A Windows path as SFTP paths are written: C:\\a\\b becomes /C:/a/b. The slashes are what
-    asyncssh and tree.py split on; pkg/sftp inside MeshLess-pipe maps /C:/a back to C:\\a, where
-    a bare C: would mean the current folder on that drive (measured)."""
-    path = path.replace("\\", "/")
-    return path if path.startswith("/") else "/" + path
+class Moved(NamedTuple):
+    """Where a transfer put what it moved (on the PC as Windows writes it), and how much that was."""
 
-
-def _parent(path: str) -> str:
-    return _sftp(ntpath.dirname(path.replace("/", "\\")))
-
-
-def _landing(local: str, remote: str) -> Path:
-    """Where a download lands: `local`, or inside it when it is a folder already, as asyncssh does."""
-    target = Path(local)
-    if not target.is_dir():
-        return target
-    return target / ntpath.basename(remote.replace("/", "\\").rstrip("\\"))
+    path: str
+    how: str
 
 
 async def _folder(sftp: asyncssh.SFTPClient, path: str) -> None:
@@ -43,8 +30,8 @@ async def _folder(sftp: asyncssh.SFTPClient, path: str) -> None:
 
 async def _target(sftp: asyncssh.SFTPClient, source: Path, remote: str) -> str:
     """Where the file `source` goes: `remote`, or inside it when it is a folder already, as a
-    download lands (`_landing`). Both looks cost one round trip; a missing folder is made."""
-    path, parent = _sftp(remote), _parent(remote)
+    download lands (`paths.landing`). Both looks cost one round trip; a missing folder is made."""
+    path, parent = paths.sftp(remote), paths.parent(remote)
     is_folder, has_parent = await asyncio.gather(sftp.isdir(path), sftp.isdir(parent))
     if is_folder:
         return posixpath.join(path, source.name)
@@ -53,11 +40,14 @@ async def _target(sftp: asyncssh.SFTPClient, source: Path, remote: str) -> str:
     return path
 
 
-async def _session(device: str) -> asyncssh.SFTPClient:
-    return await channel(device, lambda conn: conn.start_sftp_client())
+async def _session(device: str) -> tuple[asyncssh.SSHClientConnection, asyncssh.SFTPClient]:
+    """An SFTP session on `device`, and the connection it runs on."""
+    async def start(conn: asyncssh.SSHClientConnection):
+        return conn, await conn.start_sftp_client()
+    return await channel(device, start)
 
 
-async def upload(device: str, local: str, remote: str) -> str:
+async def upload(device: str, local: str, remote: str) -> Moved:
     """A file to `remote`, or a folder's contents into the folder `remote`, folders made as needed.
     Each file replaces its target only once all of it arrived (replace.py)."""
     source = Path(local)
@@ -66,16 +56,19 @@ async def upload(device: str, local: str, remote: str) -> str:
     return await cancel.once(_upload(device, source, remote))
 
 
-async def _upload(device: str, source: Path, remote: str) -> str:
-    sftp = await _session(device)
+async def _upload(device: str, source: Path, remote: str) -> Moved:
+    conn, sftp = await _session(device)
     sent = replace.Uploads(sftp)
     try:
-        async with sftp:
-            if source.is_dir():
-                await _folder(sftp, _sftp(remote))
-                return f"a folder, {await tree.put(sftp, source, _sftp(remote), sent.put)} files"
-            await sent.put(source, await _target(sftp, source, remote))
-            return f"{source.stat().st_size:,} bytes"
+        with lost.telling(conn, device, "the upload", "on it"):
+            async with sftp:
+                if source.is_dir():
+                    await _folder(sftp, paths.sftp(remote))
+                    count = await tree.put(sftp, source, paths.sftp(remote), sent.put)
+                    return Moved(paths.windows(paths.sftp(remote)), f"a folder, {count} files")
+                target = await _target(sftp, source, remote)
+                await sent.put(source, target)
+                return Moved(paths.windows(target), f"{source.stat().st_size:,} bytes")
     except BaseException:
         await _remove(device, sent.left)
         raise
@@ -88,22 +81,27 @@ async def _remove(device: str, parts: set[str]) -> None:
     if not parts:
         return
     with contextlib.suppress(OSError, asyncssh.Error, TimeoutError):
-        async with asyncio.timeout(CLEANUP_SECONDS), await _session(device) as sftp:
-            # One already renamed over its target is gone, and its removal fails: that is fine.
-            await asyncio.gather(*(sftp.remove(part) for part in parts), return_exceptions=True)
+        async with asyncio.timeout(CLEANUP_SECONDS):
+            _, sftp = await _session(device)
+            async with sftp:
+                # One already renamed over its target is gone, and its removal fails: that is fine.
+                await asyncio.gather(*(sftp.remove(part) for part in parts), return_exceptions=True)
 
 
-async def download(device: str, remote: str, local: str) -> str:
+async def download(device: str, remote: str, local: str) -> Moved:
     """A file, or a folder with everything in it, to `local`, folders made as needed. Each file
     replaces one already here only once all of it arrived (replace.py)."""
     return await cancel.once(_download(device, remote, local))
 
 
-async def _download(device: str, remote: str, local: str) -> str:
+async def _download(device: str, remote: str, local: str) -> Moved:
     Path(local).absolute().parent.mkdir(parents=True, exist_ok=True)
-    target = _landing(local, remote)
-    async with await _session(device) as sftp:
-        if await sftp.isdir(_sftp(remote)):
-            return f"a folder, {await tree.get(sftp, _sftp(remote), target)} files"
-        await replace.get(sftp, _sftp(remote), target)
-    return f"{target.stat().st_size:,} bytes"
+    target = paths.landing(local, remote)
+    conn, sftp = await _session(device)
+    with lost.telling(conn, device, "the download", "here"):
+        async with sftp:
+            if await sftp.isdir(paths.sftp(remote)):
+                count = await tree.get(sftp, paths.sftp(remote), target)
+                return Moved(str(target), f"a folder, {count} files")
+            await replace.get(sftp, paths.sftp(remote), target)
+    return Moved(str(target), f"{target.stat().st_size:,} bytes")

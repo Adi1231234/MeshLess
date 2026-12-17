@@ -8,6 +8,7 @@ from typing import TypedDict
 import asyncssh
 
 from .link import channel
+from .lost import told
 from .remote import LAUNCH, stdin_for
 
 QUICK_SECONDS = 30  # a short command of our own: a probe, device info, power, a toast
@@ -91,8 +92,7 @@ async def run(device: str, command: str, timeout: float, as_user: bool = False) 
         proc.close()
         reading.cancel()
     if proc.exit_status is None:  # the PC's SSH server reports every command's end (pipe/internal/sshd)
-        return _unfinished(f"The connection to {device} was lost before the command ended, so it may "
-                           "or may not have finished.", output)
+        return _unfinished(f"{told(device, 'the command')}, so it may or may not have finished.", output)
     code, stderr = _exit_code(proc.exit_status, "".join(errors))
     result = "".join(output)
     if code and not result:

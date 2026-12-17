@@ -6,15 +6,9 @@ import asyncio
 import anyio
 import asyncssh
 import pytest
-from fake_sftp import FakeSFTP
+from fake_sftp import FakeSFTP, reach
 
 from meshless_mcp import cancel, files, replace
-
-
-def _uses(monkeypatch, sftp: FakeSFTP) -> None:
-    async def session(_device):
-        return sftp
-    monkeypatch.setattr(files, "_session", session)
 
 
 def _parts(names) -> list[str]:
@@ -30,7 +24,7 @@ def test_part_name_is_beside_its_target_and_fresh():
 def test_upload_renames_the_complete_part_over_the_target(tmp_path, monkeypatch):
     (tmp_path / "f.bin").write_bytes(b"new")
     sftp = FakeSFTP(folders={"/C:/to"}, files={"/C:/to/f.bin": b"old"})
-    _uses(monkeypatch, sftp)
+    reach(monkeypatch, files, sftp)
     asyncio.run(files.upload("pc-1", str(tmp_path / "f.bin"), r"C:\to\f.bin"))
     assert sftp.files == {"/C:/to/f.bin": b"new"}
     (rename,) = [c for c in sftp.calls if c[0] == "posix_rename"]
@@ -41,7 +35,7 @@ def test_a_cancelled_upload_keeps_the_old_file_and_removes_its_part(tmp_path, mo
     """Cancelled the way mcp cancels a call: an anyio scope that cancels at every await."""
     (tmp_path / "f.bin").write_bytes(b"new and long")
     sftp = FakeSFTP(folders={"/C:/to"}, files={"/C:/to/f.bin": b"old"}, cut_after=3)
-    _uses(monkeypatch, sftp)
+    reach(monkeypatch, files, sftp)
 
     async def call():
         async with anyio.create_task_group() as group:
@@ -64,7 +58,7 @@ def test_a_failed_folder_upload_removes_every_part_it_left(tmp_path, monkeypatch
     async def refuse(old, new):
         raise asyncssh.SFTPPermissionDenied(f"{old} -> {new}")
     sftp.posix_rename = refuse
-    _uses(monkeypatch, sftp)
+    reach(monkeypatch, files, sftp)
     with pytest.raises(asyncssh.SFTPPermissionDenied):
         asyncio.run(files.upload("pc-1", str(tmp_path), r"C:\to"))
     assert sftp.files == {"/C:/to/a": b"old"}
@@ -116,7 +110,7 @@ def test_once_lets_cancelled_work_finish_its_cleanup():
 def test_a_file_uploaded_to_a_folder_lands_inside_it(tmp_path, monkeypatch):
     (tmp_path / "f.bin").write_bytes(b"new")
     sftp = FakeSFTP(folders={"/C:", "/C:/to"})
-    _uses(monkeypatch, sftp)
+    reach(monkeypatch, files, sftp)
     asyncio.run(files.upload("pc-1", str(tmp_path / "f.bin"), r"C:\to"))
     asyncio.run(files.upload("pc-1", str(tmp_path / "f.bin"), r"C:\to\new\g.bin"))
     assert sftp.files == {"/C:/to/f.bin": b"new", "/C:/to/new/g.bin": b"new"}
