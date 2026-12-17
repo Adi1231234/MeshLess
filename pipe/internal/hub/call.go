@@ -12,7 +12,9 @@ import (
 func endpoint(base, path string) string { return strings.TrimRight(base, "/") + path }
 
 // socketURL is the WebSocket URL of path: wss:// for an https:// hub, ws:// for http://.
-func socketURL(base, path string) string { return "ws" + strings.TrimPrefix(endpoint(base, path), "http") }
+func socketURL(base, path string) string {
+	return "ws" + strings.TrimPrefix(endpoint(base, path), "http")
+}
 
 // auth is the header that carries a device's or a client's token.
 func auth(token string) http.Header { return http.Header{"Authorization": {"Bearer " + token}} }

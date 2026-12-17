@@ -2,7 +2,10 @@ package input
 
 import "github.com/lxn/win"
 
-const vkPause = 0x13
+const (
+	vkPause      = 0x13
+	keycodePause = 0xc6 // the keycode noVNC sends for Pause
+)
 
 // scanKey presses or releases a key by its scan code, as a keyboard does, so the PC's own
 // layout makes the character and every shortcut is the PC's (Ctrl+=, Win+., Alt+Shift).

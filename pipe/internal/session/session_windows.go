@@ -1,6 +1,8 @@
-// Package session starts this program's screen helper in the session at the PC's console, as
-// SYSTEM, the way MeshCentral's agent starts its desktop helper: the service's own token, moved
-// to that session. The helper lives only as long as one viewer.
+// Package session reaches the session at the PC's console from the service in session 0: it
+// starts this program's screen helper there as SYSTEM, the way MeshCentral's agent starts its
+// desktop helper (the service's own token, moved to that session), presses Ctrl+Alt+Del for it
+// (sas_windows.go), and runs a command as the person signed in there (user_windows.go). The
+// helper lives only as long as one viewer.
 package session
 
 import (

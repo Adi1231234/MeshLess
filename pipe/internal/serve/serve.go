@@ -76,4 +76,3 @@ func (d *device) listen(ctx context.Context, conn *hub.Conn) {
 		}
 	}
 }
-
