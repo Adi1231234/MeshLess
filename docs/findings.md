@@ -82,15 +82,41 @@ Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, thr
   ranged 2-10 MB/s while TCP into the store measured 10-11 MB/s at the same moments. An upload
   while a download runs crawls at 1-5 MB/s: its acknowledgements wait, and are dropped, in the
   store's full upload queue.
-- A download also delays the screen: a small screen update took 1.4 s instead of 0.2 s during a
-  50 MB download (none during an upload). The bulk window (`bridge.Bulk`, 1 MB) lets that much
-  wait unacknowledged, and the store's router queues all of it, about 0.8 s at 10 Mbit/s.
+- A download also delayed the screen: the bulk window (`bridge.Bulk`, 1 MB) let that much wait
+  unacknowledged, and the store's router queued it. Fixed for while a screen is watched, below.
 - Tried and rejected on an emulated link (pion's `vnet`: 13 ms, 90/10 Mbit/s, the queues above):
   a 4 MB SCTP receive window and larger congestion-avoidance steps (`SetSCTPCwndCAStep` 16 and
   64 KB) did not speed an upload during a download (1.22 MB/s against 1.21, 1.18 and 0.93) and
   slowed a lone upload (6.8 MB/s against 4.2-5.9 and 2.4-2.9). pion's defaults stay. The fix is
   pacing or a delay-based congestion control, which pion/sctp lacks (pion/sctp#458 is open);
   a smaller fixed window would cap fast or distant paths instead.
+
+### A download while the screen is watched (2026-12)
+
+- The cause is the store router's upload queue, not this side: during a 20 MB download a ping
+  from the store PC took 75 ms against 7 idle, and a small SSH round trip on another peer
+  connection 205-342 ms against 20. The browser's screen is its own peer connection, so data
+  channel priority could not help (pion/webrtc also fixes every channel at normal priority and
+  does not pass pion/sctp's RFC 8260 stream schedulers through), nor could a smaller window on
+  the same connection only.
+- While any screen is sent from a PC, its bulk channels limit what waits unacknowledged the
+  way LEDBAT does (RFC 6817, target 25 ms of queue): the delay from writing to being
+  acknowledged, against the lowest seen (`pipe/internal/bridge/delay.go`). pion's smoothed
+  round trip was too slow a signal: RFC 9260 samples it once per round trip and averages 1/8
+  of each sample.
+- Always on, it cost 7-13% of a download's speed on a noisy home line: a round trip cannot tell
+  a queue on the way back from its own (RFC 6817 section 3.1 uses one-way delay for that). So
+  with no screen watched the old megabyte stays: 1.18 MB/s before and after.
+- Measured on a store PC through the MCP, 20 MB downloads, before and after on the same hour:
+  a small round trip during the download 61-73 ms median (was 205-219); a 160 KB screen update
+  390 ms (was 0.6-1.8 s; 165-180 idle); download 0.94-1.08 MB/s with a still screen open
+  (1.20), 0.45-0.77 with that 160 KB update asked for every 100 ms (1.04). A busy screen is
+  limited by its own 32 KB window over the round trip, so it gets more of the line the shorter
+  the queue. On the emulated link a small round trip during a download took 58 ms median (244
+  with a 600 KB router queue, 553 with 2 MB), and an upload during a download with a screen
+  watched ran 3.44 MB/s (0.52).
+- The screen probe used before (a 64x64 update asked without `incremental`) is answered with the
+  whole screen, about 160 KB, so it measures the screen's share of the line, not one round trip.
 
 ## The screen
 

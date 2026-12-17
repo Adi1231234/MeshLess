@@ -45,7 +45,8 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
 - `internal/signal`: the WebSocket to the hub.
 - `internal/peer`: one WebRTC connection, its network filters and candidate timing.
 - `internal/bridge`: one data channel to one stream (a TCP connection or the screen helper),
-  with backpressure.
+  with backpressure. While a screen is watched, files and commands keep the upload line's queue
+  short, LEDBAT style (RFC 6817), so the screen does not wait behind them (`delay.go`).
 - `internal/serve`: the device side. `internal/forward`: the operator side.
 - `internal/sshd`: the SSH server: commands run through `cmd.exe /c` as Windows' own OpenSSH
   does (as SYSTEM, or as the person signed in at the screen when the session sets
@@ -90,7 +91,7 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   Classic request and answer still work for viewers that do not ask. The helper asks for the next
   look at the screen only after its last update was written, and the bridge reads the screen's
   output only while under 32 KB waits in the data channel (`bridge.Live`; files and commands keep
-  a megabyte), so a slow link gets the newest screen and never a queue of old ones. On a fast
+  a megabyte, or less while a screen is watched), so a slow link gets the newest screen and never a queue of old ones. On a fast
   link the CPU is the limit instead, so the next look also waits until the helper's own CPU time
   (`GetProcessTimes`) is back within half a core, and comes at most 30 times a second
   (`pace.go`). A still moment saves up a little CPU time, so the first change after it goes out
