@@ -33,7 +33,11 @@ func (d *device) serveChannel(dc *webrtc.DataChannel) {
 			_ = raw.Close()
 			return
 		}
-		go bridge.Run(dc, raw, conn)
+		window := bridge.Bulk
+		if label == "screen" {
+			window = bridge.Live
+		}
+		go bridge.Run(dc, raw, conn, window)
 	})
 }
 

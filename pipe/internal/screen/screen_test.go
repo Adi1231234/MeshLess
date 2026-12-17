@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"image"
+	"slices"
 	"testing"
 )
 
@@ -22,8 +23,22 @@ func TestChangedJoinsRunsOfTiles(t *testing.T) {
 	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 		t.Fatalf("got %v, want %v", got, want)
 	}
-	if got := changed(nil, cur); len(got) != 1 || got[0] != cur.Bounds() {
-		t.Fatalf("with nothing to compare, want the whole screen, got %v", got)
+}
+
+// Runs of the same width on rows below each other join, up to stack rows of tiles, so a whole
+// screen goes as a few JPEGs that encode in parallel instead of one per row of tiles.
+func TestTileRunsStackRows(t *testing.T) {
+	got := tileRuns(image.Rect(0, 0, 200, 600), everyTile)
+	want := []image.Rectangle{image.Rect(0, 0, 200, 256), image.Rect(0, 256, 200, 512),
+		image.Rect(0, 512, 200, 600)}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	stair := func(r image.Rectangle) bool { return r.Min.X <= r.Min.Y } // widens row by row
+	got = tileRuns(image.Rect(0, 0, 128, 128), stair)
+	want = []image.Rectangle{image.Rect(0, 0, 64, 64), image.Rect(0, 64, 128, 128)}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
 	}
 }
 

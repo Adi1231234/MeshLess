@@ -5,36 +5,53 @@ import (
 	"bytes"
 	"encoding/binary"
 	"image"
-	"image/jpeg"
+
+	"github.com/Adi1231234/MeshLess/pipe/internal/screen/dup"
 )
 
 const (
 	tile          = 64 // the screen is compared in squares of this many pixels
-	jpegQuality   = 70
+	stack         = 4  // runs of tiles on up to this many rows become one rectangle
 	encodingTight = 7
 	tightJPEG     = 0x90 // Tight compression-control byte: JPEG
 )
 
-// changed returns the parts of cur that differ from prev: on each row of tiles, a run of
-// changed tiles becomes one rectangle. Everything is changed when there is nothing to compare.
+// update is one FramebufferUpdate: a new screen size, a new pointer, regions the viewer copies
+// on its own screen, then regions sent as JPEG at quality.
+type update struct {
+	resized bool
+	pointer *cursor
+	copies  []dup.Move
+	rects   []image.Rectangle
+	quality int
+}
+
+func (u update) empty() bool {
+	return !u.resized && u.pointer == nil && len(u.copies) == 0 && len(u.rects) == 0
+}
+
+// changed returns the parts of cur that differ from prev, which has the same size.
 func changed(prev, cur *image.RGBA) []image.Rectangle {
-	b := cur.Bounds()
-	if prev == nil || prev.Bounds() != b {
-		return []image.Rectangle{b}
-	}
+	return tileRuns(cur.Bounds(), func(t image.Rectangle) bool { return !same(prev, cur, t) })
+}
+
+// tileRuns returns the tiles of b that pick chooses as rectangles: a run of chosen tiles on a
+// row is one rectangle, and the same run on up to stack rows below it joins it. A rectangle is
+// one JPEG with its own headers, and JPEGs are encoded in parallel, hence the limit.
+func tileRuns(b image.Rectangle, pick func(image.Rectangle) bool) []image.Rectangle {
 	var out []image.Rectangle
 	for y := b.Min.Y; y < b.Max.Y; y += tile {
 		start := -1
 		for x := b.Min.X; ; x += tile {
 			end := x >= b.Max.X // one step past the last tile closes a run that reaches the edge
-			if !end && !same(prev, cur, image.Rect(x, y, x+tile, y+tile).Intersect(b)) {
+			if !end && pick(image.Rect(x, y, x+tile, y+tile).Intersect(b)) {
 				if start < 0 {
 					start = x
 				}
 				continue
 			}
 			if start >= 0 {
-				out = append(out, image.Rect(start, y, x, y+tile).Intersect(b))
+				out = joinAbove(out, image.Rect(start, y, x, y+tile).Intersect(b))
 				start = -1
 			}
 			if end {
@@ -43,6 +60,18 @@ func changed(prev, cur *image.RGBA) []image.Rectangle {
 		}
 	}
 	return out
+}
+
+// joinAbove adds r to rects, joined to the rectangle just above it if that has r's width.
+func joinAbove(rects []image.Rectangle, r image.Rectangle) []image.Rectangle {
+	for i, above := range rects {
+		if above.Max.Y == r.Min.Y && above.Min.X == r.Min.X && above.Max.X == r.Max.X &&
+			above.Dy() < stack*tile {
+			rects[i].Max.Y = r.Max.Y
+			return rects
+		}
+	}
+	return append(rects, r)
 }
 
 func same(a, b *image.RGBA, r image.Rectangle) bool {
@@ -55,35 +84,36 @@ func same(a, b *image.RGBA, r image.Rectangle) bool {
 	return true
 }
 
-// writeUpdate sends one FramebufferUpdate: a new screen size first if there is one, then a new
-// pointer if there is one, then each rectangle as Tight JPEG.
-func writeUpdate(w *bufio.Writer, img *image.RGBA, rects []image.Rectangle, resized bool,
-	pointer *cursor) error {
-	count := len(rects)
-	if resized {
+// writeUpdate sends u, its JPEG regions taken from img.
+func writeUpdate(w *bufio.Writer, img *image.RGBA, u update) error {
+	jpegs, err := encodeJPEGs(img, u.rects, u.quality)
+	if err != nil {
+		return err
+	}
+	count := len(u.copies) + len(u.rects)
+	if u.resized {
 		count++
 	}
-	if pointer != nil {
+	if u.pointer != nil {
 		count++
 	}
 	_ = binary.Write(w, binary.BigEndian, []uint16{0, uint16(count)}) // type 0, padding, count
-	if resized {
+	if u.resized {
 		b := img.Bounds()
 		writeRectHeader(w, image.Rect(0, 0, b.Dx(), b.Dy()), encodingDesktopSize)
 	}
-	if pointer != nil {
-		writeCursor(w, *pointer)
+	if u.pointer != nil {
+		writeCursor(w, *u.pointer)
 	}
-	var data bytes.Buffer
-	for _, r := range rects {
-		data.Reset()
-		if err := jpeg.Encode(&data, img.SubImage(r), &jpeg.Options{Quality: jpegQuality}); err != nil {
-			return err
-		}
+	for _, c := range u.copies {
+		writeRectHeader(w, c.To, encodingCopyRect)
+		_ = binary.Write(w, binary.BigEndian, []uint16{uint16(c.From.X), uint16(c.From.Y)})
+	}
+	for i, r := range u.rects {
 		writeRectHeader(w, r, encodingTight)
 		_ = w.WriteByte(tightJPEG)
-		writeCompactLength(w, data.Len())
-		_, _ = w.Write(data.Bytes())
+		writeCompactLength(w, len(jpegs[i]))
+		_, _ = w.Write(jpegs[i])
 	}
 	return w.Flush()
 }

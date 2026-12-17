@@ -75,8 +75,26 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
 - The screen follows MeshCentral's agent: a service in session 0 sees no desktop, so for each
   viewer it starts a copy of itself in the user's session with its own token (the session id
   changed), and that copy follows whichever desktop has the input (the normal one, or the sign-in
-  and UAC one). Capture is `kbinani/screenshot`; input and Ctrl+Alt+Del are Windows calls through
-  `x/sys/windows`. No separate VNC server is installed.
+  and UAC one). Input and Ctrl+Alt+Del are Windows calls through `x/sys/windows`. No separate
+  VNC server is installed.
+- The screen is sent as it changes, not on a timer (`sender.go`, `source_windows.go`). Capture
+  is Windows' Desktop Duplication (`internal/screen/dup`, on the COM bindings of
+  `kirides/go-d3d`, MIT, pure Go): it waits for a change instead of looking every 100 ms. Where
+  it is not available (a rotated screen, no graphics driver, the secure desktop for a helper that
+  is not SYSTEM) it falls back to `kbinani/screenshot` (GDI) every 100 ms, and tries again when
+  the desktop or the screen size changes. go-d3d's own `OutputDuplicator` is not used: it hides
+  the move rectangles, prints to stderr (the helper's channel to the service) and busy-loops when
+  the desktop image is in system memory.
+- noVNC turns on RFB's continuous updates once the server answers its pseudo-encoding with
+  EndOfContinuousUpdates; from then on each change is pushed without waiting for a request.
+  Classic request and answer still work for viewers that do not ask. The helper asks for the next
+  look at the screen only after its last update was written, and the bridge reads the screen's
+  output only while under 32 KB waits in the data channel (`bridge.Live`; files and commands keep
+  a megabyte), so a slow link gets the newest screen and never a queue of old ones.
+- Changed 64-pixel tiles become JPEG rectangles of up to 4 rows of tiles, encoded in parallel.
+  While a large part of the screen keeps changing the quality drops to 40, and 300 ms after it
+  stops those tiles are sent again at 80 (as KasmVNC does). Regions Windows reports as moved go
+  as CopyRect.
 - The captured picture has no mouse pointer, so the helper sends the pointer's shape (RFB's
   VMware cursor, which has an alpha channel and which noVNC asks for first) and noVNC draws it
   as the browser's own pointer, at the PC's size whatever the picture's scale. The shape is read

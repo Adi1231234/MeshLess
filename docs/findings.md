@@ -68,6 +68,25 @@ here are placeholders.
   full picture is about 370 KB (JPEG) in 0.4 s, and later updates send only the changed tiles.
 - Ctrl+Alt+Del from a service needs the `SoftwareSASGeneration` policy to allow services; the
   installer sets it.
+- Faster screen (2026-12), measured on a 1920x1200 laptop through a local harness that emulates
+  the bridge and a 10 Mbit/s, 13 ms link (the store's measured upload and round trip), with a
+  noVNC-like client. Old: GDI every 100 ms, one update per request, a 1 MB send window. New:
+  Desktop Duplication, continuous updates, a 32 KB window, adaptive quality.
+  - A small change on a still screen reaches the viewer in 38 ms median (p90 44), was 90 ms
+    (p90 153). The helper idles at 1% of a core, was 37%.
+  - While a 1200x700 area scrolls: 25 updates/s using the whole link (1.1 MB/s), was 5.4/s and
+    0.37 MB/s; a small change elsewhere shows in 77 ms median, was 153 ms.
+  - The same new helper behind the old 1 MB window: 740 ms median. Pacing by what waits in the
+    channel, not only pushing, is what keeps the screen current on a slow upload.
+  - Unlimited link: 60 updates/s and 35 ms, was 9.5/s and 122 ms; the helper then uses about
+    1.25 cores, mostly JPEG.
+  - Per frame: a Desktop Duplication copy with swizzle about 4 ms, the tile compare 1-3 ms, a
+    whole screen as JPEG at 80 on all cores 13-24 ms (Go's `image/jpeg` on one core: 43 ms at
+    1080p). jpegli through WebAssembly (`gen2brain/jpegli`, pure Go) was slower (57 ms) and
+    larger; libjpeg-turbo needs cgo. Go's encoder stays.
+  - Windows 11 reported no move rectangles on that laptop, neither for a moved window nor for a
+    scrolled list (500 frames), so CopyRect is rarely used; it costs little and is kept.
+  - Not yet tried on a store PC: Desktop Duplication as SYSTEM on the sign-in and UAC desktops.
 
 - The UAC prompt and the lock screen, tested through the site on Windows 11 23H2: with TightVNC
   as SYSTEM, the UAC prompt showed and took keys and clicks. With the built-in screen, the lock

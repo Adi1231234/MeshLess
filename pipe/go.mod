@@ -7,16 +7,18 @@ require (
 	github.com/gorilla/websocket v1.5.3
 	github.com/kardianos/service v1.3.0
 	github.com/kbinani/screenshot v0.0.0-20250624051815-089614a94018
+	github.com/kirides/go-d3d v1.0.1
 	github.com/lxn/win v0.0.0-20210218163916-a377121e959e
 	github.com/pion/webrtc/v4 v4.2.30
 	github.com/pkg/sftp v1.13.13
 	golang.org/x/crypto v0.62.0
+	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.51.0
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1
 )
 
 require (
-	github.com/gen2brain/shm v0.1.0 // indirect
+	github.com/gen2brain/shm v0.1.1 // indirect
 	github.com/godbus/dbus/v5 v5.1.0 // indirect
 	github.com/jezek/xgb v1.1.1 // indirect
 	github.com/kr/fs v0.1.0 // indirect

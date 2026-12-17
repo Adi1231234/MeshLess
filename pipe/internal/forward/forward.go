@@ -79,7 +79,7 @@ func carry(pc *webrtc.PeerConnection, conn net.Conn, target string) {
 			_ = conn.Close()
 			return
 		}
-		bridge.Run(dc, raw, conn)
+		bridge.Run(dc, raw, conn, bridge.Bulk)
 	})
 }
 
