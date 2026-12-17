@@ -11,7 +11,8 @@ import sys
 import httpx
 
 from meshless_mcp.link import close_all
-from meshless_mcp.run import run
+from meshless_mcp.outcome import succeeded
+from meshless_mcp.run import Reply, run
 
 HERE = pathlib.Path(__file__).parent
 UPDATE_SECONDS = 600  # download, reinstall and the service's restart, with room to spare
@@ -43,13 +44,12 @@ WAIT_AND_REPORT = (
     "    Where-Object CommandLine -like \"*$updateScript*\" |\n"
     "    ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue } |\n"
     "    ForEach-Object { $_.WaitForExit() }\n"
-    + STATUS + "\nRemove-Item $updateResult, $updateScript -Force -ErrorAction SilentlyContinue")
+    + STATUS)
 
 
-def parsed(reply: dict) -> dict | None:
-    """The status line of a call that ran to its end, or None. Its exit code says nothing: asking
-    a pipe older than v0.8.4 for its version leaves 1."""
-    if not reply["complete"]:
+def parsed(reply: Reply) -> dict | None:
+    """The status line of a call that worked, or None."""
+    if not succeeded(reply):
         return None
     try:
         status = json.loads(reply["result"].strip().splitlines()[-1])
@@ -75,7 +75,7 @@ async def until_reported(device: str) -> dict:
 
 async def update(device: str, ref: str, version: str) -> dict:
     started = await run(device, launch_command(ref, version), 60)
-    if not (started["complete"] and started["result"].strip().isdigit()):
+    if not (succeeded(started) and started["result"].strip().isdigit()):
         return {"error": f"the update did not start: {started['result'].strip()}"}
     return await until_reported(device)
 
