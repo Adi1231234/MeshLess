@@ -30,13 +30,19 @@ on Windows client is `Restricted`, `RemoteSigned` refuses unsigned scripts from 
 "Run with PowerShell" runs `powershell.exe -file "%1"`, subject to the policy
 ([about_Execution_Policies](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies),
 [about_Run_With_PowerShell](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_run_with_powershell)).
-A Group Policy "Turn on Script Execution" still wins over it. The file holds the PC's token:
-delete it after installing.
+A Group Policy "Turn on Script Execution" still wins over it. The file holds the PC's token, so
+it deletes itself once the install succeeded (`$PSCommandPath`; PowerShell has read the whole
+file by then). After a failure it stays, to be run again.
+
+Every install checks the downloaded `MeshLess-pipe.exe` against the SHA-256 GitHub publishes for
+that release's asset (`release.ps1`) and refuses it when they differ or the digest cannot be
+read. The program is not code-signed.
 
 ## What it does
 
 - `sas.ps1`: lets services press Ctrl+Alt+Del (the `SoftwareSASGeneration` policy), so the
   screen can open the sign-in box on the lock screen.
+- `release.ps1`: the release's `MeshLess-pipe.exe`, checked against GitHub's digest of it.
 - `pipe.ps1`: `MeshLess-pipe` as a SYSTEM service that starts with Windows, with its config
   (`pipe.json`) and SSH host key in `%ProgramData%\MeshLess`, readable only by SYSTEM and
   administrators. The keys in `admin_keys` are the only ones its SSH server accepts.

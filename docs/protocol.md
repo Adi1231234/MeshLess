@@ -89,7 +89,9 @@ A client opens channels on the direct connection by label:
 - `ssh`: the SSH server inside the pipe, for the keys in `admin_keys` only. It names itself
   `SSH-2.0-MeshLess-pipe_<version>`. A command runs through `cmd.exe /c` as SYSTEM, or as the
   person signed in at the screen when the session sets `MESHLESS_AS=user`. SFTP paths are
-  written `/C:/...`.
+  written `/C:/...`. An upload goes to `<target>.<8 hex digits>.meshless-part` beside its target
+  and is renamed over it with `posix-rename@openssh.com` once complete, which pkg/sftp offers and
+  serves with Go's `os.Rename` (it replaces an existing file; plain SFTP rename refuses to).
 - `screen`: RFB (VNC) from a screen helper started for that channel in the signed-in session.
 - `ready`: `forward`'s own, so the offer has a data section and it knows when the path is up.
   The device ignores it and any other label.

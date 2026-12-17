@@ -9,6 +9,7 @@ dependencies = [
     # (VERSIONING.md in the SDK's repo). Measured with 2.3.
     "mcp>=2.3,<3",
     "asyncssh>=2.17",  # SSH and SFTP over the pipe
+    "anyio>=4",  # mcp's own: a cancelled transfer cleans up in a shielded scope (cancel.py)
     # The hub's HTTP API (also tools/rollout). httpx2 is Pydantic's maintained continuation of httpx,
     # the same API under a new name, and the client mcp 2 itself uses: one HTTP library, not two.
     "httpx2>=2.18",

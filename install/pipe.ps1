@@ -1,7 +1,6 @@
 # The MeshLess-pipe service: its program, its config and SSH host key (readable only by SYSTEM
 # and administrators) and its registration with Windows. It runs as SYSTEM.
 
-$PipeRepo = 'Adi1231234/MeshLess'
 $PipeService = 'MeshLess-pipe'
 $PipeHome = Join-Path $env:ProgramFiles 'MeshLess'
 $PipeProgram = Join-Path $PipeHome 'MeshLess-pipe.exe'
@@ -11,12 +10,12 @@ $PipeConfig = Join-Path $MeshLessData 'pipe.json'
 $UninstallerFiles = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1'
 
 # Puts the new program beside the old one, which the running service still holds; answers its path.
+# A release's program is checked against GitHub's digest of it (release.ps1).
 function Save-NewPipeProgram([string] $Version, [string] $PipeExe) {
     New-Item -ItemType Directory -Force $PipeHome | Out-Null
     $new = Join-Path $PipeHome 'MeshLess-pipe.new'
-    $release = if ($Version) { "download/$Version" } else { 'latest/download' }
     if ($PipeExe) { Copy-Item $PipeExe $new -Force }
-    else { Invoke-Checked curl.exe @('-fsSL', '-o', $new, "https://github.com/$PipeRepo/releases/$release/MeshLess-pipe.exe") }
+    else { Save-ReleasePipe $Version $new }
     $new
 }
 

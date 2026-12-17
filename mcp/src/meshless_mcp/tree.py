@@ -2,22 +2,28 @@
 
 Each file costs a few round trips of its own (open, write or read, close). asyncssh's recursive
 copy pays them one file after another, so a folder of small files moved at a few percent of the
-link (measured: 50-60 ms a file at a 16 ms round trip). Every file is still copied by asyncssh.
+link (measured: 50-60 ms a file at a 16 ms round trip). Every file is still copied by asyncssh,
+and replaces its target only once all of it arrived (replace.py).
 """
 
 import asyncio
 import itertools
 import os
 import posixpath
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 import asyncssh
 
+from . import replace
+
 IN_FLIGHT = 32  # files at once: 16 left uploads 30% slower, 64 gained little (docs/findings.md)
 
 
-async def put(sftp: asyncssh.SFTPClient, source: Path, remote: str) -> int:
-    """The contents of folder `source` into the existing folder `remote`; returns the file count."""
+async def put(sftp: asyncssh.SFTPClient, source: Path, remote: str,
+              send: Callable[[Path, str], Awaitable[None]]) -> int:
+    """The contents of folder `source` into the existing folder `remote`, each file sent with
+    `send` (replace.Uploads.put); returns the file count."""
     folders, files = [], []
     for root, dirs, names in os.walk(source):
         rel = Path(root).relative_to(source).as_posix()
@@ -26,7 +32,7 @@ async def put(sftp: asyncssh.SFTPClient, source: Path, remote: str) -> int:
         files += [(Path(root, n), posixpath.join(here, n)) for n in names]
     for _, level in itertools.groupby(sorted(folders, key=_depth), key=_depth):
         await _all(lambda f=f: _mkdir(sftp, f) for f in level)  # parents before their children
-    await _all(lambda s=s, d=d: sftp.put(str(s), d) for s, d in files)
+    await _all(lambda s=s, d=d: send(s, d) for s, d in files)
     return len(files)
 
 
@@ -47,7 +53,7 @@ async def get(sftp: asyncssh.SFTPClient, remote: str, target: Path) -> int:
                 pair = (posixpath.join(here, name), there / name)
                 (deeper if entry.attrs.type == asyncssh.FILEXFER_TYPE_DIRECTORY else files).append(pair)
         level = deeper
-    await _all(lambda s=s, d=d: sftp.get(s, str(d)) for s, d in files)
+    await _all(lambda s=s, d=d: replace.get(sftp, s, d) for s, d in files)
     return len(files)
 
 

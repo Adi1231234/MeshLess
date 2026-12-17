@@ -19,7 +19,9 @@ HERE = pathlib.Path(__file__).parent
 UPDATE_SECONDS = 600  # download, reinstall and the service's restart, with room to spare
 # The installer's own paths, names and repo, so they are written in one place.
 PIPE_PS1 = (HERE.parent.parent / "install" / "pipe.ps1").read_text(encoding="utf-8")
-REPO = re.search(r"^\$PipeRepo = '([\w.-]+/[\w.-]+)'", PIPE_PS1, re.MULTILINE)[1]
+RELEASE_PS1 = (HERE.parent.parent / "install" / "release.ps1").read_text(encoding="utf-8")
+REPO = re.search(r"^\$PipeRepo = '([\w.-]+/[\w.-]+)'", RELEASE_PS1, re.MULTILINE)[1]
+ASSET = re.search(r"^\$PipeAsset = '([\w.-]+)'", RELEASE_PS1, re.MULTILINE)[1]
 STATUS = PIPE_PS1 + "\n" + (HERE / "status.ps1").read_text(encoding="utf-8")
 # Where both the update and the calls that follow it find its files: SYSTEM's temporary folder.
 PATHS = ("$updateResult = Join-Path ([IO.Path]::GetTempPath()) 'MeshLess-update.result'\n"
@@ -82,13 +84,13 @@ async def update(device: str, ref: str, version: str, since: str | None) -> dict
 
 
 async def release(version: str | None) -> tuple[str, str | None]:
-    """The tag of release `version` (None: the latest) and its MeshLess-pipe.exe's SHA-256."""
+    """The tag of release `version` (None: the latest) and its program's SHA-256."""
     path = f"tags/{version}" if version else "latest"
     async with httpx2.AsyncClient(timeout=15) as client:
         reply = await client.get(f"https://api.github.com/repos/{REPO}/releases/{path}")
         reply.raise_for_status()
     release = reply.json()
-    digest = next((a.get("digest") for a in release["assets"] if a["name"] == "MeshLess-pipe.exe"), None)
+    digest = next((a.get("digest") for a in release["assets"] if a["name"] == ASSET), None)
     return release["tag_name"], digest and digest.removeprefix("sha256:")
 
 
