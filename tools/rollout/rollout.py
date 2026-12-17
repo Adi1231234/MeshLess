@@ -8,6 +8,7 @@ import pathlib
 import re
 import sys
 
+import asyncssh
 import httpx
 from meshless_mcp.link import close_all
 from meshless_mcp.run import run
@@ -50,11 +51,16 @@ async def until_reported(device: str, command: str) -> dict:
     """The status `command` reports. Installing restarts the service and so cuts the call that
     waits, and the hub tells no client when a PC is back, so a cut call is made again."""
     deadline = asyncio.get_running_loop().time() + UPDATE_SECONDS
-    while (status := parsed(reply := await run(device, command, UPDATE_SECONDS))) is None:
+    while True:
+        try:
+            reply = await run(device, command, UPDATE_SECONDS)
+        except (OSError, asyncssh.Error) as error:  # run() lets one lost while reading through
+            reply = {"complete": False, "result": str(error), "exit_code": None}
+        if (status := parsed(reply)) is not None:
+            return status
         if asyncio.get_running_loop().time() > deadline:
             return {"error": reply["result"].strip()}
         await asyncio.sleep(RETRY_SECONDS)
-    return status
 
 
 async def update(device: str, repo: str, ref: str) -> dict:
