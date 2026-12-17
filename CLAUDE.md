@@ -30,7 +30,8 @@
 - Find the root cause and fix it at its source. No workarounds that hide a symptom.
 - Prefer push and events over polling.
 - After any refactor, prove behaviour is unchanged (tests or byte-identical output).
-- CI (`.github/workflows/check.yml`) runs Go's vet, tests and build, `tsc` and a dry-run bundle of
+- CI (`.github/workflows/check.yml`) runs Go's vet, tests and build (and checks the generated
+  `keysyms.txt` against the noVNC version `site/index.html` pins), `tsc` and a dry-run bundle of
   the hub, the MCP's pytest and ruff (also on `tools/`), and PSScriptAnalyzer
   (`.github/PSScriptAnalyzerSettings.psd1`). Actions are pinned by commit; Dependabot updates them.
 

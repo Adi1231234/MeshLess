@@ -38,6 +38,12 @@ address every request needs Cloudflare Access's signed token instead (`worker/sr
   `"uninstalled"`), `stateAt` (ISO time or `null`), `connectedAt` (when it last connected;
   `null` when it never has with its current token) and `version` (the `v` it sent then, or
   `null`).
+- `GET /api/devices/connected?id=<id>&after=<ISO time>&wait=<seconds>`: wait for a device to
+  connect. The hub holds the request open and answers with the device, as `GET /api/devices`
+  lists it, the moment it connects after `after` (default: when the request came; at once when
+  its `connectedAt` is already later), or `204` when `wait` seconds (default 60, at most 600)
+  pass first; `404` for an unknown id, `400` for a bad `after` or `wait`. A client that needs a
+  PC back (`tools/rollout/`) waits on this rather than asking again and again.
 - `POST /api/devices {"id"?, "name"}`: enroll a device and get its token. For an id that exists,
   the old token stops working and a connection made with it closes. Without an `id` the hub
   makes a free one from the name (`Front desk` is `front-desk`, then `front-desk-2`; a name with

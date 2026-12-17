@@ -2,11 +2,12 @@
 // they need a device, and the hub only passes signaling messages between them. A socket's tag
 // ("device:<id>" or "client:<uuid>") is who it is; it lasts through hibernation with the socket.
 import { DurableObject } from "cloudflare:workers";
+import { Arrivals } from "./arrivals/arrivals";
 import { bearer, sameDigest, sha256 } from "./auth";
 import type { Env } from "./env";
 import type { DeviceLinks } from "./links";
 import { type Body, enroll, rename } from "./manage/manage";
-import { Registry } from "./registry";
+import { type Device, Registry } from "./registry";
 import { reply } from "./reply";
 import { CloseCode } from "./signal/protocol";
 import { relay, sendJson } from "./signal/relay";
@@ -25,11 +26,13 @@ export class Hub extends DurableObject<Env> {
     close: (id, reason) => this.sockets(id).forEach((ws) => ws.close(CloseCode.ended, reason)),
   };
   private uninstall: Uninstall;
+  private arrivals: Arrivals;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.devices = new Registry(ctx.storage.sql);
     this.uninstall = new Uninstall(this.devices, this.links);
+    this.arrivals = new Arrivals(this.devices, (d) => this.describe(d));
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); // keepalives never wake it
     this.recordOpenSockets();
   }
@@ -49,7 +52,8 @@ export class Hub extends DurableObject<Env> {
     switch (`${request.method} ${url.pathname}`) {
       case "GET /ws/device": return this.acceptDevice(request, id, versionOf(url));
       case "GET /ws/client": return this.accept(`client:${crypto.randomUUID()}`);
-      case "GET /api/devices": return Response.json(this.list());
+      case "GET /api/devices": return Response.json(this.devices.all().map((d) => this.describe(d)));
+      case "GET /api/devices/connected": return this.arrivals.request(id, url);
       case "POST /api/devices": return enroll(this.devices, this.links, await body(request));
       case "PATCH /api/devices": return rename(this.devices, id, await body(request));
       case "DELETE /api/devices": return this.forget(id);
@@ -80,6 +84,7 @@ export class Hub extends DurableObject<Env> {
     const response = this.accept(`${DEVICE}${id}`);
     this.devices.connected(id, version);
     this.uninstall.connected(id);
+    this.arrivals.connected(id);
     return response;
   }
 
@@ -101,11 +106,12 @@ export class Hub extends DurableObject<Env> {
     else ws.close();
   }
 
-  private list() {
-    return this.devices.all().map((d) => ({
+  /** A device as GET /api/devices lists it. */
+  private describe(d: Device) {
+    return {
       id: d.id, name: d.name, online: this.sockets(d.id).length > 0,
       state: d.state, stateAt: isoTime(d.state_at), connectedAt: isoTime(d.connected_at), version: d.version,
-    }));
+    };
   }
 
   /** Takes a device off the list: its token stops working at once, and its open connection is

@@ -12,13 +12,14 @@ import { reply } from "./reply";
 
 export { Hub } from "./hub";
 
+const DEVICE_ROUTES = ["/api/devices", "/api/devices/uninstall", "/api/devices/connected"];
 const isUpgrade = (request: Request) => request.headers.get("Upgrade")?.toLowerCase() === "websocket";
 
 /** What a client may reach, once it is known to be one. */
 async function clientRoute(request: Request, env: Env, hub: DurableObjectStub): Promise<Response | null> {
   const { pathname } = new URL(request.url);
   if (pathname === "/ws/client" && isUpgrade(request)) return hub.fetch(request);
-  if (pathname === "/api/devices" || pathname === "/api/devices/uninstall") return hub.fetch(request);
+  if (DEVICE_ROUTES.includes(pathname)) return hub.fetch(request);
   if (pathname === "/api/installer" && request.method === "POST") return installer(request, env, hub);
   if (pathname === "/api/ice") return Response.json(await iceServers(env));
   return null;

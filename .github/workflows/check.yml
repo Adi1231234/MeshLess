@@ -1,7 +1,8 @@
-# Every pull request and every push to main: the pipe vets, passes its tests and builds; the hub
-# type-checks and bundles (with the install scripts the site's installer carries); the MCP imports
-# and passes its tests and ruff, and so do the tools that use it; every PowerShell script passes
-# PSScriptAnalyzer. Actions are pinned by commit, kept current by dependabot.yml.
+# Every pull request and every push to main: the pipe vets, passes its tests and builds, and its
+# generated keysyms.txt matches the noVNC version the site pins; the hub type-checks and bundles
+# (with the install scripts the site's installer carries); the MCP imports and passes its tests
+# and ruff, and so do the tools that use it; every PowerShell script passes PSScriptAnalyzer.
+# Actions are pinned by commit, kept current by dependabot.yml.
 name: check
 on:
   push:
@@ -20,6 +21,8 @@ jobs:
           cache-dependency-path: pipe/go.sum
       - working-directory: pipe
         run: go vet ./... && go test ./... && go build ./...
+      - working-directory: pipe/internal/screen/input
+        run: go generate . && git diff --exit-code keysyms.txt
   worker:
     runs-on: ubuntu-latest
     steps:

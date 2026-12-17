@@ -2,10 +2,12 @@
 
 // gen_keysyms writes keysyms.txt, the legacy X11 keysyms the viewer can send and the character
 // each stands for, from the very table noVNC picks them with (core/input/keysymdef.js, made from
-// X11's keysymdef.h), at the version the site pins. Run by `go generate` in this folder.
+// X11's keysymdef.h), at the version the site pins: the import map in site/index.html is the one
+// place that version is written. Run by `go generate` in this folder; CI checks the result is current.
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
@@ -17,12 +19,33 @@ import (
 	"strings"
 )
 
-const source = "https://cdn.jsdelivr.net/npm/@novnc/novnc@1.7.0/core/input/keysymdef.js"
+const site = "../../../../site/index.html"
+
+// The site's import map, one JSON object: `"novnc/"` is where every noVNC module is loaded from.
+var importMap = regexp.MustCompile(`(?s)<script type="importmap">(.*?)</script>`)
 
 // "    0x0430: 0x06c1, // XK_Cyrillic_a": a code point, then the keysym noVNC sends for it.
 var entry = regexp.MustCompile(`(?m)^\s*0x([0-9a-f]+): 0x([0-9a-f]+),`)
 
+// keysymdefURL is noVNC's keysymdef.js at the version the site loads.
+func keysymdefURL() string {
+	page, err := os.ReadFile(site)
+	if err != nil {
+		log.Fatal(err)
+	}
+	m := importMap.FindSubmatch(page)
+	if m == nil {
+		log.Fatalf("%s has no import map", site)
+	}
+	var imports struct{ Imports map[string]string }
+	if err := json.Unmarshal(m[1], &imports); err != nil || imports.Imports["novnc/"] == "" {
+		log.Fatalf("%s: no \"novnc/\" in its import map (%v)", site, err)
+	}
+	return imports.Imports["novnc/"] + "core/input/keysymdef.js"
+}
+
 func main() {
+	source := keysymdefURL()
 	reply, err := http.Get(source)
 	if err != nil {
 		log.Fatal(err)
