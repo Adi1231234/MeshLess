@@ -6,8 +6,9 @@ import asyncio
 from fake_sftp import FakeSFTP, reach
 from mcp.client.client import Client
 
-from meshless_mcp import files, tools  # noqa: F401  importing registers the tools
+from meshless_mcp import tools  # noqa: F401  importing registers the tools
 from meshless_mcp.app import mcp
+from meshless_mcp.transfer import files
 
 
 def _call(tool: str, **arguments) -> tuple[bool, str]:

@@ -9,7 +9,11 @@ def succeeded(reply: Reply) -> bool:
 
 
 def summary(replies: dict[str, Reply], done: str, not_done: str) -> str:
-    """`done` with the PCs where the command succeeded, then `not_done` with why it did not elsewhere."""
+    """`done` with the PCs where the command succeeded, then `not_done` with why it did not elsewhere,
+    as plain text: "shown on pc-1, pc-2; not shown on pc-3 (denied)"."""
     worked = [device for device, reply in replies.items() if succeeded(reply)]
-    failed = {device: reply["result"].strip() for device, reply in replies.items() if not succeeded(reply)}
-    return f"{done} {worked}" + (f"; {not_done}: {failed}" if failed else "")
+    failed = [f"{device} ({' '.join(reply['result'].split()) or 'no reason given'})"
+              for device, reply in replies.items() if not succeeded(reply)]
+    parts = [f"{done} {', '.join(worked)}"] if worked else []
+    parts += [f"{not_done} on {', '.join(failed)}"] if failed else []
+    return "; ".join(parts) or "no PCs given"

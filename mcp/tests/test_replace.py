@@ -8,17 +8,16 @@ import asyncssh
 import pytest
 from fake_sftp import FakeSFTP, reach
 
-from meshless_mcp import cancel, files, replace
+from meshless_mcp import cancel
+from meshless_mcp.transfer import SUFFIX, files, part_name, replace
 
 
 def _parts(names) -> list[str]:
-    return [n for n in names if n.endswith(replace.SUFFIX)]
+    return [n for n in names if n.endswith(SUFFIX)]
 
 
-def test_part_name_is_beside_its_target_and_fresh():
-    one, two = replace.part_name("/C:/a/f.bin"), replace.part_name("/C:/a/f.bin")
-    assert one.startswith("/C:/a/f.bin.") and one.endswith(replace.SUFFIX)
-    assert one != two
+def test_part_name_is_beside_its_target_and_the_same_each_try():
+    assert part_name("/C:/a/f.bin") == "/C:/a/f.bin" + SUFFIX == part_name("/C:/a/f.bin")
 
 
 def test_upload_renames_the_complete_part_over_the_target(tmp_path, monkeypatch):
@@ -69,9 +68,9 @@ def test_download_replaces_the_local_file_only_when_complete(tmp_path):
     target = tmp_path / "f.bin"
     target.write_bytes(b"old")
     with pytest.raises(asyncssh.SFTPNoSuchFile):
-        asyncio.run(replace.get(sftp, "/C:/missing.bin", target))
+        asyncio.run(replace.Mover("pc-1", sftp).get("/C:/missing.bin", target, 3))
     assert target.read_bytes() == b"old"
-    asyncio.run(replace.get(sftp, "/C:/f.bin", target))
+    asyncio.run(replace.Mover("pc-1", sftp).get("/C:/f.bin", target, 3))
     assert target.read_bytes() == b"new"
     assert [p.name for p in tmp_path.iterdir()] == ["f.bin"]
 
@@ -84,7 +83,7 @@ def test_a_failed_download_leaves_no_part(tmp_path):
         raise asyncssh.ConnectionLost("cut")
     sftp.get = fail_midway
     with pytest.raises(asyncssh.ConnectionLost):
-        asyncio.run(replace.get(sftp, "/C:/f.bin", tmp_path / "f.bin"))
+        asyncio.run(replace.Mover("pc-1", sftp).get("/C:/f.bin", tmp_path / "f.bin", 3))
     assert list(tmp_path.iterdir()) == []
 
 
@@ -113,4 +112,5 @@ def test_a_file_uploaded_to_a_folder_lands_inside_it(tmp_path, monkeypatch):
     reach(monkeypatch, files, sftp)
     asyncio.run(files.upload("pc-1", str(tmp_path / "f.bin"), r"C:\to"))
     asyncio.run(files.upload("pc-1", str(tmp_path / "f.bin"), r"C:\to\new\g.bin"))
-    assert sftp.files == {"/C:/to/f.bin": b"new", "/C:/to/new/g.bin": b"new"}
+    asyncio.run(files.upload("pc-1", str(tmp_path / "f.bin"), "C:\\to\\made\\"))
+    assert sftp.files == {"/C:/to/f.bin": b"new", "/C:/to/new/g.bin": b"new", "/C:/to/made/f.bin": b"new"}

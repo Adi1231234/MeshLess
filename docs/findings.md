@@ -146,9 +146,9 @@ Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, thr
 - Many small files were far below the line. asyncssh's recursive copy takes one file at a time
   and each costs 3-4 round trips (open, write or read, close): 320 files of 16 KB took 15.7 s up
   (0.33 MB/s) and 19.5 s down. The MCP now walks the folder itself and keeps 32 files in flight,
-  each still copied by asyncssh (`mcp/src/meshless_mcp/tree.py`): 1.2-1.4 s up, 5.5 s down
-  (72% of the store's upload). On an emulated link 16 in flight was 30% slower uploading and 64
-  no faster than 32. More SFTP sessions in parallel did not help.
+  each still copied by asyncssh (`mcp/src/meshless_mcp/transfer/tree.py`): 1.2-1.4 s up, 5.5 s
+  down (72% of the store's upload). On an emulated link 16 in flight was 30% slower uploading
+  and 64 no faster than 32. More SFTP sessions in parallel did not help.
 - asyncssh's `makedirs` tries each folder from the drive down, two round trips each, even when
   all exist (215 ms); an `isdir` first makes one 1 KB `upload_file` 134 ms instead of 351.
 - pkg/sftp's `WindowsRootEnumeratesDrives` (`/` lists the drives) is not used: its `stat` of
@@ -168,6 +168,27 @@ Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, thr
   slowed a lone upload (6.8 MB/s against 4.2-5.9 and 2.4-2.9). pion's defaults stay. The fix is
   pacing or a delay-based congestion control, which pion/sctp lacks (pion/sctp#458 is open);
   a smaller fixed window would cap fast or distant paths instead.
+
+### Skipping, packing and going on (2026-12-18)
+
+Measured from the laptop to an office PC (not a store one), through the MCP, before and after
+`mcp/src/meshless_mcp/transfer/` (upload then download, seconds):
+
+- A 16.8 MB text log, packed to 0.51 MB: 13.6 and 18.5 before, 5.7 and 4.2 after.
+- A 13.6 MB exe, packed to 5.5 MB: 6.8 and 15.8 before, 11.4 and 9.4 after. Timed step by step
+  the packed upload is 3.0 s (pack 1.2, send 1.3, unpack on the PC 0.5) against 3.6 s for
+  asyncssh's own put, so the 11.4 was the link's ups and downs, not the packing.
+- A 37.9 MB zip, not packed (its samples save under a fifth): 15.4 and 46.7 before, 18.1 and 35.7
+  after.
+- A 93.4 MB exe, packed to 35.9 MB: 42.2 and 94.3 before, 21.0 and 37.2 after.
+- The same file again, already there unchanged: 1.0-1.8 s up, 2.4-3.6 s down for any of them,
+  mostly the PowerShell call that hashes it on the PC.
+- A download cut after 12 s kept an 8 MiB part; the next try went on from byte 4,194,304 (one
+  chunk back, `pump.start`) and the file matched. An upload cut midway went on from 32 MiB.
+- Limits in MeshLess-pipe, left as they are: its SSH server offers no compression (Go's
+  x/crypto/ssh has only `none`), so packing is done by the MCP and PowerShell around SFTP; and
+  pkg/sftp offers no hash extension (`check-file`, `md5-hash`) or `limits@openssh.com`, so the
+  PC's hashes come from a PowerShell call and asyncssh stays at 16 KiB requests, 128 in flight.
 
 ### A download while the screen is watched (2026-12)
 
@@ -336,9 +357,11 @@ Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, thr
   character in its keysymdef table noVNC sends the old X11 keysym (Cyrillic 0x06xx, Greek 0x07xx,
   Arabic 0x05xx), which the helper maps back from the same table. noVNC has no local zoom: a
   pinch reaches the PC as Ctrl+wheel.
-- Typed text that shows late in the new Windows 11 Notepad is not the pipe's lag (tested
-  2026-12-17): a low-level keyboard hook on the PC saw every key `SendInput`ed within about
-  0.1 s of the viewer sending it, in order, yet Notepad (`RichEditD2DPT`) took some keys only
-  when later ones came, and Ctrl+W not at all; a classic Edit control (the Run box) got the same
-  keys at once. To tell the two apart, read the control's text on the PC (`WM_GETTEXT`), not the
-  picture.
+- Typed text that showed late in the new Windows 11 Notepad was how the keys were injected
+  (tested 2026-12-17): a low-level keyboard hook on the PC saw every key `SendInput`ed within
+  about 0.1 s of the viewer sending it, in order, yet with the keys injected all at once Notepad
+  (`RichEditD2DPT`) took some only when later ones came, and Ctrl+W not at all; a classic Edit
+  control (the Run box) got the same keys at once. The pipe now sends key events at least 8 ms
+  apart, as a USB keyboard does (`pipe/internal/screen/input/pace.go`, PR #50), and Notepad takes
+  each key as it comes. To check what a control really got, read its text on the PC
+  (`WM_GETTEXT`), not the picture.

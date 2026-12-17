@@ -20,8 +20,8 @@ or download_file with those ids. Pass several ids to run on many PCs at once.
 
 run_command runs as SYSTEM, in a session with no desktop, so nothing appears on the screen of
 whoever is at the PC. run_command_as_user runs as the person signed in at the screen, for
-their own settings and programs. device_toast shows them a notification. device_power refuses
-without confirm=True: always ask the user first, someone may be working at that PC.
+their own settings and programs. device_toast shows them a notification. device_power (reboot, shutdown,
+sleep) refuses without confirm=True: always ask the user first, someone may be working at that PC.
 """
 
 
