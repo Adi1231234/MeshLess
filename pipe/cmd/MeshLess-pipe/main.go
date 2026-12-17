@@ -12,7 +12,7 @@ package main
 import (
 	"context"
 	"flag"
-	"log"
+	"fmt"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -85,7 +85,10 @@ func loadConfig(args []string) (string, serve.Config) {
 	return abs, cfg
 }
 
+// fail ends the program with message as the last line of its stderr, plain: the program that
+// started it shows that line as the reason (the MCP does), and the service's log has its own
+// timestamps.
 func fail(message string) {
-	log.SetOutput(os.Stderr)
-	log.Fatal(message)
+	fmt.Fprintln(os.Stderr, message)
+	os.Exit(1)
 }
