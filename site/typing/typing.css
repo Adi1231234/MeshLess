@@ -1,0 +1,14 @@
+/* The hidden field the phone's keyboard types into, and the row of extra keys under the screen. */
+#typing {
+  position: absolute; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0;
+  opacity: 0; resize: none; pointer-events: none;
+  font-size: 16px; /* iOS zooms the page into a field with smaller text */
+}
+
+.softkeys {
+  display: flex; gap: 6px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none;
+  padding: 6px max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+  border-top: 1px solid var(--line); background: var(--surface);
+}
+.softkeys .btn { flex: none; min-width: 44px; padding: 0 12px; font-size: 15px; }

@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f8fafc">
   <title>MeshLess</title>
@@ -16,6 +16,9 @@
   <link rel="stylesheet" href="screen.css">
   <link rel="stylesheet" href="theme/switcher.css">
   <link rel="stylesheet" href="keyboard/keyboard.css">
+  <link rel="stylesheet" href="touch/touch.css">
+  <link rel="stylesheet" href="typing/typing.css">
+  <script type="importmap">{ "imports": { "novnc/": "https://cdn.jsdelivr.net/npm/@novnc/novnc@1.7.0/" } }</script>
   <script type="module" src="app.js"></script>
   <script type="module" src="theme/switcher.js"></script>
 </head>
@@ -35,6 +38,10 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
     <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></symbol>
+    <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6M11 8v6"/></symbol>
+    <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   </svg>
 
   <section id="list">
@@ -57,21 +64,44 @@
     <nav class="bar">
       <button id="disconnect" class="btn compact" data-i18n-label="screen.disconnectLabel"><svg class="i mirror"><use href="#i-back"/></svg><span class="label" data-i18n="screen.disconnect"></span></button>
       <p class="who"><span class="dot"></span><strong id="title"></strong></p>
-      <button id="cad" class="btn" disabled><svg class="i"><use href="#i-keys"/></svg>Ctrl+Alt+Del</button>
-      <button id="keys" class="btn icon" data-i18n-label="keys.capture" aria-pressed="false" hidden><svg class="i"><use href="#i-command"/></svg></button>
+      <button id="keyboard" class="btn icon toggle touch-only" data-live disabled data-i18n-label="typing.keyboard" aria-pressed="false"><svg class="i"><use href="#i-keys"/></svg></button>
+      <button id="zoom" class="btn icon touch-only" data-live disabled data-i18n-label="touch.realSize" aria-pressed="false">
+        <svg class="i enter"><use href="#i-zoom-in"/></svg><svg class="i leave"><use href="#i-zoom-out"/></svg>
+      </button>
+      <button id="cad" class="btn" data-live disabled><svg class="i"><use href="#i-keys"/></svg>Ctrl+Alt+Del</button>
+      <button id="keys" class="btn icon toggle" data-i18n-label="keys.capture" aria-pressed="false" hidden><svg class="i"><use href="#i-command"/></svg></button>
       <button id="fullscreen" class="btn icon" data-i18n-label="screen.fullscreen" aria-pressed="false">
         <svg class="i enter"><use href="#i-expand"/></svg><svg class="i leave"><use href="#i-shrink"/></svg>
       </button>
+      <button id="fold-bar" class="btn icon touch-only" data-i18n-label="touch.foldBar"><svg class="i"><use href="#i-up"/></svg></button>
     </nav>
     <div class="stage">
       <div id="screen" dir="ltr"></div>
-      <p id="keys-hint" class="keys-hint" role="status" hidden>כל קיצורי המקלדת עוברים עכשיו למחשב. כדי לצאת, להחזיק את Esc.</p>
+      <p id="keys-hint" class="keys-hint" role="status" data-i18n="keys.hint" hidden></p>
       <div class="overlay">
         <span class="spinner"></span>
         <p id="status" role="status"></p>
         <button id="retry" class="btn primary"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="screen.retry"></span></button>
       </div>
+      <button id="unfold-bar" class="btn" data-i18n-label="touch.unfoldBar"><svg class="i"><use href="#i-down"/></svg></button>
     </div>
+    <div id="softkeys" class="softkeys" dir="ltr" role="toolbar" data-i18n-label="typing.softkeys" hidden>
+      <button id="phone-keyboard" class="btn key toggle" type="button" data-i18n-label="typing.phoneKeyboard" aria-pressed="false"><svg class="i"><use href="#i-keys"/></svg></button>
+    </div>
+    <textarea id="typing" aria-hidden="true" tabindex="-1" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+    <dialog id="hint" aria-labelledby="hint-title">
+      <h2 id="hint-title" data-i18n="touch.hint.title"></h2>
+      <ul>
+        <li><strong data-i18n="touch.hint.tap"></strong> <span data-i18n="touch.hint.click"></span></li>
+        <li><strong data-i18n="touch.hint.longPress"></strong> <span data-i18n="touch.hint.rightClick"></span></li>
+        <li><strong data-i18n="touch.hint.drag"></strong> <span data-i18n="touch.hint.dragAction"></span></li>
+        <li><strong data-i18n="touch.hint.twoFingers"></strong> <span data-i18n="touch.hint.scroll"></span></li>
+        <li><strong data-i18n="touch.hint.pinch"></strong> <span data-i18n="touch.hint.zoom"></span></li>
+        <li><strong data-i18n="touch.hint.magnifier"></strong> <span data-i18n="touch.hint.size"></span></li>
+        <li><strong data-i18n="touch.hint.keyboard"></strong> <span data-i18n="touch.hint.typing"></span></li>
+      </ul>
+      <form method="dialog"><button class="btn primary" data-i18n="touch.hint.ok"></button></form>
+    </dialog>
   </section>
 
   <template id="card">

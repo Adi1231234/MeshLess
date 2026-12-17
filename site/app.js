@@ -7,7 +7,9 @@ import { setupPicker } from "./i18n/picker.js";
 import { setupLanguage } from "./i18n/setup.js";
 import { setText } from "./i18n/text.js";
 import { setupKeyCapture } from "./keyboard/capture.js";
-import { ctrlAltDel, endScreen, focusScreen, retryScreen, showScreen } from "./screen.js";
+import { ctrlAltDel, currentRfb, endScreen, focusScreen, retryScreen, showScreen } from "./screen.js";
+import { setupTouch } from "./touch/setup.js";
+import { setupTyping } from "./typing/setup.js";
 
 function greet() {
   const hour = new Date().getHours();
@@ -41,5 +43,7 @@ document.addEventListener("visibilitychange", () => {
 });
 setupFullscreen();
 setupKeyCapture(focusScreen);
+setupTouch(currentRfb);
+setupTyping(currentRfb);
 greet();
 refresh();

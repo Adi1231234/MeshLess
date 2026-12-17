@@ -50,6 +50,7 @@ body {
 }
 /* Icons that point along the line (back, go) are drawn for right-to-left. */
 [dir="ltr"] .i.mirror { scale: -1 1; }
+.btn.toggle[aria-pressed="true"] { color: var(--on-brand); border-color: transparent; background: var(--brand); }
 .btn.primary {
   border: 0; color: var(--on-brand); background: var(--brand);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent);

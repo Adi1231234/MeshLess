@@ -30,6 +30,7 @@ var specialKeys = map[uint32]key{
 // them (and digits always, for PIN boxes); other characters are typed as themselves, whatever
 // the PC's keyboard layout. ok is false for keysyms this does not know.
 func keyFor(keysym uint32, shortcut bool) (k key, ok bool) {
+	keysym = controlKeysym(keysym)
 	if k, ok := specialKeys[keysym]; ok {
 		return k, true
 	}

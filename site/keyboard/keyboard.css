@@ -1,5 +1,4 @@
-/* The "all shortcuts to the PC" button, lit while on, and the hint it shows when turned on. */
-#keys[aria-pressed="true"] { color: #fff; border-color: transparent; background: var(--brand); }
+/* The hint the "all shortcuts to the PC" button (a .toggle) shows when it is turned on. */
 
 .keys-hint {
   position: absolute; inset-block-end: 24px; inset-inline: 16px; width: fit-content; margin: 0 auto;
