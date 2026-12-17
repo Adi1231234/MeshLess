@@ -59,10 +59,8 @@ func keysymRune(keysym uint32) rune {
 	switch {
 	case keysym >= 0x20 && keysym <= 0x7e, keysym >= 0xa0 && keysym <= 0xff: // Latin-1
 		return rune(keysym)
-	case keysym >= 0xce0 && keysym <= 0xcfa: // Hebrew
-		return rune(0x5d0 + keysym - 0xce0)
 	case keysym&0xff000000 == 0x01000000: // any Unicode character
 		return rune(keysym & 0xffffff)
 	}
-	return 0
+	return legacyKeysyms[keysym] // Cyrillic, Greek, Arabic, Hebrew...: 0 when unknown
 }

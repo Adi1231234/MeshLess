@@ -58,7 +58,10 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   the QEMU Extended Key Event (`qemukeys.go`), so each key comes with its physical scan code and
   is typed by it: the PC's own layout makes the character and every shortcut is the PC's
   (Ctrl+=, Win+.). A key without one (a phone's keyboard) is typed by its keysym as before.
-  When the viewer leaves, every key and button it left down is let go.
+  For a character in noVNC's keysym table (Cyrillic, Greek, Arabic, Hebrew...) noVNC sends the
+  old X11 keysym, not the Unicode one; `keysyms.txt` maps each back to its character. It is made
+  by `go generate` (`gen_keysyms.go`) from noVNC's own `core/input/keysymdef.js` at the version
+  the site pins. When the viewer leaves, every key and button it left down is let go.
   Windows ignores Ctrl+Alt+Del and Win+L from `SendInput`, so the helper carries those out itself
   (`shortcuts.go`): the service sends the first, `LockWorkStation` does the second.
 - `internal/svc`: the Windows service and its log.
