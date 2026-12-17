@@ -248,6 +248,15 @@ Measured from the laptop to an office PC (not a store one), through the MCP, bef
   a 2 KB update 35 ms (35); the download 1.10 MB/s alone, 1.11 with a still screen, 1.09 with
   small updates (1.11, 1.11, 1.09), 0.65 with the 160 KB update every 100 ms (0.81), which is the
   screen taking the line it asks for.
+- With v0.8.13 on a store PC through the MCP, 20 MB downloads at night: the whole screen (228
+  KB) asked every 100 ms took 264-278 ms median during the download (p90 290-321), against 218
+  idle (before: about 0.4 s against 0.2). A small update, the pointer's 4 KB shape sent when a
+  pointer move changes it, took 50 ms median during the download (p90 86, max 190), against 25
+  idle. The download ran 1.07-1.10 MB/s alone, 1.00 with the small updates, 0.34-0.51 with the
+  whole screen every 100 ms.
+- The pointer is not in the picture (`screen/cursor.go`), so moving it changes no tile: a probe
+  for one small update must move it between places with different pointer shapes and ask for
+  the VMware cursor pseudo-encoding.
 
 ## The screen
 
