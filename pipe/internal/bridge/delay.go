@@ -17,16 +17,21 @@ import (
 // a round trip alone it cannot tell a queue on the way back from its own, as RFC 6817 says
 // (section 3.1). Always on, a store PC's downloads ran 7-13% slower than with the megabyte, so
 // it is kept for when someone waits on the screen.
+//
+// A screen sizes its own limit the same way, so its pictures wait little and still fill the
+// line, and does not yield: while one has more to send than its limit lets out (held), every
+// bulk limit drops to one message.
 const (
 	target = 25 * time.Millisecond // the queueing a transfer may add; RFC 6817 allows up to 100
-	// One message: a busy screen, held to 32 KB (Live), then gets most of a slow line.
+	// One message: all a transfer keeps waiting while a screen is held back.
 	minHigh = chunk
 	maxHigh = 1 << 20 // the old fixed window: a megabyte keeps a long, fast path busy
 )
 
 type delayed struct {
-	limit float64
-	marks []mark // writes not acknowledged yet
+	screen bool // a screen's own limit (Live), which never yields
+	limit  float64
+	marks  []mark // writes not acknowledged yet
 	// base is the lowest delay seen: the path with empty queues. It is never forgotten, unlike
 	// RFC 6817's ten minutes of minima, which drift up while the queue is held at the target;
 	// a channel lasts one connection, and a new one learns a changed path again.
@@ -44,8 +49,13 @@ type mark struct {
 func newDelayed() *delayed { return &delayed{limit: minHigh} }
 
 func (d *delayed) high() uint64 {
-	if watched.Load() == 0 {
+	switch {
+	case d.screen:
+		return uint64(d.limit)
+	case watched.Load() == 0:
 		return maxHigh
+	case held.Load() > 0:
+		return minHigh
 	}
 	return uint64(d.limit)
 }

@@ -32,7 +32,7 @@ func Run(dc *webrtc.DataChannel, raw io.ReadWriteCloser, conn io.ReadWriteCloser
 	// whose peer connection ended never drains: the side waiting for room stops when Run does.
 	ended := make(chan struct{})
 	done := make(chan struct{}, 2)
-	go func() { toChannel(dc, raw, conn, w.limit(), drained, ended); done <- struct{}{} }()
+	go func() { toChannel(dc, raw, conn, w, drained, ended); done <- struct{}{} }()
 	go func() { fromChannel(conn, raw); done <- struct{}{} }()
 	<-done
 	close(ended)
@@ -40,14 +40,15 @@ func Run(dc *webrtc.DataChannel, raw io.ReadWriteCloser, conn io.ReadWriteCloser
 	_ = raw.Close()
 }
 
-func toChannel(dc *webrtc.DataChannel, raw io.Writer, conn io.Reader, lim limit,
+func toChannel(dc *webrtc.DataChannel, raw io.Writer, conn io.Reader, w Window,
 	drained, ended <-chan struct{}) {
+	lim := w.limit()
 	buf := make([]byte, chunk)
 	var sent uint64
 	for {
 		n, err := conn.Read(buf)
 		if n > 0 {
-			if !room(dc, lim, sent, drained, ended) {
+			if !room(dc, lim, w.live, sent, drained, ended) {
 				return
 			}
 			if _, werr := raw.Write(buf[:n]); werr != nil {
@@ -63,8 +64,15 @@ func toChannel(dc *webrtc.DataChannel, raw io.Writer, conn io.Reader, lim limit,
 }
 
 // room waits while more than the limit waits in the channel, and tells the limit each time the
-// channel drains to it; false once Run ended.
-func room(dc *webrtc.DataChannel, lim limit, sent uint64, drained, ended <-chan struct{}) bool {
+// channel drains to it; false once Run ended. A screen that waits here counts as held back
+// (held), which the bulk channels yield to.
+func room(dc *webrtc.DataChannel, lim limit, live bool, sent uint64, drained, ended <-chan struct{}) bool {
+	waiting := false
+	defer func() {
+		if waiting {
+			held.Add(-1)
+		}
+	}()
 	for {
 		high := lim.high()
 		dc.SetBufferedAmountLowThreshold(high)
@@ -74,6 +82,10 @@ func room(dc *webrtc.DataChannel, lim limit, sent uint64, drained, ended <-chan 
 		}
 		if dc.BufferedAmount() <= high {
 			return true
+		}
+		if live && !waiting {
+			waiting = true
+			held.Add(1)
 		}
 		select {
 		case <-drained:

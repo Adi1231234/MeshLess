@@ -49,6 +49,20 @@ func TestDelayedKeepsTheMegabyteWhileNoScreenIsWatched(t *testing.T) {
 	}
 }
 
+// A screen's limit grows to fill a fast line, which the old fixed 32 KB used a quarter of, keeps
+// its own queue short, and does not drop for itself while it is held back.
+func TestAScreenFillsAFastLineWithAShortQueue(t *testing.T) {
+	defer watch()()
+	held.Add(1)
+	defer held.Add(-1)
+	l := &link{rate: 10.6e6, rtt: 13 * time.Millisecond}
+	rate, _, p90 := l.run(Live.limit(), 10.6e6*16)
+	if rate < 0.95*l.rate || p90 > 2*target {
+		t.Errorf("%.2f MB/s with queue p90 %v, want at least %.2f and at most %v",
+			rate/1e6, p90, 0.95*l.rate/1e6, 2*target)
+	}
+}
+
 // What the old fixed megabyte did on the store's upload: most of a second of queue.
 func TestFixedMegabyteQueuesForMostOfASecond(t *testing.T) {
 	l := &link{rate: 1.3e6, rtt: 13 * time.Millisecond}
@@ -78,3 +92,25 @@ func TestDelayedForgetsAcknowledgedWrites(t *testing.T) {
 		t.Errorf("%d writes remembered, want at most 1", len(d.marks))
 	}
 }
+
+// While a screen has more to send than its window lets out, a transfer lets only one message
+// wait, however far its limit had grown, and grows back to it once the screen is through.
+func TestDelayedYieldsToAHeldBackScreen(t *testing.T) {
+	defer watch()()
+	d := &delayed{limit: maxHigh / 2}
+	held.Add(1)
+	if d.high() != minHigh {
+		t.Errorf("limit %d while a screen is held back, want %d", d.high(), minHigh)
+	}
+	held.Add(-1)
+	if d.high() != maxHigh/2 {
+		t.Errorf("limit %d once the screen is through, want %d", d.high(), maxHigh/2)
+	}
+}
+
+// fixed is a limit that never changes.
+type fixed uint64
+
+func (f fixed) high() uint64                 { return uint64(f) }
+func (fixed) wrote(_, _ uint64, _ time.Time) {}
+func (fixed) acked(uint64, time.Time)        {}
