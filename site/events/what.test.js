@@ -1,0 +1,44 @@
+// CI runs it: node --test "site/**/*.test.js".
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { whatHappened, whoDidIt } from "./what.js";
+
+const entry = (type, extra = {}) => ({ id: 1, at: "2026-01-01T00:00:00.000Z", device: "pc-1", type, ...extra });
+
+test("a connection says the version it runs, when it said one", () => {
+  assert.deepEqual(whatHappened(entry("connected", { detail: { version: "1.2.3" } })), [
+    "events.what.connectedVersion",
+    { version: "1.2.3" },
+  ]);
+  assert.deepEqual(whatHappened(entry("connected", { detail: {} })), ["events.what.connected"]);
+});
+
+test("a disconnection says its code, and its reason when there is one", () => {
+  const [key, values] = whatHappened(entry("disconnected", { detail: { code: 1006, reason: "" } }));
+  assert.equal(key, "events.what.disconnected");
+  assert.equal(values.code, 1006);
+  assert.equal(whatHappened(entry("disconnected", { detail: { code: 4000, reason: "replaced" } }))[0], "events.what.disconnectedReason");
+});
+
+test("a rename names the old name, and an uninstall says where it was asked", () => {
+  assert.deepEqual(whatHappened(entry("renamed", { detail: { from: "old" } })), ["events.what.renamed", { from: "old" }]);
+  assert.deepEqual(whatHappened(entry("uninstalled", { detail: { removed: true } })), ["events.what.uninstalledAsked"]);
+  assert.deepEqual(whatHappened(entry("uninstalled", { detail: { removed: false } })), ["events.what.uninstalledAtPc"]);
+});
+
+test("a session is a screen from the site and a connection from a client program", () => {
+  assert.deepEqual(whatHappened(entry("session", { actor: "person@example.com" })), ["events.what.sessionScreen"]);
+  assert.deepEqual(whatHappened(entry("session", { actor: "client" })), ["events.what.sessionClient"]);
+});
+
+test("what a PC reported, and a type this page does not know, are named as they came", () => {
+  assert.deepEqual(whatHappened(entry("device.file-sent")), ["events.what.reported", { event: "file-sent" }]);
+  assert.deepEqual(whatHappened(entry("something-new")), ["events.what.other", { type: "something-new" }]);
+  assert.deepEqual(whatHappened(entry("constructor")), ["events.what.other", { type: "constructor" }]);
+});
+
+test("who did it: the PC itself, the client token's holder, or the person's email", () => {
+  assert.deepEqual(whoDidIt(null), ["events.who.pc"]);
+  assert.deepEqual(whoDidIt("client"), ["events.who.client"]);
+  assert.equal(whoDidIt("person@example.com"), null);
+});

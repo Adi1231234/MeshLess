@@ -1,5 +1,5 @@
 /* The screen view: a slim bar above the PC's picture, which takes all the room left. */
-body[data-view="list"] #viewer, body[data-view="screen"] #list { display: none; }
+body:not([data-view="screen"]) #viewer, body[data-view="screen"] #list { display: none; }
 body[data-view="screen"] { height: 100dvh; overflow: hidden; overscroll-behavior: none; }
 
 /* It keeps to the area the phone's keyboard leaves visible (typing/visible-area.js). */

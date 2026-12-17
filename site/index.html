@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="touch/touch.css">
   <link rel="stylesheet" href="typing/typing.css">
   <link rel="stylesheet" href="manage/manage.css">
+  <link rel="stylesheet" href="events/events.css">
   <script src="theme/browser-bar.js"></script>
   <script type="importmap">{ "imports": { "novnc/": "https://cdn.jsdelivr.net/npm/@novnc/novnc@1.7.0/" } }</script>
   <script type="module" src="i18n/setup.js"></script>
@@ -53,6 +54,7 @@
     <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5M12 7v5l4 2"/></symbol>
     <symbol id="i-more" viewBox="0 0 24 24"><path d="M12 6h.01M12 12h.01M12 18h.01" stroke-width="3"/></symbol>
   </svg>
   <section id="list">
@@ -62,6 +64,7 @@
         <label class="btn language"><svg class="i"><use href="#i-globe"/></svg><select id="language" data-i18n-label="language"></select></label>
         <button id="add-pc" class="btn primary compact" data-i18n-label="manage.add.button"><svg class="i"><use href="#i-plus"/></svg><span class="label" data-i18n="manage.add.button"></span></button>
         <button id="refresh" class="btn compact" data-i18n-label="list.refresh"><svg class="i"><use href="#i-refresh"/></svg><span class="label" data-i18n="list.refresh"></span></button>
+        <button id="show-log" class="btn icon" data-i18n-label="events.button"><svg class="i"><use href="#i-history"/></svg></button>
         <button id="appearance" class="btn icon" data-i18n-label="theme.button" aria-haspopup="dialog"><svg class="i"><use href="#i-palette"/></svg></button>
         <a id="sign-out" class="btn icon" href="/cdn-cgi/access/logout" data-i18n-label="manage.signOut"><svg class="i"><use href="#i-out"/></svg></a>
       </div>
@@ -69,6 +72,18 @@
     <h1 id="hello"></h1>
     <p id="summary" role="status" data-i18n="list.loading"></p>
     <ul id="devices" data-i18n-label="list.devices"></ul>
+  </section>
+
+  <section id="log">
+    <header class="top">
+      <button id="log-back" class="btn compact" data-i18n-label="events.back"><svg class="i mirror"><use href="#i-back"/></svg><span class="label" data-i18n="events.back"></span></button>
+    </header>
+    <h1 data-i18n="events.button"></h1>
+    <label class="log-filter"><span data-i18n="events.filter"></span><select id="log-pc"></select></label>
+    <p id="log-status" role="status"></p>
+    <ol id="log-entries" data-i18n-label="events.entries"></ol>
+    <button id="log-older" class="btn" type="button" data-i18n="events.older" hidden></button>
+    <p class="log-keep" data-i18n="events.keep"></p>
   </section>
 
   <section id="viewer" data-state="connecting">
@@ -110,6 +125,10 @@
       <span class="state"><span class="dot"></span><span class="label"></span></span>
       <svg class="i go mirror"><use href="#i-go"/></svg>
     </button><button class="btn icon more" type="button"><svg class="i"><use href="#i-more"/></svg></button></li>
+  </template>
+
+  <template id="log-entry">
+    <li><time></time><span class="pc"></span><span class="what"></span><span class="who"></span></li>
   </template>
 
   <dialog id="ask" class="sheet" aria-labelledby="ask-title">

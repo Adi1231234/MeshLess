@@ -1,0 +1,37 @@
+{
+  "events": {
+    "button": "Журнал событий",
+    "back": "Назад к списку",
+    "filter": "Компьютер",
+    "allPcs": "Все компьютеры",
+    "loading": "Загружаю журнал...",
+    "empty": "Пока ничего не записано",
+    "failed": "Не удалось загрузить журнал: {{reason}}",
+    "older": "Показать более ранние",
+    "entries": "События журнала",
+    "keep": "Журнал хранит последние 90 дней.",
+    "at": "{{at, datetime(dateStyle: short; timeStyle: medium)}}",
+    "what": {
+      "connected": "Подключился",
+      "connectedVersion": "Подключился, версия {{version}}",
+      "disconnected": "Отключился (код {{code}})",
+      "disconnectedReason": "Отключился (код {{code}}: {{reason}})",
+      "enrolled": "Добавлен в список",
+      "claimed": "Установлен: установщик запущен",
+      "renamed": "Переименован, прежнее имя {{from}}",
+      "deleted": "Убран из списка",
+      "uninstallRequested": "Запрошено удаление",
+      "uninstallCancelled": "Удаление отменено",
+      "uninstalledAsked": "MeshLess удалён по запросу, компьютер убран из списка",
+      "uninstalledAtPc": "MeshLess удалён на самом компьютере",
+      "sessionScreen": "Открыт экран",
+      "sessionClient": "Открыто подключение из командного инструмента",
+      "reported": "Компьютер сообщил: {{event}}",
+      "other": "{{type}}"
+    },
+    "who": {
+      "pc": "Сам компьютер",
+      "client": "Командный инструмент (ключ клиента)"
+    }
+  }
+}

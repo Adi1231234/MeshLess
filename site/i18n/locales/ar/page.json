@@ -28,7 +28,9 @@
   },
   "device": {
     "online": "متصل",
-    "offline": "غير متصل"
+    "offline": "غير متصل",
+    "offlineSince": "غير متصل منذ {{at, datetime(timeStyle: short)}}",
+    "offlineSinceDay": "غير متصل منذ {{at, datetime(dateStyle: short; timeStyle: short)}}"
   },
   "screen": {
     "disconnect": "قطع الاتصال",

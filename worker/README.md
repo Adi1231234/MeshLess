@@ -9,6 +9,16 @@ directly.
 The routes, the signaling messages, the errors and the close codes are specified in
 `docs/protocol.md`; the hub's side of the messages is `src/signal/protocol.ts`.
 
+## The site's live list and the event log
+
+The site's open pages keep a socket to the hub (`GET /ws/watch`, `src/watch/`): the hub sends the
+whole list on open and after every change, and each new log entry, so a page never asks again.
+The event log (`src/events/`) is a table in the Durable Object's SQLite, kept 90 days: devices
+connecting and disconnecting (`src/presence.ts`), each route that changed a device
+(`events/changes.ts`), each session a client opened and what a device reports of itself
+(`events/sessions.ts`, `src/signal/device-event.ts`). Who did it comes from the Worker in a
+header only it sets (`src/actor.ts`). The types and fields are in `docs/protocol.md`.
+
 ## Deploy
 
 ```

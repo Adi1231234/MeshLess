@@ -1,0 +1,37 @@
+/* The log view: one PC's log or every PC's, newest first, one row per entry. */
+body:not([data-view="log"]) #log, body[data-view="log"] #list { display: none; }
+
+#log h1 { margin-bottom: 18px; }
+.log-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 18px; font-weight: 500; }
+#log-pc {
+  min-height: var(--tap); min-width: min(100%, 260px); padding: 0 12px; font: inherit; color: var(--color-ink);
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px;
+}
+#log-status { margin: 0 0 12px; color: var(--color-muted); }
+#log-status:empty { display: none; }
+
+#log-entries {
+  margin: 0; padding: 0; list-style: none; overflow: hidden;
+  border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--glass);
+  box-shadow: var(--shadow); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+#log-entries:empty { display: none; }
+#log-entries > li {
+  display: grid; align-items: baseline; gap: 2px 16px; padding: 12px 18px;
+  grid-template: "time pc what who" auto / 11em 12em 1fr minmax(0, 16em);
+}
+#log-entries > li + li { border-top: 1px solid var(--color-border); }
+#log-entries time { grid-area: time; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+#log-entries .pc { grid-area: pc; font-weight: 600; overflow-wrap: anywhere; }
+#log-entries .what { grid-area: what; }
+#log-entries .who { grid-area: who; color: var(--color-muted); overflow-wrap: anywhere; }
+
+/* A phone stacks a row: the PC and the time, then what happened, then who did it. */
+@media (max-width: 760px) {
+  #log-entries > li { grid-template: "pc time" auto "what what" auto "who who" auto / 1fr auto; }
+  #log-entries time { font-size: 13px; }
+  #log-entries .who { font-size: 14px; }
+}
+
+#log-older { margin-top: 16px; }
+.log-keep { margin: 16px 0 0; font-size: 13px; color: var(--color-muted); }

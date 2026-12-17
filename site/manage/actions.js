@@ -6,7 +6,6 @@ import { clearText, setLabel, setText } from "../i18n/text.js";
 import { send } from "../lib/api.js";
 import { $ } from "../lib/dom.js";
 import { ask } from "./ask.js";
-import { changed } from "./changed.js";
 import { deviceStatus, standing } from "./state.js";
 
 const at = (route, device) => `${route}?id=${encodeURIComponent(device.id)}`;
@@ -53,9 +52,10 @@ const ACTIONS = {
 function actionButton(device, [label, act, kind = ""]) {
   const button = Object.assign(document.createElement("button"), { type: "button", className: `btn ${kind}` });
   setText(button, label);
-  button.onclick = async () => {
+  // The hub pushes the list as it changed (list/live.js).
+  button.onclick = () => {
     $("pc-menu").close();
-    if (await act(device)) changed();
+    act(device);
   };
   return button;
 }

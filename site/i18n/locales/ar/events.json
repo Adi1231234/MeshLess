@@ -1,0 +1,37 @@
+{
+  "events": {
+    "button": "سجل النشاط",
+    "back": "العودة إلى القائمة",
+    "filter": "الحاسوب",
+    "allPcs": "كل الحواسيب",
+    "loading": "جارٍ تحميل السجل...",
+    "empty": "لم يُسجَّل شيء بعد",
+    "failed": "تعذّر تحميل السجل: {{reason}}",
+    "older": "عرض الأقدم",
+    "entries": "أحداث السجل",
+    "keep": "يحتفظ السجل بآخر 90 يومًا.",
+    "at": "{{at, datetime(dateStyle: short; timeStyle: medium)}}",
+    "what": {
+      "connected": "اتصل",
+      "connectedVersion": "اتصل، الإصدار {{version}}",
+      "disconnected": "انقطع الاتصال (الرمز {{code}})",
+      "disconnectedReason": "انقطع الاتصال (الرمز {{code}}: {{reason}})",
+      "enrolled": "أُضيف إلى القائمة",
+      "claimed": "ثُبّت: عمل ملف التثبيت",
+      "renamed": "تغيّر الاسم من {{from}}",
+      "deleted": "أُزيل من القائمة",
+      "uninstallRequested": "طُلبت الإزالة",
+      "uninstallCancelled": "أُلغيت الإزالة",
+      "uninstalledAsked": "أُزيلت MeshLess كما طُلب، وخرج الحاسوب من القائمة",
+      "uninstalledAtPc": "أُزيلت MeshLess على الحاسوب نفسه",
+      "sessionScreen": "فُتحت الشاشة",
+      "sessionClient": "فُتح اتصال من أداة الأوامر",
+      "reported": "أبلغ الحاسوب: {{event}}",
+      "other": "{{type}}"
+    },
+    "who": {
+      "pc": "الحاسوب نفسه",
+      "client": "أداة الأوامر (مفتاح العميل)"
+    }
+  }
+}

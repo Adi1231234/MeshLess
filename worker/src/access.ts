@@ -15,14 +15,16 @@ export function isSite(url: URL, env: AccessEnv): boolean {
   return env.SITE_HOST !== undefined && url.hostname === env.SITE_HOST;
 }
 
-export async function isSignedIn(request: Request, env: AccessEnv): Promise<boolean> {
+/** Who is signed in: their email (or, for a service token, its name); null when no one is. */
+export async function signedInAs(request: Request, env: AccessEnv): Promise<string | null> {
   const token = request.headers.get("Cf-Access-Jwt-Assertion");
-  if (!token || !env.ACCESS_TEAM || !env.ACCESS_AUD) return false;
+  if (!token || !env.ACCESS_TEAM || !env.ACCESS_AUD) return null;
   keys ??= createRemoteJWKSet(new URL(`${env.ACCESS_TEAM}/cdn-cgi/access/certs`));
   try {
-    await jwtVerify(token, keys, { issuer: env.ACCESS_TEAM, audience: env.ACCESS_AUD });
-    return true;
+    const { payload } = await jwtVerify(token, keys, { issuer: env.ACCESS_TEAM, audience: env.ACCESS_AUD });
+    const names = [payload.email, payload.common_name, payload.sub];
+    return names.find((name): name is string => typeof name === "string" && name !== "") ?? "signed in";
   } catch {
-    return false;
+    return null;
   }
 }

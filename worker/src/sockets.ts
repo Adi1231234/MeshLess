@@ -1,0 +1,50 @@
+// The hub's hibernating sockets. A socket's first tag is who it is: "device:<id>",
+// "client:<uuid>" or "watch"; it lasts through hibernation with the socket, as does its
+// attachment (Note).
+
+export const DEVICE = "device:";
+export const CLIENT = "client:";
+export const WATCH = "watch";
+
+/** What the hub notes on a socket: who opened a client's (actor.ts); that the hub itself ended a
+ *  device's, so its close is not taken as the device going away. */
+export type Note = { actor?: string | null; ended?: boolean };
+
+export class Sockets {
+  constructor(private ctx: DurableObjectState) {}
+
+  tag(ws: WebSocket): string {
+    return this.ctx.getTags(ws)[0];
+  }
+
+  note(ws: WebSocket): Note {
+    return (ws.deserializeAttachment() as Note | null) ?? {};
+  }
+
+  // A socket the hub has closed is listed until its peer answers the close, which a peer whose
+  // connection died never does; sending on it throws. Only an open socket is anyone's.
+  open(tag: string): WebSocket[] {
+    return this.ctx.getWebSockets(tag).filter((ws) => ws.readyState === WebSocket.OPEN);
+  }
+
+  device(id: string): WebSocket[] {
+    return this.open(`${DEVICE}${id}`);
+  }
+
+  /** Closes `id`'s open sockets as the hub's own doing; how many there were. */
+  endDevice(id: string, code: number, reason: string): number {
+    const open = this.device(id);
+    for (const ws of open) {
+      ws.serializeAttachment({ ...this.note(ws), ended: true } satisfies Note);
+      ws.close(code, reason);
+    }
+    return open.length;
+  }
+
+  accept(tag: string, note: Note = {}): { response: Response; server: WebSocket } {
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server, [tag]);
+    server.serializeAttachment(note);
+    return { response: new Response(null, { status: 101, webSocket: client }), server };
+  }
+}

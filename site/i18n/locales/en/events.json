@@ -1,0 +1,37 @@
+{
+  "events": {
+    "button": "Activity log",
+    "back": "Back to the list",
+    "filter": "Computer",
+    "allPcs": "All computers",
+    "loading": "Loading the log...",
+    "empty": "Nothing logged yet",
+    "failed": "Could not load the log: {{reason}}",
+    "older": "Show older",
+    "entries": "Logged events",
+    "keep": "The log keeps the last 90 days.",
+    "at": "{{at, datetime(dateStyle: short; timeStyle: medium)}}",
+    "what": {
+      "connected": "Connected",
+      "connectedVersion": "Connected, version {{version}}",
+      "disconnected": "Disconnected (code {{code}})",
+      "disconnectedReason": "Disconnected (code {{code}}: {{reason}})",
+      "enrolled": "Added to the list",
+      "claimed": "Installed: its installer ran",
+      "renamed": "Renamed from {{from}}",
+      "deleted": "Taken off the list",
+      "uninstallRequested": "Removal requested",
+      "uninstallCancelled": "Removal cancelled",
+      "uninstalledAsked": "MeshLess uninstalled as asked, and taken off the list",
+      "uninstalledAtPc": "MeshLess uninstalled at the computer itself",
+      "sessionScreen": "Screen opened",
+      "sessionClient": "Connection opened from the command tool",
+      "reported": "The computer reported: {{event}}",
+      "other": "{{type}}"
+    },
+    "who": {
+      "pc": "The computer itself",
+      "client": "Command tool (client token)"
+    }
+  }
+}
