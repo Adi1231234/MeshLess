@@ -2,7 +2,7 @@
 // rename it or remove it (which uninstalls MeshLess from it); keep one whose removal still waits
 // for it to connect; or take it off the list, which a PC that is not connected (gone, perhaps)
 // always offers, and one that never connected offers instead of removing it.
-import { setLabel, setText } from "../i18n/text.js";
+import { clearText, setLabel, setText } from "../i18n/text.js";
 import { send } from "../lib/api.js";
 import { $ } from "../lib/dom.js";
 import { ask } from "./ask.js";
@@ -60,9 +60,17 @@ function actionButton(device, [label, act, kind = ""]) {
   return button;
 }
 
+// The MeshLess version the PC said it runs when it last connected; none from an older one.
+function showVersion(line, version) {
+  line.hidden = !version;
+  if (version) setText(line, "manage.version", { version });
+  else clearText(line);
+}
+
 function openMenu(device) {
   $("pc-menu-title").textContent = device.name;
   setText($("pc-menu-state"), ...deviceStatus(device));
+  showVersion($("pc-menu-version"), device.version);
   $("pc-menu-actions").replaceChildren(...ACTIONS[standing(device)].map((a) => actionButton(device, a)));
   $("pc-menu").showModal();
 }

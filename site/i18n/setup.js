@@ -28,6 +28,6 @@ export async function setupLanguage() {
     backend: { loadPath: "i18n/locales/{{lng}}/{{ns}}.json" },
     // Only a choice made in the picker is stored (picker.js), so the browser's language keeps
     // deciding until someone picks one.
-    detection: { order: ["localStorage", "navigator"], caches: [] },
+    detection: { order: ["localStorage", "navigator"], caches: [], lookupLocalStorage: "meshless.language" },
   });
 }

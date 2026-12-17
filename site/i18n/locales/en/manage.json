@@ -4,6 +4,7 @@
     "name": "Computer name",
     "nameNeeded": "Type a name",
     "actionsFor": "Actions for {{name}}",
+    "version": "MeshLess version {{version}}",
     "add": {
       "button": "Add a computer",
       "title": "Add a computer",

@@ -2,7 +2,7 @@
 
 .keys-hint {
   position: absolute; inset-block-end: 24px; inset-inline: 16px; width: fit-content; margin: 0 auto;
-  padding: 10px 16px; border-radius: 14px; font-size: 15px; text-align: center;
+  padding: 10px 16px; border-radius: var(--radius-small); font-size: 15px; text-align: center;
   color: var(--color-band-ink); background: color-mix(in srgb, var(--color-band) 90%, transparent); box-shadow: var(--shadow); pointer-events: none; z-index: 1;
   animation: keys-hint-out .4s 4s forwards; /* the delay holds even with reduced motion */
 }

@@ -1,15 +1,12 @@
-/* Colors, type and the pieces both views share: buttons, icons, the live dot. The colors are the
-   chosen palette's (theme/palettes/, light or dark by the `dark` class), named here for this page. */
+/* Type, the page's shared sizes, and the pieces both views share: buttons, icons, the live dot.
+   Every colour is the chosen palette's token (theme/palettes/, light or dark by the `dark` class),
+   used as it is; `--glass` is the one blend of them the page adds. */
 :root {
   color-scheme: light;
-  --bg: var(--color-surface); --glow: var(--color-accent-soft);
-  --surface: color-mix(in srgb, var(--color-card) 85%, transparent); --solid: var(--color-card);
-  --line: var(--color-border); --text: var(--color-ink); --muted: var(--color-muted);
-  --accent: var(--color-accent); --brand: var(--color-accent); --on-brand: var(--color-on-accent);
-  --ok: var(--color-success); --off: var(--color-faint);
-  --danger: var(--color-danger); --on-danger: var(--color-on-accent); /* on-accent: text on any strong fill */
+  --glass: color-mix(in srgb, var(--color-card) 85%, transparent); /* a card the page shows through */
   --shadow: 0 1px 2px #1d22400f, 0 8px 24px #1d224014;
-  --radius: 20px; --ease: cubic-bezier(.2, .8, .2, 1);
+  --radius: 20px; --radius-small: 14px; --ease: cubic-bezier(.2, .8, .2, 1);
+  --tap: 44px; /* the smallest a thing to tap may be */
   font: 16px/1.4 Rubik, system-ui, sans-serif;
   --line-end: left; /* where a line of text ends: left in right-to-left, right in left-to-right */
 }
@@ -20,11 +17,11 @@
 [hidden] { display: none !important; }
 html, body { margin: 0; }
 body {
-  min-height: 100dvh; color: var(--text);
+  min-height: 100dvh; color: var(--color-ink);
   background:
-    radial-gradient(60rem 36rem at 100% -10%, var(--glow), transparent 60%),
-    radial-gradient(50rem 30rem at -10% 110%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
-    var(--bg);
+    radial-gradient(60rem 36rem at 100% -10%, var(--color-accent-soft), transparent 60%),
+    radial-gradient(50rem 30rem at -10% 110%, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 60%),
+    var(--color-surface);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -35,38 +32,38 @@ body {
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 14px;
-  font: inherit; font-weight: 500; white-space: nowrap; color: var(--text); background: var(--solid);
+  min-height: var(--tap); padding: 0 16px; border: 1px solid var(--color-border); border-radius: var(--radius-small);
+  font: inherit; font-weight: 500; white-space: nowrap; color: var(--color-ink); background: var(--color-card);
   cursor: pointer; touch-action: manipulation;
   transition: border-color .2s, background .2s, transform .15s var(--ease);
 }
-.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:hover:not(:disabled) { border-color: var(--color-accent); }
 .btn:active:not(:disabled) { transform: scale(.96); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
-.btn.icon { width: 44px; padding: 0; }
+.btn.icon { width: var(--tap); padding: 0; }
 /* On a phone a compact button shows only its icon; its aria-label still names it. */
 @media (max-width: 560px) {
-  .btn.compact { width: 44px; padding: 0; }
+  .btn.compact { width: var(--tap); padding: 0; }
   .btn.compact .label { display: none; }
 }
 /* Icons that point along the line (back, go) are drawn for right-to-left. */
 [dir="ltr"] .i.mirror { scale: -1 1; }
-.btn.toggle[aria-pressed="true"] { color: var(--on-brand); border-color: transparent; background: var(--brand); }
+.btn.toggle[aria-pressed="true"] { color: var(--color-on-accent); border-color: transparent; background: var(--color-accent); }
 .btn.primary {
-  border: 0; color: var(--on-brand); background: var(--brand);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent);
+  border: 0; color: var(--color-on-accent); background: var(--color-accent);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-accent) 35%, transparent);
 }
-.btn.danger { border: 0; color: var(--on-danger); background: var(--danger); box-shadow: none; }
+.btn.danger { border: 0; color: var(--color-on-accent); background: var(--color-danger); box-shadow: none; }
 a.btn { text-decoration: none; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 [aria-busy="true"] .i { animation: spin .8s linear infinite; }
 
-.dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--off); }
-.online .dot, [data-state="live"] .dot { background: var(--ok); animation: pulse 2s ease-out infinite; }
+.dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--color-faint); }
+.online .dot, [data-state="live"] .dot { background: var(--color-success); animation: pulse 2s ease-out infinite; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse {
-  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); }
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-success) 55%, transparent); }
   to { box-shadow: 0 0 0 9px transparent; }
 }
 @media (prefers-reduced-motion: reduce) {

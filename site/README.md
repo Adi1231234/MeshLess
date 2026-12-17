@@ -36,10 +36,14 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
 - `app.js`: wires the two views together; opening a screen adds a history entry, so a phone's
   Back button returns to the list.
 - `lib/`: the shared plumbing. `api.js`: requests to the hub (a lapsed sign-in reloads the page);
-  `dom.js`: elements, the view on show, and a two-state button's `aria-pressed`.
+  `dom.js`: elements, the view on show, and a two-state button's `aria-pressed`;
+  `storage-keys.js`: the choices this browser keeps are all `meshless.<name>` (appearance,
+  language, picture size, the touch hint seen); this moves the two kept under older names
+  (`meshless:appearance`, i18next's `i18nextLng`) once, before anything reads them.
 - `manage/`: managing PCs. `add-pc.js`: the "add a PC" button: a name, then the hub's one-file
   installer is downloaded (`worker/README.md`) and a dialog shows the one Win+R line that runs it.
-  `actions.js`: each card's "more" button: rename, remove (uninstalls MeshLess from the PC), keep
+  `actions.js`: each card's "more" button, a sheet with the PC's line and the MeshLess version it
+  runs (when it said so): rename, remove (uninstalls MeshLess from the PC), keep
   a PC whose removal is still waiting, or take it off the list (always offered for a PC that is
   not connected, and the only way out for one that never connected). `ask.js`: the one dialog every
   question uses (a native `<dialog>`: Enter confirms, Esc cancels, a refusal shows in it).
@@ -52,7 +56,7 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   site's address, which ends the Access session.
 - `theme/`: the six palettes, light and dark, and the switcher in the list's header
   (`theme/README.md`). Every colour on the page, the new parts' included, comes from the palette.
-- `style.css` (the palette's colors named for the page, buttons) and `dialog.css` (the one sheet
+- `style.css` (the shared sizes as tokens, buttons, icons, the live dot) and `dialog.css` (the one sheet
   every dialog uses), with each folder's own CSS: plain CSS, no build.
   Text is set in [Rubik](https://fonts.google.com/specimen/Rubik) (Google Fonts, OFL), which has
   Hebrew, Arabic and Cyrillic; the icons are an SVG sprite, `icons.svg`, and `icon.svg` is
@@ -67,7 +71,7 @@ as ES modules from jsDelivr. The texts are `i18n/locales/<language>/<part>.json`
 feature (`page`, `theme`, `control` for the screen's keys and touch, `manage`); a key is looked
 up in every part, so code names it the same wherever it lives. English is the fallback.
 
-- The language is the one chosen in the picker (stored in `localStorage`), else the browser's,
+- The language is the one chosen in the picker (stored in `localStorage`, `meshless.language`), else the browser's,
   else English. Only the picker stores a choice. It does not come from the Google account:
   Google's ID token carries no `locale`, so Access has none to pass (`docs/findings.md`).
 - Every text lives on its element as `data-i18n` (and `data-i18n-label` for an `aria-label`), so a
@@ -99,4 +103,5 @@ The screen helper speaks first, so noVNC must take the channel in the same task 
 a message that arrives before anyone listens is lost, and the screen then stays blank.
 
 To look at the layout without a hub, serve `site/` with any static server and answer
-`GET /api/devices` with `[{"id": "a1", "name": "pc-1", "online": true, "state": null}]`.
+`GET /api/devices` with `[{"id": "a1", "name": "pc-1", "online": true, "state": null,
+"connectedAt": "2026-01-01T00:00:00Z", "version": "0.8.4"}]`.

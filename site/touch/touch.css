@@ -11,10 +11,10 @@
 #viewer[data-bar="folded"][data-state="live"] .bar { display: none; }
 #unfold-bar {
   display: none; position: absolute; z-index: 1; top: env(safe-area-inset-top); left: 50%;
-  translate: -50% 0; width: 64px; border-radius: 0 0 14px 14px; border-top: 0; opacity: .75;
+  translate: -50% 0; width: 64px; border-radius: 0 0 var(--radius-small) var(--radius-small); border-top: 0; opacity: .75;
 }
 #viewer[data-bar="folded"][data-state="live"] #unfold-bar { display: inline-flex; }
 
 #hint ul { padding-inline-start: 20px; line-height: 1.6; }
-#hint strong { font-weight: 500; color: var(--text); }
+#hint strong { font-weight: 500; color: var(--color-ink); }
 #hint .btn { width: 100%; }

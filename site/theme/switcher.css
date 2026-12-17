@@ -1,7 +1,7 @@
 /* The appearance dialog, on the palette's overlay surface; a sheet from the bottom on a phone. */
 .appearance {
   width: min(100% - 32px, 600px); max-width: none; max-height: min(100dvh - 32px, 800px);
-  padding: 0; overflow: auto; overscroll-behavior: contain; color: var(--text);
+  padding: 0; overflow: auto; overscroll-behavior: contain; color: var(--color-ink);
   border: 1px solid var(--color-overlay-line); border-radius: var(--radius);
   background: var(--color-overlay); box-shadow: 0 24px 64px #0004;
 }
@@ -11,30 +11,30 @@
 }
 .appearance header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .appearance h2 { margin: 0; font-size: 22px; }
-.appearance p { margin: 0; color: var(--muted); line-height: 1.5; }
+.appearance p { margin: 0; color: var(--color-muted); line-height: 1.5; }
 .appearance fieldset { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .modes { grid-template-columns: repeat(3, 1fr); }
 .palettes { grid-template-columns: repeat(2, 1fr); }
 
 /* One look for a pressed choice, shared by the mode buttons and the palette cards. */
 .choice {
-  font: inherit; color: var(--muted); background: transparent; cursor: pointer; touch-action: manipulation;
-  border: 1px solid var(--line); border-radius: 14px; transition: background .2s, color .2s, border-color .2s;
+  font: inherit; color: var(--color-muted); background: transparent; cursor: pointer; touch-action: manipulation;
+  border: 1px solid var(--color-border); border-radius: var(--radius-small); transition: background .2s, color .2s, border-color .2s;
 }
-.choice:hover { color: var(--text); background: var(--bg); }
+.choice:hover { color: var(--color-ink); background: var(--color-surface); }
 .choice[aria-pressed="true"] {
-  color: var(--accent); background: var(--color-accent-soft);
-  border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+  color: var(--color-accent); background: var(--color-accent-soft);
+  border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent);
 }
 .mode {
-  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 6px;
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap); padding: 0 6px;
   font-weight: 500; white-space: nowrap;
 }
 .palette { display: flex; flex-direction: column; gap: 6px; padding: 6px; text-align: start; }
-.palette .name { display: flex; align-items: center; gap: 6px; padding-inline: 4px; font-weight: 700; color: var(--text); }
-.palette .name .i { width: 16px; height: 16px; color: var(--accent); visibility: hidden; }
+.palette .name { display: flex; align-items: center; gap: 6px; padding-inline: 4px; font-weight: 700; color: var(--color-ink); }
+.palette .name .i { width: 16px; height: 16px; color: var(--color-accent); visibility: hidden; }
 .palette[aria-pressed="true"] .name .i { visibility: visible; }
-.palette .about { padding: 0 4px 4px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.palette .about { padding: 0 4px 4px; font-size: 13px; line-height: 1.45; color: var(--color-muted); }
 
 /* The drawing reads the --color-* tokens straight: its own data-theme re-points them on it. */
 .preview {

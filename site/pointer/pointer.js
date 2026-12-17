@@ -1,7 +1,6 @@
 // The PC's pointer drawn at the picture's own scale, so it sits on the picture as it does on the
 // PC: smaller when the picture is shrunk to fit, bigger when the picture is enlarged.
-import RFB from "novnc/core/rfb.js";
-import { hookPointer } from "./novnc-cursor.js";
+import { hookPointer, isPcPointer } from "./novnc-cursor.js";
 import { pixelsOf, resample } from "./resample.js";
 import { pictureScale, watchScale } from "./scale.js";
 
@@ -38,8 +37,7 @@ export function scalePointer(rfb) {
   let image = null;
   const draw = () => {
     if (!image) return;
-    // An empty image hides the pointer; the dot is noVNC's own mark for a hidden one, not the PC's.
-    if (!image.w || image.rgba === RFB.cursors.dot.rgbaPixels) return pointer.show(image, null);
+    if (!isPcPointer(image)) return pointer.show(image, null); // shown as noVNC has it
     pointer.show(...scaled(image, factorFor(image, pictureScale(pointer.picture))));
   };
   const pointer = hookPointer(rfb, (next) => {
