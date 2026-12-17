@@ -1,9 +1,10 @@
 # Every pull request and every push to main: the pipe vets, passes its tests and builds, and its
 # generated keysyms.txt matches the noVNC version the site pins; the hub type-checks, passes its
 # tests (in the Workers runtime) and bundles (with the install scripts the site's installer
-# carries); the MCP imports and passes its tests and ruff, and so do the tools that use it; every
-# PowerShell script passes PSScriptAnalyzer. release.yml runs the same checks on a tag before it
-# publishes anything.
+# carries); the MCP imports and passes its tests and ruff, and so do the tools that use it, and
+# its Windows-only tests (marked `windows`) pass on Windows, in a job of their own so the rest
+# stays on Linux; every PowerShell script passes PSScriptAnalyzer. release.yml runs the same
+# checks on a tag before it publishes anything.
 # Actions are pinned by commit, kept current by dependabot.yml.
 name: check
 on:
@@ -50,6 +51,16 @@ jobs:
           uv run ruff check
           uv run ruff check --config pyproject.toml ../tools
           uv run python ../tools/rollout/rollout.py --help
+  mcp-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - working-directory: mcp
+        # pytest fails when the marker selects nothing, so a test that lost it does not pass silently.
+        run: |
+          uv sync --locked
+          uv run pytest -m windows
   powershell:
     runs-on: ubuntu-latest
     steps:
