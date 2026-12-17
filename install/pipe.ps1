@@ -25,18 +25,20 @@ function Read-PipeConfig {
     if (Test-Path $PipeConfig) { Get-Content $PipeConfig -Raw | ConvertFrom-Json }
 }
 
-# Values not given are kept from the earlier install; the key is added to the ones it had.
+# The earlier install's config with the values given put in: every field not given is kept, and
+# the key is added to the ones it had.
 function Write-PipeConfig([string] $Hub, [string] $DeviceId, [string] $DeviceToken, [string] $AdminKey) {
     New-Item -ItemType Directory -Force $MeshLessData | Out-Null
     Protect-AdminOnly $MeshLessData
-    $old = Read-PipeConfig
-    $config = [ordered]@{ hub = $Hub; id = $DeviceId; token = $DeviceToken }
-    foreach ($name in @($config.Keys)) { if (-not $config[$name]) { $config[$name] = $old.$name } }
+    $config = [ordered]@{}
+    foreach ($field in @((Read-PipeConfig).PSObject.Properties)) { $config[$field.Name] = $field.Value }
+    $given = [ordered]@{ hub = $Hub; id = $DeviceId; token = $DeviceToken }
+    foreach ($name in $given.Keys) { if ($given[$name]) { $config[$name] = $given[$name] } }
     if (-not ($config.hub -and $config.id -and $config.token)) {
         throw 'Give -Hub, -DeviceId and -DeviceToken: this PC has no earlier install to keep them from.'
     }
-    $config.admin_keys = @(@($old.admin_keys) + $AdminKey.Trim() | Where-Object { $_ } | Select-Object -Unique)
-    Set-PlainText $PipeConfig ($config | ConvertTo-Json)
+    $config.admin_keys = @(@($config.admin_keys) + $AdminKey.Trim() | Where-Object { $_ } | Select-Object -Unique)
+    Set-PlainText $PipeConfig ($config | ConvertTo-Json -Depth 10)
 }
 
 function Install-MeshLessPipe([string] $Hub, [string] $DeviceId, [string] $DeviceToken,

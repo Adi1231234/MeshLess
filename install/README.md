@@ -57,5 +57,5 @@ end with the service that runs it).
 Either way, `uninstall.ps1` first tells the hub (`MeshLess-pipe report-uninstall`, 5 s at most),
 so the site shows the PC as uninstalled, then removes the service, its program and its data.
 When the hub cannot be reached it goes on, and the site shows the PC as not connected (or still
-"removing") until it is taken off the list. The Ctrl+Alt+Del policy stays: other programs may
+"removing") until it is deleted from the list. The Ctrl+Alt+Del policy stays: other programs may
 rely on it.
