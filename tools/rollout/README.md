@@ -31,8 +31,9 @@ uv run python ../tools/rollout/rollout.py pc-1 pc-2
 
 `--version` (default the latest release) is the pipe to install, the same tag on every PC.
 `--ref` (default `main`) is the branch, tag or commit whose `install/` runs; it must have
-`install.ps1 -Version` (after v0.8.3). Try install changes on one PC from their branch before
-merging them: `--ref my-branch pc-1`.
+`install.ps1 -Version`, added after v0.8.4: an older tag fails at once with "A parameter cannot
+be found that matches parameter name 'Version'" and changes nothing. Try install changes on one
+PC from their branch before merging them: `--ref my-branch pc-1`.
 
 ## Test
 
