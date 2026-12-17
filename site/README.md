@@ -10,7 +10,9 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   import map in `index.html` pins the version for every `novnc/...` import, and for the pipe's
   keysym table, `pipe/internal/screen/input/keysyms.txt`), which takes the data
   channel in place of a WebSocket. `fullscreen.js`: the full-screen button (hidden where the
-  browser has no Fullscreen API, as on iPhone). `screen.css`: the view's look.
+  browser has no Fullscreen API, as on iPhone). `screen.css`: the view's look. `view.js`: the
+  view's code as one module (noVNC, `keyboard/`, `touch/`, `typing/`, `pointer/`, `win-key/`), which wires
+  its controls when imported (below, "Loading").
 - `touch/`: using a screen with a finger (shown only for `pointer: coarse`): a button between
   the picture fitted whole (the default: the whole desktop in view, and every gesture, one-finger
   drag included, goes to the PC, as the common remote-desktop apps start) and real size, where
@@ -38,8 +40,9 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   back to the tab or from a screen) keeps every card whose PC did not change, and only a PC added
   later rises in, so the list never blinks.
 - `app.js`: wires the two views together; opening a screen adds a history entry, so a phone's
-  Back button returns to the list. Leaving the page (a closed tab) ends the screen, so the PC's
-  helper stops at once instead of when the path times out.
+  Back button returns to the list. It imports `screen/view.js` only once the list is on show.
+  Leaving the page (a closed tab) ends the screen, so the PC's helper stops at once instead of
+  when the path times out.
 - `lib/`: the shared plumbing. `api.js`: requests to the hub (a lapsed sign-in reloads the page);
   `dom.js`: elements, the view on show, and a two-state button's `aria-pressed`;
   `reveal.js`: shows the page once its texts are written in its font (below);
@@ -66,10 +69,30 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   (`theme/README.md`). Every colour on the page, the new parts' included, comes from the palette.
 - `style.css` (the shared sizes as tokens, buttons, icons, the live dot) and `dialog.css` (the one sheet
   every dialog uses), with each folder's own CSS: plain CSS, no build.
-  Text is set in [Rubik](https://fonts.google.com/specimen/Rubik) (Google Fonts, OFL), which has
-  Hebrew, Arabic and Cyrillic; the icons are an SVG sprite inside `index.html` (a `<use>`
+  Text is set in [Rubik](https://fonts.google.com/specimen/Rubik) (OFL), which has
+  Hebrew, Arabic and Cyrillic, served with the page from `fonts/` (below, "Loading"); the icons are an SVG sprite inside `index.html` (a `<use>`
   into another file is fetched again for every new element, so a card's icons were blank for a round
   trip), and `icon.svg` is the logo. The CSS works both right-to-left and left-to-right; the remote screen stays `ltr`.
+
+## Loading
+
+The PC list is the first thing shown, so nothing it does not need is loaded before it. Measured
+in Chrome with Fast 4G throttling, before these changes the page first showed at about 4.3 s on
+a first visit and 1.0 s on a later one (2.5 s throttled), each file asked again level by level.
+
+- The screen's code, noVNC's fifty modules above all, is not imported by the list: `app.js`
+  imports `screen/view.js` once the list is on show (and at the latest when a screen opens), so
+  opening a screen finds it loaded.
+- Every file is kept by the browser for a year under the deploy's version (`/v/<version>/...`,
+  `worker/src/site/files.ts`); a later visit asks only for `index.html` and the list. Addresses in
+  the code stay relative (the texts' too, `i18n/setup.js`), so they keep that version.
+- Rubik comes from `fonts/` (the files of `@fontsource-variable/rubik` 5.3.1, byte for byte the
+  ones Google Fonts serves; `fonts/rubik.css` has Google's faces and ranges), not from Google:
+  its style sheet held the first paint for a connection to two more servers. The Latin and the
+  default language's Hebrew files are preloaded, so they load beside the code, not after the texts.
+- `index.html` asks for `/api/devices` itself (`<link rel="preload">`), so the list comes back
+  while the code loads; `list/devices.js` then takes that answer. It also connects to jsDelivr
+  (i18next) at once.
 
 ## Languages (`i18n/`)
 
@@ -91,7 +114,7 @@ up in every part, so code names it the same wherever it lives. English is the fa
 - No flash on opening: `<html data-loading>` keeps the page unseen (its colours show, `theme/boot.js`)
   until the texts are written and their fonts have loaded (`lib/reveal.js`), so it never shows empty
   labels, the other direction or a font swap. `index.html` loads `i18n/setup.js` as a module
-  script of its own, so the texts load beside the screen's noVNC modules, not after them.
+  script of its own, so the texts start loading at once, not after the rest of the code.
 - A new language: its name in `i18n/languages.js` and a `locales/<code>/` folder with every part
   and every key.
 

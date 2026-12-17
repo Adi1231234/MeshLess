@@ -47,6 +47,14 @@ programs keep using the Worker's `workers.dev` address with their tokens.
 The Worker checks Access's token itself (`src/access.ts`, with
 [jose](https://github.com/panva/jose)), so a request that did not come through Access is refused.
 
+The site's files are served by `src/site/files.ts`: `index.html` is fetched again on every visit,
+and the Worker writes this deploy's version id (the `VERSION` binding, `version_metadata`) into
+the address of every file it names, `/v/<version>/style.css`. Those are cached by the browser for
+a year (`immutable`); everything the page loads after them (its imports, its texts, its fonts) is
+named relative to them, so a page opened again asks for nothing but `index.html` and the PC list,
+and a deploy starts every browser on its own files. A file asked for under an older version is
+the current one, not cached.
+
 ## Adding a PC from the site
 
 `POST /api/installer` enrolls the PC under a free id and answers with `MeshLess-<id>.ps1`: the

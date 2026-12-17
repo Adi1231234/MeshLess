@@ -9,6 +9,7 @@ import type { Env } from "./env";
 import { iceServers } from "./ice";
 import { installer } from "./installer/installer";
 import { reply } from "./reply";
+import { siteFile } from "./site/files";
 
 export { Hub } from "./hub";
 
@@ -31,7 +32,7 @@ export default {
     const hub = env.HUB.getByName("hub");
     if (isSite(url, env)) {
       if (!(await isSignedIn(request, env))) return reply.unauthorized();
-      return (await clientRoute(request, env, hub)) ?? env.ASSETS.fetch(request);
+      return (await clientRoute(request, env, hub)) ?? siteFile(request, env);
     }
     // A device's own routes, checked by the hub against its device token (or its installer's code).
     if (url.pathname === "/ws/device" && isUpgrade(request)) return hub.fetch(request);

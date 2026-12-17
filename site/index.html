@@ -7,8 +7,11 @@
   <meta name="theme-color" content="#f8fafc">
   <title>MeshLess</title>
   <link rel="icon" href="icon.svg">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+  <link rel="preload" href="fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preload" href="/api/devices" as="fetch" crossorigin>
+  <link rel="stylesheet" href="fonts/rubik.css">
   <script src="lib/storage-keys.js"></script>
   <script src="theme/boot.js"></script>
   <link rel="stylesheet" href="theme/palettes/index.css">
@@ -27,8 +30,7 @@
   <script type="module" src="app.js"></script>
 </head>
 <body data-view="list">
-  <!-- The page's icons, used as <svg class="i"><use href="#i-..."/></svg>. In the page itself, so an icon
-       drawn later (a card, a dialog) shows at once: a <use> into another file is fetched again for each. -->
+  <!-- The icons (<use href="#i-...">), here so a card's show at once: a <use> into a file is fetched per element. -->
   <svg hidden>
     <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/></symbol>
@@ -66,9 +68,7 @@
     </header>
     <h1 id="hello"></h1>
     <p id="summary" role="status" data-i18n="list.loading"></p>
-    <ul id="devices" data-i18n-label="list.devices">
-      <li class="ghost"></li><li class="ghost"></li><li class="ghost"></li>
-    </ul>
+    <ul id="devices" data-i18n-label="list.devices"><li class="ghost"></li><li class="ghost"></li><li class="ghost"></li></ul>
   </section>
 
   <section id="viewer" data-state="connecting">

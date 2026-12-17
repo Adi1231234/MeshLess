@@ -66,6 +66,9 @@ address every request needs Cloudflare Access's signed token instead (`worker/sr
   connects, and a day at most. `401` otherwise.
 - `POST /api/uninstalled?id=<id>`: the device says MeshLess is leaving it. Asked for by the site,
   the record goes; done at the PC, it stays as `"uninstalled"` with its token revoked.
+- `GET /v/<version>/<path>` (the site's address only): the site's file `<path>` as deployed in
+  Worker version `<version>`, which `index.html` names every file under; kept by the browser for a
+  year when it is the current version (`worker/src/site/files.ts`).
 
 ## Signaling
 
