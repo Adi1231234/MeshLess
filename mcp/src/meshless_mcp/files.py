@@ -20,7 +20,7 @@ def _parent(path: str) -> str:
 
 async def _folder(sftp, path: str) -> None:
     """Makes the folder `path` if missing. makedirs alone tries every level from the drive down,
-    two round trips each even when all exist (215 ms measured); one look is enough in the usual case."""
+    two round trips each even when all exist (215 ms measured); one look usually settles it."""
     if not await sftp.isdir(path):
         await sftp.makedirs(path, exist_ok=True)
 
@@ -49,7 +49,7 @@ async def download(device: str, remote: str, local: str) -> str:
 
 
 def _landing(local: str, remote: str) -> Path:
-    """Where a download lands: `local`, or inside it when it is a folder already, as scp does."""
+    """Where a download lands: `local`, or inside it when it is a folder already, as asyncssh does."""
     target = Path(local)
     if not target.is_dir():
         return target
