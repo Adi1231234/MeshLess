@@ -1,9 +1,9 @@
 package screen
 
 import (
-	"errors"
 	"bufio"
 	"encoding/binary"
+	"errors"
 	"image"
 	"io"
 	"strings"

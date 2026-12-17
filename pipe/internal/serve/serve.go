@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Adi1231234/MeshLess/pipe/internal/hub"
 	"github.com/Adi1231234/MeshLess/pipe/internal/peer"
-	"github.com/Adi1231234/MeshLess/pipe/internal/signal"
 	"github.com/Adi1231234/MeshLess/pipe/internal/sshd"
 	"github.com/pion/webrtc/v4"
 )
@@ -30,7 +30,7 @@ type device struct {
 	cfg      Config
 	ssh      *sshd.Server // nil when the config has no administrator keys
 	mu       sync.Mutex
-	hub      *signal.Conn
+	hub      *hub.Conn
 	sessions map[string]*webrtc.PeerConnection
 	// uninstalling: the uninstaller is already running (uninstall.go)
 	uninstalling bool
@@ -51,7 +51,7 @@ func Run(ctx context.Context, cfg Config) {
 	}
 	pause := time.Second
 	for ctx.Err() == nil {
-		conn, err := signal.Dial(ctx, cfg.Hub, "/ws/device?id="+cfg.ID, cfg.Token)
+		conn, err := hub.Dial(ctx, cfg.Hub, "/ws/device?id="+cfg.ID, cfg.Token)
 		if err != nil {
 			log.Printf("hub: %v (again in %s)", err, pause)
 			select {
@@ -68,14 +68,14 @@ func Run(ctx context.Context, cfg Config) {
 	}
 }
 
-func (d *device) listen(ctx context.Context, conn *signal.Conn) {
+func (d *device) listen(ctx context.Context, conn *hub.Conn) {
 	go func() { <-ctx.Done(); conn.Close() }()
 	for m := range conn.In {
 		switch m.Type {
 		case "offer":
 			if err := d.answer(m); err != nil {
 				log.Printf("%s: %v", m.Session, err)
-				_ = conn.Send(signal.Message{To: m.From, Type: "error", Session: m.Session, Error: err.Error()})
+				_ = conn.Send(hub.Message{To: m.From, Type: "error", Session: m.Session, Error: err.Error()})
 			}
 		case "candidate":
 			if pc := d.session(m.Session); pc != nil && m.Candidate != nil {
@@ -88,7 +88,7 @@ func (d *device) listen(ctx context.Context, conn *signal.Conn) {
 	log.Printf("hub: disconnected")
 }
 
-func (d *device) answer(m signal.Message) error {
+func (d *device) answer(m hub.Message) error {
 	pc, release, err := d.newSession(m)
 	if err != nil {
 		return err
@@ -103,14 +103,14 @@ func (d *device) answer(m signal.Message) error {
 	if err := pc.SetLocalDescription(answer); err != nil {
 		return err
 	}
-	err = d.send(signal.Message{To: m.From, Type: "answer", Session: m.Session, SDP: pc.LocalDescription()})
+	err = d.send(hub.Message{To: m.From, Type: "answer", Session: m.Session, SDP: pc.LocalDescription()})
 	release()
 	return err
 }
 
-func (d *device) newSession(m signal.Message) (*webrtc.PeerConnection, func(), error) {
+func (d *device) newSession(m hub.Message) (*webrtc.PeerConnection, func(), error) {
 	trickle := func(c webrtc.ICECandidateInit) {
-		_ = d.send(signal.Message{To: m.From, Type: "candidate", Session: m.Session, Candidate: &c})
+		_ = d.send(hub.Message{To: m.From, Type: "candidate", Session: m.Session, Candidate: &c})
 	}
 	var pc *webrtc.PeerConnection
 	ended := func(s webrtc.PeerConnectionState) {

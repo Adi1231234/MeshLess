@@ -1,13 +1,11 @@
-// Package signal is the WebSocket to the hub: JSON signaling messages in and out, and a
-// keepalive the hub answers without waking up.
-package signal
+// Package hub is how the pipe reaches the hub: a WebSocket for the signaling messages, with a
+// keepalive the hub answers without waking up, and authenticated HTTP calls (call.go).
+package hub
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
-	"strings"
 	"sync"
 	"time"
 
@@ -37,15 +35,9 @@ type Conn struct {
 	done chan struct{}
 }
 
-// WebSocketURL turns the hub's https:// base URL into the wss:// URL of path.
-func WebSocketURL(hub, path string) string {
-	return strings.Replace(strings.TrimRight(hub, "/"), "http", "ws", 1) + path
-}
-
-// Dial opens path on the hub (e.g. "/ws/device?id=pc-1") with a bearer token.
-func Dial(ctx context.Context, hub, path, token string) (*Conn, error) {
-	header := http.Header{"Authorization": {"Bearer " + token}}
-	ws, resp, err := websocket.DefaultDialer.DialContext(ctx, WebSocketURL(hub, path), header)
+// Dial opens path on the hub at base (e.g. "/ws/device?id=pc-1") with a bearer token.
+func Dial(ctx context.Context, base, path, token string) (*Conn, error) {
+	ws, resp, err := websocket.DefaultDialer.DialContext(ctx, socketURL(base, path), auth(token))
 	if err != nil {
 		if resp != nil {
 			return nil, fmt.Errorf("hub refused %s: %s", path, resp.Status)
