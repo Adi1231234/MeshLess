@@ -96,16 +96,33 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   `message/`: a message box on the PC's screen. `power/`: restart, shut down or sleep, in two
   steps: the PC's plan (who is signed in, in how many seconds) is shown first, and only Confirm
   sends it again with `"confirm": true`.
+- `files/`: a connected PC's files in a view of their own (`#files=<id>`, "Files" in the PC's
+  menu), over its `files` channel, SFTP version 3 with no SSH around it (`docs/protocol.md`).
+  No well-known browser SFTP client takes a bare packet stream: `ssh2` and `ssh2-sftp-client`
+  run only in Node (sockets, `fs`), and `sftp-ws` is unmaintained and brings its own server, so
+  `sftp/` is a small client of only the requests used (`codec.js`, `framer.js`, `client.js`),
+  with streamed `download.js` and `upload.js` (many requests in flight; an upload goes to
+  `<target>.<8 hex>.meshless-part` and is renamed over the target with
+  `posix-rename@openssh.com` only once whole), all tested in node against a fake PC.
+  `browse/`: the drive picker (`info`'s `disks` over `control`, `disks.js`), the folder's
+  crumbs and its rows, sorted by name, size or date (`path.js` and `sort.js`, tested in node).
+  `edit/`: a row's menu (download, rename, delete), a new folder, and a folder deleted with
+  everything in it; a name Windows refuses, or one taken in another case, is told before it is
+  sent (`names.js`, tested in node). `transfer/`: uploads from the two buttons or dropped files
+  and folders (a name already there asks first), downloads saved straight to disk where the
+  browser has `showSaveFilePicker` and as one Blob elsewhere, and a panel with each transfer's
+  progress and Cancel. Leaving the view ends the channel and every transfer.
 - `app.js`: wires the views together. The address names the view on show (`lib/route.js`:
-  `#pc=<id>` for a screen, `#term=<id>` for a terminal, `#log=` for every PC's log and
+  `#pc=<id>` for a screen, `#term=<id>` for a terminal, `#files=<id>` for a PC's files, `#log=` for every PC's log and
   `#log=<id>` for one PC's, nothing for the list), and only it: opening a view adds a history entry, so Back returns to
   the list, Forward opens it again, and a reload shows it again (a screen reconnects). A PC that is not listed or cannot be opened leaves the list in its place. It imports `screen/view.js` only once the list is on show.
-  Leaving the page (a closed tab) ends the screen and the terminal, so the PC's helper stops at once instead of
+  Leaving the page (a closed tab) ends the screen, the terminal and the files, so the PC's helper stops at once instead of
   when the path times out.
 - `lib/`: the shared plumbing. `api.js`: requests to the hub (a lapsed sign-in reloads the page;
   no network, or an error page from Cloudflare rather than the hub's own words, is told in the
   page's language);
   `dom.js`: elements, the view on show, and a two-state button's `aria-pressed`;
+  `sheet-action.js`: a button of a menu sheet that closes it and acts;
   `reveal.js`: shows the page once its texts are written in its font (below);
   `storage-keys.js`: the choices this browser keeps are all `meshless.<name>` (appearance,
   language, picture size, the touch hint seen, the number of PCs last listed); this moves the two kept under older names
@@ -162,7 +179,7 @@ Hebrew, English, Arabic and Russian, with [i18next](https://www.i18next.com) (MI
 JavaScript i18n library, plural rules from the browser's `Intl.PluralRules`),
 i18next-browser-languagedetector and i18next-http-backend, pinned in `i18n/i18next.js` and loaded
 as ES modules from jsDelivr. The texts are `i18n/locales/<language>/<part>.json`, one part per
-feature (`page`, `theme`, `control` for the screen's keys and touch, `manage`, `events`, `tools`); a key is looked
+feature (`page`, `theme`, `control` for the screen's keys and touch, `manage`, `events`, `tools`, `files`); a key is looked
 up in every part, so code names it the same wherever it lives. English is the fallback.
 A sentence with two numbers puts together two texts, each with the plural forms of its own count
 (the list's "3 computers, 2 connected now"; Hebrew has a form for two, Arabic six, Russian

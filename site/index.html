@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="events/events.css">
   <link rel="stylesheet" href="terminal/terminal.css">
   <link rel="stylesheet" href="tools/tools.css">
+  <link rel="stylesheet" href="files/files.css">
   <script src="theme/browser-bar.js"></script>
   <script type="importmap">{ "imports": { "novnc/": "https://cdn.jsdelivr.net/npm/@novnc/novnc@1.7.0/" } }</script>
   <script type="module" src="i18n/setup.js"></script>
@@ -61,6 +62,15 @@
     <symbol id="i-more" viewBox="0 0 24 24"><path d="M12 6h.01M12 12h.01M12 18h.01" stroke-width="3"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
     <symbol id="i-paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 10v6M9 13h6"/></symbol>
+    <symbol id="i-folder-up" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 16v-6M9 13l3-3 3 3"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8ZM14 3v5h5"/></symbol>
+    <symbol id="i-drive" viewBox="0 0 24 24"><path d="M22 12H2M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6ZM6 16h.01M10 16h.01"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></symbol>
   </svg>
   <section id="list">
     <header class="top">
@@ -89,6 +99,38 @@
     <ol id="log-entries" data-i18n-label="events.entries"></ol>
     <button id="log-older" class="btn" type="button" data-i18n="events.older" hidden></button>
     <p class="log-keep" data-i18n="events.keep"></p>
+  </section>
+
+  <section id="files" data-state="connecting">
+    <header class="top">
+      <button id="files-back" class="btn compact" data-i18n-label="files.back"><svg class="i mirror"><use href="#i-back"/></svg><span class="label" data-i18n="files.back"></span></button>
+      <div class="tools">
+        <button id="files-upload" class="btn primary compact" data-ready data-i18n-label="files.upload"><svg class="i"><use href="#i-upload"/></svg><span class="label" data-i18n="files.upload"></span></button>
+        <button id="files-upload-folder" class="btn icon" data-ready data-i18n-label="files.uploadFolder"><svg class="i"><use href="#i-folder-up"/></svg></button>
+        <button id="files-mkdir" class="btn icon" data-ready data-i18n-label="files.newFolder"><svg class="i"><use href="#i-folder-plus"/></svg></button>
+        <button id="files-refresh" class="btn icon" data-ready data-i18n-label="files.refresh"><svg class="i"><use href="#i-refresh"/></svg></button>
+      </div>
+    </header>
+    <h1 id="files-title"></h1>
+    <nav class="files-where" data-i18n-label="files.where">
+      <label class="btn files-drive"><svg class="i"><use href="#i-drive"/></svg><select id="files-drive" data-ready data-i18n-label="files.drive"></select></label>
+      <ol id="files-crumbs"></ol>
+    </nav>
+    <p id="files-status" role="status"></p>
+    <button id="files-retry" class="btn primary" type="button"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="files.retry"></span></button>
+    <table id="files-table">
+      <thead><tr>
+        <th scope="col" data-sort="name"><button type="button"><span data-i18n="files.column.name"></span><svg class="i"><use href="#i-up"/></svg></button></th>
+        <th scope="col" data-sort="size"><button type="button"><span data-i18n="files.column.size"></span><svg class="i"><use href="#i-up"/></svg></button></th>
+        <th scope="col" data-sort="date"><button type="button"><span data-i18n="files.column.modified"></span><svg class="i"><use href="#i-up"/></svg></button></th>
+        <th scope="col"><span class="unseen" data-i18n="files.column.actions"></span></th>
+      </tr></thead>
+      <tbody id="files-entries"></tbody>
+    </table>
+    <p class="files-drop" data-i18n="files.drop" aria-hidden="true"></p>
+    <input id="files-pick" type="file" multiple hidden>
+    <input id="files-pick-folder" type="file" webkitdirectory hidden>
+    <ol id="files-transfers" data-i18n-label="files.transfer.list"></ol>
   </section>
 
   <section id="viewer" data-state="connecting">
@@ -160,11 +202,22 @@
     <li><time></time><span class="pc"></span><span class="what"></span><span class="who"></span></li>
   </template>
 
+  <template id="files-row">
+    <tr><td><button class="entry" type="button"><svg class="i"><use/></svg><span class="name" dir="auto"></span></button></td>
+      <td class="size"></td><td class="date"></td>
+      <td><button class="btn icon more" type="button"><svg class="i"><use href="#i-more"/></svg></button></td></tr>
+  </template>
+
+  <template id="files-transfer">
+    <li><span class="what"></span><progress max="1" value="0"></progress><span class="amount"></span>
+      <button class="btn compact" type="button"><svg class="i"><use href="#i-close"/></svg><span class="label"></span></button></li>
+  </template>
+
   <dialog id="ask" class="sheet" aria-labelledby="ask-title">
     <form>
       <h2 id="ask-title"></h2>
       <p id="ask-text"></p>
-      <label id="ask-field"><span data-i18n="manage.name"></span><input id="ask-input" maxlength="64" autocomplete="off" enterkeyhint="done"></label>
+      <label id="ask-field"><span id="ask-label" data-i18n="manage.name"></span><input id="ask-input" maxlength="64" autocomplete="off" enterkeyhint="done"></label>
       <p id="ask-error" class="error" role="alert"></p>
       <div class="actions">
         <button id="ask-ok" class="btn primary"></button>
@@ -178,6 +231,12 @@
     <p id="pc-menu-state"></p>
     <p id="pc-menu-version" class="version" hidden></p>
     <div id="pc-menu-actions" class="stack"></div>
+    <form method="dialog" class="stack"><button class="btn" data-i18n="common.close"></button></form>
+  </dialog>
+
+  <dialog id="files-menu" class="sheet" aria-labelledby="files-menu-title" closedby="any">
+    <h2 id="files-menu-title" dir="auto"></h2>
+    <div id="files-menu-actions" class="stack"></div>
     <form method="dialog" class="stack"><button class="btn" data-i18n="common.close"></button></form>
   </dialog>
 

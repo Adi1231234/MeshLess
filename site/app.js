@@ -1,4 +1,4 @@
-// The page: the list of PCs, one PC's screen or terminal and the event log, each in a view of its
+// The page: the list of PCs, one PC's screen, terminal or files and the event log, each in a view of its
 // own. The address names the view (lib/route.js): opening one adds a history entry, so the
 // phone's Back button returns to the list, Forward opens it again, and a reload shows it again.
 // The hub pushes the list each time it changes (list/live.js), so it is never asked for again.
@@ -8,7 +8,7 @@ import { languageReady } from "./i18n/setup.js";
 import { setText } from "./i18n/text.js";
 import { $, showView } from "./lib/dom.js";
 import { revealPage } from "./lib/reveal.js";
-import { openedFromList, pushLog, pushScreen, replaceWithList, routedLog, routedPc, routedTerminal } from "./lib/route.js";
+import { openedFromList, pushLog, pushScreen, replaceWithList, routedFiles, routedLog, routedPc, routedTerminal } from "./lib/route.js";
 import { listDevices, openablePc } from "./list/devices.js";
 import { watchDevices } from "./list/live.js";
 import { drawSkeleton } from "./list/skeleton.js";
@@ -23,6 +23,9 @@ const loadScreen = async () => (screen ??= await import("./screen/view.js"));
 // The terminal view's (xterm.js and the rest, terminal/view.js), loaded when a terminal first opens.
 let terminal = null;
 const loadTerminal = async () => (terminal ??= await import("./terminal/view.js"));
+// The files view's (files/view.js), loaded when a PC's files first open.
+let files = null;
+const loadFiles = async () => (files ??= await import("./files/view.js"));
 
 function greet() {
   const hour = new Date().getHours();
@@ -37,10 +40,11 @@ function leaveScreen() {
   screen?.endScreen();
 }
 
-// Leaves whichever of a screen and a terminal is open; `keep` is the one about to show.
+// Leaves whichever of a screen, a terminal and files is open; `keep` is the one about to show.
 function leavePc(keep) {
   if (keep !== screen) leaveScreen();
   if (keep !== terminal) terminal?.endTerminal();
+  if (keep !== files) files?.endFiles();
 }
 
 // Shows the view the address names. A PC that is not listed, or cannot be opened now, leaves the
@@ -51,11 +55,15 @@ async function showRoute() {
     leavePc();
     return showLog(log);
   }
-  const id = routedPc() ?? routedTerminal();
+  const id = routedPc() ?? routedTerminal() ?? routedFiles();
   const device = id && openablePc(id);
   if (device && routedTerminal()) {
     leavePc(await loadTerminal());
     return terminal.showTerminal(device);
+  }
+  if (device && routedFiles()) {
+    leavePc(await loadFiles());
+    return files.showFiles(device);
   }
   if (device) {
     leavePc(await loadScreen());
@@ -72,7 +80,7 @@ function open(device) {
   showRoute();
 }
 
-// Back from a screen, a terminal or the log: to the view it was opened from, else the list.
+// Back from a screen, a terminal, files or the log: to the view it was opened from, else the list.
 function backToList() {
   if (openedFromList()) return history.back(); // popstate then shows the list
   replaceWithList();
@@ -85,6 +93,7 @@ setupPicker($("language"));
 $("refresh").onclick = refresh;
 $("disconnect").onclick = backToList;
 $("term-back").onclick = backToList;
+$("files-back").onclick = backToList;
 $("log-back").onclick = backToList;
 // The menu of the PC on show, as its card's "more" button opens it.
 for (const more of ["screen-more", "term-more"]) {

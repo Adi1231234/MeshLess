@@ -1,6 +1,8 @@
 // One dialog for every question the page asks: a name to type, or a yes or no. Enter confirms and
 // Esc cancels (the browser's own <dialog>); a failed action keeps it open with the reason.
-// Every text is a page text as [key, values], so it follows a change of language.
+// Every text is a page text as [key, values], so it follows a change of language. A name asked
+// for is a PC's unless the question says what it is (`label`, `maxLength`); a failure is a hub's
+// refusal unless the question says how to read it (`explain`).
 import { clearText, setText } from "../i18n/text.js";
 import { $ } from "../lib/dom.js";
 import { explain } from "./explain.js";
@@ -23,11 +25,12 @@ dialog.addEventListener("cancel", (event) => busy && event.preventDefault());
 // changes the next (Chrome may still close a dialog on a second Esc).
 let current = null;
 
-function fill({ title, text, value, confirm, danger = false }) {
+function fill({ title, text, value, confirm, danger = false, label = ["manage.name"], maxLength = 64 }) {
   show($("ask-title"), title);
   show($("ask-text"), text);
   $("ask-field").hidden = value === undefined;
-  $("ask-input").value = value ?? "";
+  show($("ask-label"), label);
+  Object.assign($("ask-input"), { value: value ?? "", maxLength });
   show($("ask-ok"), confirm);
   $("ask-ok").classList.toggle("danger", danger);
   clearText($("ask-error"));
@@ -55,7 +58,7 @@ export function ask(question) {
         resolve(true);
         if (mine()) dialog.close();
       } catch (failure) {
-        if (mine() && dialog.open) show(error, explain(failure));
+        if (mine() && dialog.open) show(error, (question.explain ?? explain)(failure));
         else resolve(false);
       } finally {
         running = false;

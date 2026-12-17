@@ -1,0 +1,98 @@
+/* The files view: where it is (drive and the way down), the folder's entries as a table, and the
+   transfers in a panel of their own. A phone shows each entry as two lines. */
+body:not([data-view="files"]) #files, body[data-view="files"] #list { display: none; }
+
+#files h1 { margin-bottom: 14px; overflow-wrap: anywhere; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Until it is connected only the status (and Try again after a failure) shows. */
+#files:not([data-state="ready"]) :is(.files-where, #files-table, .files-drop) { display: none; }
+#files:not([data-state="failed"], [data-state="lost"]) #files-retry { display: none; }
+#files-status { margin: 0 0 12px; color: var(--color-muted); }
+#files-status:empty { display: none; }
+#files-retry { margin-bottom: 12px; }
+
+.files-where { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 14px; }
+#files-crumbs { display: flex; align-items: center; flex-wrap: wrap; min-width: 0; margin: 0; padding: 0; list-style: none; }
+#files-crumbs li { display: flex; align-items: center; min-width: 0; }
+#files-crumbs .i { width: 16px; height: 16px; color: var(--color-muted); }
+#files-crumbs :is(button, span) {
+  min-height: var(--tap); display: inline-flex; align-items: center; padding: 0 8px; border: 0;
+  border-radius: 10px; overflow-wrap: anywhere; font: inherit; color: var(--color-accent); background: none;
+}
+#files-crumbs button { cursor: pointer; }
+#files-crumbs button:hover { text-decoration: underline; }
+#files-crumbs [aria-current] { font-weight: 600; color: var(--color-ink); }
+
+#files-table {
+  width: 100%; border-spacing: 0; overflow: hidden;
+  border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--glass);
+  box-shadow: var(--shadow); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+#files-table:has(tbody:empty) { display: none; }
+#files-table th { padding: 4px 6px 0; text-align: start; font-size: 14px; font-weight: 500; color: var(--color-muted); }
+#files-table th button {
+  min-height: var(--tap); display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border: 0;
+  border-radius: 10px; font: inherit; color: inherit; background: none; cursor: pointer;
+}
+#files-table th button:hover { color: var(--color-ink); }
+#files-table th .i { width: 16px; height: 16px; visibility: hidden; transition: rotate .2s var(--ease); }
+#files-table th[aria-sort] { color: var(--color-ink); }
+#files-table th[aria-sort] .i { visibility: visible; }
+#files-table th[aria-sort="descending"] .i { rotate: 180deg; }
+#files-table th:is([data-sort="size"], [data-sort="date"]) { width: 1%; white-space: nowrap; }
+#files-table th:last-child { width: 1%; }
+
+#files-entries td { padding: 0 6px; border-top: 1px solid var(--color-border); }
+#files-entries tr:hover { background: color-mix(in srgb, var(--color-accent-soft) 50%, transparent); }
+#files-entries :is(.size, .date) { padding-inline: 14px; white-space: nowrap; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+#files-entries .more { border-color: transparent; background: none; }
+.entry {
+  width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border: 0;
+  border-radius: 10px; font: inherit; text-align: start; color: var(--color-ink); background: none; cursor: pointer;
+}
+.entry .name { min-width: 0; overflow-wrap: anywhere; }
+.entry .i { color: var(--color-muted); }
+.dir .entry .i { color: var(--color-accent); }
+
+/* A phone: the column buttons in a row, then each entry's name over its size and date. */
+@media (max-width: 760px) {
+  #files-table, #files-table :is(thead, tbody) { display: block; }
+  #files-table thead tr { display: flex; flex-wrap: wrap; }
+  #files-table th { width: auto !important; }
+  #files-table th:last-child { position: absolute; }
+  #files-entries tr {
+    display: grid; grid-template: "entry entry more" auto "size date more" auto / auto 1fr auto;
+    align-items: center; padding-block: 4px; border-top: 1px solid var(--color-border);
+  }
+  #files-entries td { padding: 0; border: 0; }
+  #files-entries td:first-child { grid-area: entry; }
+  #files-entries .size { grid-area: size; padding-inline: 48px 0; font-size: 13px; }
+  #files-entries .date { grid-area: date; padding-inline: 12px 0; font-size: 13px; }
+  #files-entries td:last-child { grid-area: more; }
+  .entry { min-height: 40px; padding-block: 2px; }
+}
+
+/* A drop of files from the computer: the whole view is its target. */
+#files[data-dragging] { outline: 3px dashed var(--color-accent); outline-offset: -4px; border-radius: var(--radius); }
+.files-drop { margin: 14px 0 0; text-align: center; font-size: 13px; color: var(--color-muted); }
+@media (pointer: coarse) { .files-drop { display: none; } }
+
+#files-transfers {
+  position: fixed; z-index: 5; display: grid; gap: 8px; margin: 0; padding: 0; list-style: none;
+  inset-inline-end: max(16px, env(safe-area-inset-right)); inset-block-end: max(16px, env(safe-area-inset-bottom));
+  width: min(380px, calc(100% - 32px));
+}
+#files-transfers:empty { display: none; }
+#files-transfers li {
+  display: grid; align-items: center; gap: 6px 12px; padding: 12px 14px;
+  grid-template: "what button" auto "progress button" auto "amount button" auto / 1fr auto;
+  border: 1px solid var(--color-border); border-radius: var(--radius-small); background: var(--color-card);
+  box-shadow: var(--shadow); animation: rise .3s var(--ease) both;
+}
+#files-transfers .what { grid-area: what; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+#files-transfers progress { grid-area: progress; width: 100%; height: 6px; accent-color: var(--color-accent); }
+#files-transfers .amount { grid-area: amount; font-size: 13px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+#files-transfers li[data-state="failed"] .amount { color: var(--color-danger); }
+#files-transfers li[data-state="done"] .amount { color: var(--color-success); }
+#files-transfers .btn { grid-area: button; }
