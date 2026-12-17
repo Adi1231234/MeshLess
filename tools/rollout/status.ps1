@@ -4,7 +4,7 @@
 # update ended. It changes nothing.
 function Get-PipeVersion {
     $out = & $PipeProgram version 2>$null
-    if (-not $LASTEXITCODE) { "$out".Trim() }
+    if ($LASTEXITCODE) { $null } else { "$out".Trim() }  # an older pipe has no such command
 }
 $installed = Test-Path $PipeProgram
 $service = Get-Service $PipeService -ErrorAction SilentlyContinue
