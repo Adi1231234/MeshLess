@@ -34,8 +34,9 @@ address every request needs Cloudflare Access's signed token instead (`worker/sr
 - `GET /ws/client`: a client's socket, for one connection attempt.
 - `GET /api/ice`: the STUN servers, and TURN when configured, both sides use.
 - `GET /api/devices`: every device: `id`, `name`, `online`, `state` (`null`, `"removing"` or
-  `"uninstalled"`), `stateAt` (ISO time or `null`) and `connectedAt` (when it last connected;
-  `null` when it never has with its current token).
+  `"uninstalled"`), `stateAt` (ISO time or `null`), `connectedAt` (when it last connected;
+  `null` when it never has with its current token) and `version` (the `v` it sent then, or
+  `null`).
 - `POST /api/devices {"id"?, "name"}`: enroll a device and get its token. Without an `id` the hub
   makes a free one from the name (`Front desk` is `front-desk`, then `front-desk-2`; a name with
   no Latin letter gets `pc`, `pc-2`, ...).
