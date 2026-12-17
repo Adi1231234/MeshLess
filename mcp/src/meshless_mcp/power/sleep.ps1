@@ -2,7 +2,7 @@
 # SetSuspendState with bHibernate false. `rundll32 powrprof.dll,SetSuspendState` hands it rundll32's
 # own arguments instead, and so hibernates wherever hibernation is on. SetSuspendState returns only
 # once the PC wakes, so it runs in a PowerShell of its own and this command ends first, as
-# shutdown.exe /t 5 does; a command that ended leaves what it started running (runner.ps1).
+# shutdown.exe /t 5 does; a command that ended leaves what it started running (sshd/cut.go).
 $meshlessPower = {
   $type = [AppDomain]::CurrentDomain.DefineDynamicAssembly((New-Object Reflection.AssemblyName 'MeshLessPower'), 'Run').DefineDynamicModule('MeshLessPower').DefineType('MeshLessPower', 'Public, Class')
   # BOOLEAN is one byte, so [byte], not [bool] (four, as BOOL).

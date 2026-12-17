@@ -9,7 +9,7 @@ import httpx2
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from .link import close_all
+from . import link, spare
 
 INSTRUCTIONS = """\
 Runs commands and moves files on Windows PCs managed with MeshLess. Each PC is reached
@@ -30,7 +30,8 @@ async def _lifespan(_: MCPServer) -> AsyncIterator[None]:
     try:
         yield
     finally:
-        await close_all()
+        await spare.close_all()
+        await link.close_all()
 
 
 mcp = MCPServer("MeshLess", instructions=INSTRUCTIONS, lifespan=_lifespan)

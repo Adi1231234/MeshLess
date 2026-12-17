@@ -65,6 +65,9 @@ message boundaries, so `shell` frames written back to back may arrive as one.
   `internal/show` runs it through `MeshLess-pipe show-command` (hidden, as the user), which
   starts `show-here` in a console window on `winsta0\default` (Go's exec cannot name the
   desktop) that runs the command and copies its output to that window and back to SSH.
+  A channel closed before its command ends ends the command (`cut.go`).
+- `internal/job`: runs a command in a Windows job, to end it with everything it started, or to
+  let go of them once it ended.
 - `internal/files`, `internal/shell`, `internal/control`: the site's `files` (pkg/sftp),
   `shell` (PowerShell in a ConPTY, `charmbracelet/x/conpty`, ttyd's framing) and `control`
   (JSON-RPC 2.0 by `sourcegraph/jsonrpc2`: PC details from `shirou/gopsutil`, a message box

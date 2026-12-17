@@ -1,6 +1,8 @@
 """The runner (remote/) run here through cmd.exe, as the SSH server inside MeshLess-pipe starts it,
-with stdin held open as run.py holds it. Windows only: it is Windows PowerShell 5.1."""
+fed as spare.py and run.py feed it. Windows only: it is Windows PowerShell 5.1."""
 
+import ctypes
+import os
 import subprocess
 import sys
 
@@ -11,18 +13,37 @@ from meshless_mcp import remote
 pytestmark = [pytest.mark.windows, pytest.mark.skipif(sys.platform != "win32", reason="Windows PowerShell 5.1")]
 
 
-def ran(command: str) -> tuple[int, str, str]:
-    """Exit code, stdout and stderr of `command`; a runner that hangs fails the test."""
+def ran(command: str | None, as_user: bool = False) -> tuple[int, str, str]:
+    """Exit code, stdout and stderr of `command` (None: stdin closes with no command); a runner
+    that hangs fails the test."""
     proc = subprocess.Popen("cmd.exe /c " + remote.LAUNCH, stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    proc.stdin.write(remote.stdin_for(command).encode())
-    proc.stdin.flush()  # and left open: closing it would stop the command
+    sent = remote.runner_line(as_user) + (remote.command_line(command) if command is not None else "")
     try:
-        proc.wait(timeout=30)
+        out, err = proc.communicate(sent.encode(), timeout=30)
     finally:
         proc.kill()
-        proc.stdin.close()
-    return proc.returncode, proc.stdout.read().decode(), proc.stderr.read().decode()
+    return proc.returncode, out.decode(), err.decode()
+
+
+def test_closed_with_no_command_it_ends_and_runs_nothing():
+    assert ran(None) == (0, "", "")
+
+
+def test_a_command_that_reads_stdin_gets_its_end():
+    code, _, stderr = ran("cmd /c findstr x; 'after'")
+    assert code == 1 and stderr == "MeshLess-exit 1\r\n"
+
+
+def _at_the_screen() -> bool:
+    session = ctypes.c_ulong()
+    ctypes.windll.kernel32.ProcessIdToSessionId(os.getpid(), ctypes.byref(session))
+    return session.value == ctypes.windll.kernel32.WTSGetActiveConsoleSessionId()
+
+
+def test_as_the_person_at_the_screen_it_runs_only_while_its_session_is_at_the_screen():
+    expected = ("here\r\n", "MeshLess-exit 0\r\n") if _at_the_screen() else ("", "MeshLess-moved\r\n")
+    assert ran("'here'", as_user=True)[1:] == expected
 
 
 @pytest.mark.parametrize(("command", "code"), [

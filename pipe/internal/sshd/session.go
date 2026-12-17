@@ -28,11 +28,11 @@ func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 				continue
 			}
 			_ = req.Reply(true, nil)
-			exit(ch, run(ch, payload.Command, asUser, show))
+			exit(ch, run(ch, reqs, payload.Command, asUser, show))
 			return
 		case "shell":
 			_ = req.Reply(true, nil)
-			exit(ch, run(ch, "", asUser, show))
+			exit(ch, run(ch, reqs, "", asUser, show))
 			return
 		case "subsystem":
 			var payload struct{ Name string }
