@@ -54,7 +54,7 @@ func (s *sender) run(controls <-chan message, frames <-chan frame, ready chan<- 
 			}
 			err = s.control(m)
 		case f := <-next:
-			asked = false
+			asked, s.pace.taken = false, time.Now()
 			err = s.show(f)
 		case <-settled:
 			err = s.send(update{rects: s.quality.blurred(s.shown.Rect), quality: stillQuality})
@@ -69,12 +69,10 @@ func (s *sender) run(controls <-chan message, frames <-chan frame, ready chan<- 
 // ask asks the source for a frame if the pacer allows it now, and otherwise returns when to
 // try again.
 func (s *sender) ask(ready chan<- struct{}) <-chan time.Time {
-	now := time.Now()
-	if d := s.pace.wait(now); d > 0 {
+	if d := s.pace.wait(time.Now()); d > 0 {
 		return time.After(d)
 	}
 	ready <- struct{}{}
-	s.pace.asked = now
 	return nil
 }
 
