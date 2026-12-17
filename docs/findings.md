@@ -29,10 +29,13 @@ here are placeholders.
   inside MeshLess-pipe does it, as SYSTEM, for the keys in its config only. Nothing listens on
   the network.
 - Windows' sshd put each command in a job (flags 0x2800) that ended everything it left running,
-  and starting the runner outside that job cost 1.5-3 s per command. Our server has no such job:
-  a warm command takes 0.25 s. Two more of its lessons stay in the MCP's runner: a
+  and starting the runner outside that job cost 1.5-3 s per command. Our server has no such job.
+  Two more of its lessons stay in the MCP's runner: a
   `[Console]::In` read started before data arrived never returned (it reads a `FileStream`), and
   `[Environment]::Exit` took 2.2 s (it ends its own process).
+- A warm command costs about 3 round trips plus about 0.2 s on the PC (PowerShell starts in
+  ~87 ms, the MCP's runner takes ~100-150 ms). So it takes about 0.25 s only on an idle line with
+  a ~10 ms round trip; while a store's upload is full (round trip ~320 ms) it takes about 1 s.
 - Uploading 8 MB to a store PC takes about 1 s over SFTP.
 - A stopping service used to drop its direct connections without a word, so a client noticed
   only after 25 s of silence and the first call in that time failed. Now the service closes
