@@ -1,7 +1,6 @@
 package dup
 
 import (
-	"errors"
 	"fmt"
 	"image"
 	"unsafe"
@@ -11,38 +10,38 @@ import (
 	"github.com/kirides/go-d3d/dxgi"
 )
 
-// Duplicator duplicates the primary screen of the desktop its thread was attached to when it
-// was opened. Windows ends a duplication when that desktop is switched or the display mode
-// changes; Next then fails and the caller opens a new one.
+// Duplicator duplicates one monitor of the desktop its thread was attached to when it was
+// opened. Windows ends a duplication when that desktop is switched or the display mode changes;
+// Next then fails and the caller opens a new one.
 type Duplicator struct {
-	device  *d3d11.ID3D11Device
-	context *d3d11.ID3D11DeviceContext
-	output  *dxgi.IDXGIOutputDuplication
-	staged  *d3d11.ID3D11Texture2D // a copy of the desktop the CPU can read
-	surface *dxgi.IDXGISurface
-	img     *image.RGBA
-	moves   []dxgi.DXGI_OUTDUPL_MOVE_RECT
-	release []func() // undoes what was made, in reverse order
+	device   *d3d11.ID3D11Device
+	context  *d3d11.ID3D11DeviceContext
+	output   *dxgi.IDXGIOutputDuplication
+	rotation uint32                 // a DXGI_MODE_ROTATION (rotate.go)
+	staged   *d3d11.ID3D11Texture2D // a copy of the desktop the CPU can read, made on first use
+	surface  *dxgi.IDXGISurface
+	raw      *image.RGBA // the monitor's picture as Windows keeps it
+	img      *image.RGBA // and as the monitor shows it
+	moves    []dxgi.DXGI_OUTDUPL_MOVE_RECT
+	release  []func() // undoes what was made, in reverse order
 }
 
-const rotationIdentity = 1 // DXGI_MODE_ROTATION_IDENTITY
-
-// Open starts duplicating the primary screen, the one at the desktop's origin.
-func Open() (*Duplicator, error) {
+// Open starts duplicating the monitor at rect on the virtual desktop.
+func Open(rect image.Rectangle) (*Duplicator, error) {
 	device, context, err := d3d11.NewD3D11Device()
 	if device == nil {
 		return nil, fmt.Errorf("no Direct3D device: %w", err)
 	}
 	d := &Duplicator{device: device, context: context}
 	d.release = []func(){func() { device.Release() }, func() { context.Release() }}
-	if err := d.open(); err != nil {
+	if err := d.open(rect); err != nil {
 		d.Close()
 		return nil, err
 	}
 	return d, nil
 }
 
-func (d *Duplicator) open() error {
+func (d *Duplicator) open(rect image.Rectangle) error {
 	var gpu *dxgi.IDXGIDevice1
 	if err := check(d.device.QueryInterface(dxgi.IID_IDXGIDevice1, &gpu)); err != nil {
 		return err
@@ -54,7 +53,7 @@ func (d *Duplicator) open() error {
 	}
 	adapter := (*dxgi.IDXGIAdapter1)(parent)
 	defer adapter.Release()
-	output, err := primaryOutput(adapter)
+	output, err := outputAt(adapter, rect)
 	if err != nil {
 		return err
 	}
@@ -69,19 +68,16 @@ func (d *Duplicator) open() error {
 	if err := check(d.output.GetDesc(&desc)); err != nil {
 		return err
 	}
-	if desc.Rotation > rotationIdentity {
-		// The duplicated image is always unrotated; GDI gives the screen as it is shown.
-		return errors.New("the screen is rotated")
-	}
-	return d.stage(int(desc.ModeDesc.Width), int(desc.ModeDesc.Height))
+	d.rotation = desc.Rotation // the duplicated picture is never rotated
+	return nil
 }
 
-// primaryOutput is the adapter's output whose desktop starts at the origin.
-func primaryOutput(adapter *dxgi.IDXGIAdapter1) (*dxgi.IDXGIOutput5, error) {
+// outputAt is the adapter's output showing rect of the virtual desktop.
+func outputAt(adapter *dxgi.IDXGIAdapter1, rect image.Rectangle) (*dxgi.IDXGIOutput5, error) {
 	for i := uint32(0); ; i++ {
 		var output *dxgi.IDXGIOutput
 		if check(int32(adapter.EnumOutputs(i, &output))) != nil {
-			return nil, errors.New("the primary screen is not on the first graphics adapter")
+			return nil, fmt.Errorf("the monitor at %v is not on the first graphics adapter", rect)
 		}
 		var output5 *dxgi.IDXGIOutput5
 		err := check(output.QueryInterface(dxgi.IID_IDXGIOutput5, &output5))
@@ -90,15 +86,17 @@ func primaryOutput(adapter *dxgi.IDXGIAdapter1) (*dxgi.IDXGIOutput5, error) {
 			return nil, err
 		}
 		var desc dxgi.DXGI_OUTPUT_DESC
-		if check(output5.GetDesc(&desc)) == nil && desc.AttachedToDesktop != 0 &&
-			desc.DesktopCoordinates.Left == 0 && desc.DesktopCoordinates.Top == 0 {
+		ok := check(output5.GetDesc(&desc)) == nil && desc.AttachedToDesktop != 0
+		at := desc.DesktopCoordinates
+		if ok && image.Rect(int(at.Left), int(at.Top), int(at.Right), int(at.Bottom)) == rect {
 			return output5, nil
 		}
 		output5.Release()
 	}
 }
 
-// stage makes the texture the desktop is copied into for the CPU to read.
+// stage makes the texture the desktop is copied into for the CPU to read, of the size Windows
+// gives the duplicated picture in.
 func (d *Duplicator) stage(width, height int) error {
 	desc := d3d11.D3D11_TEXTURE2D_DESC{Width: uint32(width), Height: uint32(height), MipLevels: 1,
 		ArraySize: 1, Format: uint32(dxgi.DXGI_FORMAT_B8G8R8A8_UNORM),
@@ -112,7 +110,10 @@ func (d *Duplicator) stage(width, height int) error {
 		return err
 	}
 	d.release = append(d.release, func() { d.surface.Release() })
-	d.img = image.NewRGBA(image.Rect(0, 0, width, height))
+	d.raw, d.img = image.NewRGBA(image.Rect(0, 0, width, height)), nil
+	if d.rotation >= rotate90 {
+		d.img = image.NewRGBA(image.Rectangle{Max: rotated(width, height, d.rotation)})
+	}
 	return nil
 }
 

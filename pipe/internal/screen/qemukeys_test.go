@@ -3,6 +3,7 @@ package screen
 import (
 	"bufio"
 	"bytes"
+	"reflect"
 	"testing"
 )
 
@@ -17,7 +18,7 @@ func TestQEMUKeyMessages(t *testing.T) {
 	want := []message{{kind: msgEncodings, resizable: true, keycodes: true},
 		{kind: msgKey, down: true, keysym: '=', keycode: 0x0d}, {kind: msgKey, down: true, keysym: 0xce0}}
 	for i, w := range want {
-		if got := <-out; got != w {
+		if got := <-out; !reflect.DeepEqual(got, w) {
 			t.Errorf("message %d: got %+v, want %+v", i, got, w)
 		}
 	}

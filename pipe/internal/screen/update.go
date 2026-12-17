@@ -77,8 +77,8 @@ func joinAbove(rects []image.Rectangle, r image.Rectangle) []image.Rectangle {
 
 func same(a, b *image.RGBA, r image.Rectangle) bool {
 	for y := r.Min.Y; y < r.Max.Y; y++ {
-		from, to := a.PixOffset(r.Min.X, y), a.PixOffset(r.Max.X, y)
-		if !bytes.Equal(a.Pix[from:to], b.Pix[from:to]) {
+		from, to := a.PixOffset(r.Min.X, y), b.PixOffset(r.Min.X, y)
+		if !bytes.Equal(a.Pix[from:from+4*r.Dx()], b.Pix[to:to+4*r.Dx()]) {
 			return false
 		}
 	}

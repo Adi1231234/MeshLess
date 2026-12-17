@@ -2,7 +2,9 @@ package screen
 
 import (
 	"fmt"
+	"image"
 	"os"
+	"sync/atomic"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/screen/clipboard"
 	"github.com/Adi1231234/MeshLess/pipe/internal/screen/input"
@@ -15,6 +17,9 @@ type viewer struct {
 	in   *input.Injector
 	clip *clipboard.Watcher // nil when the clipboard could not be watched
 	gate pasteGate
+	// origin is the top left of the view on the virtual desktop, which the viewer's pointer
+	// positions are relative to.
+	origin *atomic.Pointer[image.Point]
 }
 
 // serve acts on the viewer's input and clipboard text and passes every other message to the
@@ -69,8 +74,7 @@ func (v *viewer) input(m message) {
 		v.in.Key(m.down, m.keysym, m.keycode)
 		return
 	}
-	w, h := screenSize()
-	v.in.Pointer(m.buttons, m.x, m.y, w, h)
+	v.in.Pointer(m.buttons, v.origin.Load().Add(image.Pt(m.x, m.y)))
 }
 
 // paste puts the viewer's text on the PC's clipboard, then lets through the input held for it.

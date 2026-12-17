@@ -11,6 +11,7 @@ import (
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/screen/clipboard"
 	"github.com/Adi1231234/MeshLess/pipe/internal/screen/input"
+	"github.com/Adi1231234/MeshLess/pipe/internal/screen/layout"
 )
 
 // RunHelper serves one viewer on stdin and stdout until the viewer leaves. It must run as
@@ -24,9 +25,13 @@ func RunHelper() error {
 	var d desk
 	d.follow()
 	r, w := bufio.NewReader(os.Stdin), bufio.NewWriter(os.Stdout)
-	width, height := screenSize()
+	l := layout.Current()
+	if l == nil { // as on no desktop: the primary screen
+		l = layout.Layout{{ID: 1, Rect: image.Rectangle{Max: image.Pt(screenSize())}}}
+	}
+	size := l.Bounds().Size()
 	name, _ := os.Hostname()
-	if err := handshake(r, w, width, height, name); err != nil {
+	if err := handshake(r, w, size.X, size.Y, name); err != nil {
 		return err
 	}
 	messages, controls := make(chan message, 64), make(chan message, 64)
@@ -36,11 +41,12 @@ func RunHelper() error {
 			fmt.Fprintf(os.Stderr, "viewer: %v\n", err) // logged by the service
 		}
 	}()
-	go watchScreen(ready, frames)
 	clip, copies := watchClipboard()
-	send := newSender(w, image.Pt(width, height), processCPU)
+	send := newSender(w, l, processCPU)
+	go watchScreen(l, ready, send.picks, frames)
 	go func() { failed <- send.run(controls, frames, ready, copies) }()
-	v := viewer{desk: &d, in: input.New(func() { fmt.Fprintln(os.Stderr, "sas") }), clip: clip}
+	v := viewer{desk: &d, in: input.New(func() { fmt.Fprintln(os.Stderr, "sas") }), clip: clip,
+		origin: &send.origin}
 	defer v.letGo()
 	return v.serve(messages, controls, failed)
 }

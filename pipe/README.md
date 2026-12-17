@@ -107,11 +107,19 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
 - The screen is sent as it changes, not on a timer (`sender.go`, `source_windows.go`). Capture
   is Windows' Desktop Duplication (`internal/screen/dup`, on the COM bindings of
   `kirides/go-d3d`, MIT, pure Go): it waits for a change instead of looking every 100 ms. Where
-  it is not available (a rotated screen, no graphics driver, the secure desktop for a helper that
-  is not SYSTEM) it falls back to `kbinani/screenshot` (GDI) every 100 ms, and tries again when
-  the desktop or the screen size changes. go-d3d's own `OutputDuplicator` is not used: it hides
-  the move rectangles, prints to stderr (the helper's channel to the service) and busy-loops when
-  the desktop image is in system memory.
+  it is not available (no graphics driver, a monitor on a second graphics adapter, the secure
+  desktop for a helper that is not SYSTEM) that monitor falls back to `kbinani/screenshot` (GDI)
+  every 100 ms, and tries again when the desktop or the monitors change. go-d3d's own
+  `OutputDuplicator` is not used: it hides the move rectangles, prints to stderr (the helper's
+  channel to the service) and busy-loops when the desktop image is in system memory.
+- Each monitor has its own capture on its own thread (`watch_windows.go`), and `compose.go` puts
+  their pictures on one canvas the size of the view the viewer picked (`internal/screen/layout`;
+  one monitor or all, `docs/protocol.md`). A monitor out of the view is not asked for a picture.
+  The pace below counts the whole process, so all monitors share half a core. A turned monitor
+  (portrait) is turned back in `dup/rotate.go` and sends no moves; this, and more than one
+  monitor, are tested only with fake monitors, since every PC at hand has one landscape monitor.
+  When the monitors change the captures are started again on new threads; each old thread keeps
+  its desktop handle until the helper ends.
 - noVNC turns on RFB's continuous updates once the server answers its pseudo-encoding with
   EndOfContinuousUpdates; from then on each change is pushed without waiting for a request.
   Classic request and answer still work for viewers that do not ask. The helper asks for the
