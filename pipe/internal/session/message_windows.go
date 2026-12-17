@@ -9,15 +9,13 @@ import (
 
 var sendMessage = windows.NewLazySystemDLL("wtsapi32.dll").NewProc("WTSSendMessageW")
 
-// What WTSSendMessage answers besides the button pressed.
-const (
-	idTimeout = 32000
-	idAsync   = 32001
-)
+// What WTSSendMessage answers when it did not wait. With one OK button a box that timed out
+// answers IDOK like a closed one (measured), so a timeout cannot be told apart.
+const idAsync = 32001
 
 // Message shows a message box on the PC's screen, on top, with one OK button, the way msg.exe
 // does. It closes itself after seconds, or stays until closed when 0. With wait it returns
-// "ok" once the person closed it or "timeout"; without, "sent" at once.
+// "closed" once the person or the timeout closed it; without, "sent" at once.
 func Message(title, text string, seconds uint32, wait bool) (string, error) {
 	id := windows.WTSGetActiveConsoleSessionId()
 	if id == noSession {
@@ -44,11 +42,8 @@ func Message(title, text string, seconds uint32, wait bool) (string, error) {
 	if ok == 0 {
 		return "", err
 	}
-	switch answer {
-	case idTimeout:
-		return "timeout", nil
-	case idAsync:
+	if answer == idAsync {
 		return "sent", nil
 	}
-	return "ok", nil
+	return "closed", nil
 }

@@ -12,14 +12,8 @@ import (
 // TestBrowse does what the site's file browser does: make a folder, upload, list, rename,
 // download and delete.
 func TestBrowse(t *testing.T) {
-	pc, site := net.Pipe()
-	done := make(chan error, 1)
-	go func() { done <- Serve(pc) }()
-	c, err := sftp.NewClientPipe(site, site)
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir := filepath.ToSlash(t.TempDir())
+	c, done := connect(t)
+	dir := "/" + filepath.ToSlash(t.TempDir())
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -52,4 +46,16 @@ func TestBrowse(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatalf("ended with %v", err)
 	}
+}
+
+// connect is the site's end of a files channel; done has how Serve ended.
+func connect(t *testing.T) (*sftp.Client, <-chan error) {
+	pc, site := net.Pipe()
+	done := make(chan error, 1)
+	go func() { done <- Serve(pc) }()
+	c, err := sftp.NewClientPipe(site, site)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c, done
 }

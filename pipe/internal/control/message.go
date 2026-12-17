@@ -23,7 +23,7 @@ type messageParams struct {
 }
 
 type messageResult struct {
-	Answer string `json:"answer"` // "ok", "timeout" or "sent"
+	Answer string `json:"answer"` // "closed" or "sent"
 }
 
 func message(params json.RawMessage) (any, error) {

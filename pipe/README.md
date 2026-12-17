@@ -43,7 +43,9 @@ MeshLess-pipe forward --device pc-1 --target ssh --listen 127.0.0.1:0
 
 It prints `ready <address>` once the direct connection is up; connect to that address, e.g.
 `ssh -p <port> -i <key> admin@127.0.0.1 "dir C:\"` or `sftp -P <port> ...`. `--target screen`
-leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
+leads to the PC's screen instead (an RFB server, which any VNC viewer opens), and `control`,
+`files` or `shell` to the site's channels (`docs/protocol.md`), for trying them. TCP keeps no
+message boundaries, so `shell` frames written back to back may arrive as one.
 
 ## Layout
 
