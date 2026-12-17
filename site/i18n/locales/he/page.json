@@ -12,9 +12,14 @@
     "devices": "המחשבים",
     "empty": "עוד אין כאן מחשבים",
     "failed": "לא הצלחתי לטעון את הרשימה: {{reason}}",
-    "summary_one": "מחובר עכשיו: {{online}} מתוך מחשב אחד",
-    "summary_two": "מחוברים עכשיו: {{online}} מתוך שני מחשבים",
-    "summary_other": "מחוברים עכשיו: {{online}} מתוך {{count}} מחשבים"
+    "summary": "{{computers}}, {{connected}}",
+    "computers_one": "מחשב אחד",
+    "computers_two": "שני מחשבים",
+    "computers_other": "{{count}} מחשבים",
+    "connected_zero": "אף אחד לא מחובר עכשיו",
+    "connected_one": "אחד מחובר עכשיו",
+    "connected_two": "שניים מחוברים עכשיו",
+    "connected_other": "{{count}} מחוברים עכשיו"
   },
   "device": {
     "online": "מחובר",

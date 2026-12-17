@@ -12,10 +12,16 @@
     "devices": "Компьютеры",
     "empty": "Здесь пока нет компьютеров",
     "failed": "Не удалось загрузить список: {{reason}}",
-    "summary_one": "Подключено: {{online}} из {{count}} компьютера",
-    "summary_few": "Подключено: {{online}} из {{count}} компьютеров",
-    "summary_many": "Подключено: {{online}} из {{count}} компьютеров",
-    "summary_other": "Подключено: {{online}} из {{count}} компьютера"
+    "summary": "{{computers}}, {{connected}}",
+    "computers_one": "{{count}} компьютер",
+    "computers_few": "{{count}} компьютера",
+    "computers_many": "{{count}} компьютеров",
+    "computers_other": "{{count}} компьютера",
+    "connected_zero": "сейчас ни один не подключён",
+    "connected_one": "сейчас подключён {{count}}",
+    "connected_few": "сейчас подключены {{count}}",
+    "connected_many": "сейчас подключено {{count}}",
+    "connected_other": "сейчас подключено {{count}}"
   },
   "device": {
     "online": "Подключён",

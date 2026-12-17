@@ -32,9 +32,12 @@ h1 {
 }
 #summary { margin: 0 0 24px; font-size: 17px; color: var(--color-muted); }
 
+/* A card's tile, arrow, "more" button and padding take 184px of its width, so a column narrower
+   than 400px leaves a name less than the 216px a 15-letter Windows computer name needs in capitals
+   (280px left it under 100px, and cut names even on a wide screen). */
 #devices {
   display: grid; gap: 14px; margin: 0; padding: 0; list-style: none;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
 }
 /* A PC added while the list is on show rises in (devices.js); the first cards take the skeleton's
    place as they are, and a refresh leaves a card where it is. */

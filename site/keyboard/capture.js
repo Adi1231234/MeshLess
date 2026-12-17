@@ -11,7 +11,7 @@ export const captureSupported = Boolean(navigator.keyboard?.lock) && document.fu
 // Whether every key goes to the page now, the Windows key with the rest.
 export const keysCaptured = () => isPressed($("keys"));
 
-export function setupKeyCapture(focusScreen) {
+export function setupKeyCapture() {
   const button = $("keys");
   const show = (on) => {
     setPressed(button, on);
@@ -21,6 +21,10 @@ export function setupKeyCapture(focusScreen) {
   const release = () => {
     navigator.keyboard.unlock();
     show(false);
+  };
+  const refused = () => {
+    release();
+    showKeysHint("keys.refused");
   };
 
   button.hidden = !captureSupported;
@@ -34,9 +38,11 @@ export function setupKeyCapture(focusScreen) {
       await enterFullscreen();
       await navigator.keyboard.lock(); // no list: every key
     } catch {
-      return release(); // full screen refused, or the lock was
+      return refused();
     }
+    // Both promises can resolve while the page is not in full screen (a browser or window that
+    // leaves it at once), and the lock holds only in full screen: what counts is where it stands.
+    if (!document.fullscreenElement) return refused();
     show(true);
-    focusScreen(); // noVNC listens on its canvas; the click left the focus on this button
   };
 }

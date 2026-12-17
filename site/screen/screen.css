@@ -9,13 +9,18 @@ body[data-view="screen"] { height: 100dvh; overflow: hidden; overscroll-behavior
 }
 #viewer:fullscreen { background: #000; }
 
+/* The way back and the PC's name come first and take the room the name needs; when the buttons do
+   not fit beside them, they move to a line of their own (a phone), so a name is cut only when it is
+   longer than a whole line. */
 .bar {
-  display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--color-border);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-bottom: 1px solid var(--color-border);
   padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px
     max(10px, env(safe-area-inset-left));
   background: var(--glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
 }
-.who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; margin: 0 6px; font-size: 17px; }
+.bar-title { flex: 1 1 auto; min-width: 0; max-width: 100%; display: flex; align-items: center; gap: inherit; }
+.bar-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: inherit; margin-inline-start: auto; }
+.who { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; margin: 0 6px; font-size: 17px; }
 /* A name keeps its own direction, so a long English name is cut at its end. */
 .who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
 /* A two-state button shows the icon of what a tap does next. */
@@ -44,7 +49,7 @@ body[data-view="screen"] { height: 100dvh; overflow: hidden; overscroll-behavior
   .stage { margin: 14px; border-radius: 18px; box-shadow: var(--shadow); }
   #viewer:fullscreen .stage { margin: 0; border-radius: 0; }
 }
-/* A phone's bar holds up to six buttons: narrower gaps leave the PC's name some room. */
+/* A phone's line of buttons holds up to seven: narrower gaps keep them on that one line. */
 @media (max-width: 400px) {
   .bar { gap: 4px; }
 }
