@@ -23,6 +23,12 @@ npx wrangler secret put ADMIN_KEY             # for "add a PC": the operator's S
 
 For local runs put `CLIENT_TOKEN=...` in `.dev.vars` (ignored by git) and run `npx wrangler dev`.
 
+## Test
+
+`npm test`: the tests in `test/` run inside the Workers runtime (Miniflare), Durable Object and
+SQLite included, with Cloudflare's [Vitest plugin](https://developers.cloudflare.com/workers/testing/vitest-integration/)
+(`vitest.config.ts`). CI runs them with `tsc` and a dry-run bundle.
+
 ## The site's address and sign-in
 
 The web page is served only on an address of its own, behind Cloudflare Access; PCs and
@@ -44,9 +50,13 @@ The Worker checks Access's token itself (`src/access.ts`, with
 ## Adding a PC from the site
 
 `POST /api/installer` enrolls the PC under a free id and answers with `MeshLess-<id>.ps1`: the
-values (`DEVICE_HUB`, the id, its token, `ADMIN_KEY`), the install scripts of `install/` as they
-were when this Worker was deployed (bundled as text, `rules` in `wrangler.jsonc`), and
-`install/from-site.ps1`, which runs them. Without `DEVICE_HUB` and `ADMIN_KEY` it answers `503`
+values (`DEVICE_HUB`, the id, a one-time code, `ADMIN_KEY`), the install scripts of `install/` as
+they were when this Worker was deployed (bundled as text, `rules` in `wrangler.jsonc`), and
+`install/from-site.ps1`, which trades the code for the PC's token (`POST /api/devices/claim`,
+`src/claim/`) and runs them. The file never holds the token: Windows PowerShell logs a script it
+deems suspicious, whole, as event 4104 in `Microsoft-Windows-PowerShell/Operational`, on by
+default and readable by everyone signed in at the PC, and the installer is logged so. The code
+stops working once the PC has connected, and after a day. Without `DEVICE_HUB` and `ADMIN_KEY` it answers `503`
 and enrolls nothing. The file starts with a UTF-8 byte order mark: Windows PowerShell 5.1 reads a
 file without one in the system's ANSI code page.
 

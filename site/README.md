@@ -47,7 +47,9 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   language, picture size, the touch hint seen); this moves the two kept under older names
   (`meshless:appearance`, i18next's `i18nextLng`) once, before anything reads them.
 - `manage/`: managing PCs. `add-pc.js`: the "add a PC" button: a name, then the hub's one-file
-  installer is downloaded (`worker/README.md`) and a dialog shows the one Win+R line that runs it.
+  installer is downloaded (`worker/README.md`) and a dialog shows the one Win+R line that runs it;
+  `arrival.js` then refreshes the list the moment the new PC connects (`GET
+  /api/devices/connected`, held open by the hub).
   `actions.js`: each card's "more" button, a sheet with the PC's line and the MeshLess version it
   runs (when it said so): rename, remove (uninstalls MeshLess from the PC), keep
   a PC whose removal is still waiting, or take it off the list (always offered for a PC that is

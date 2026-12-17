@@ -13,13 +13,14 @@
     },
     "added": {
       "title": "The file that installs {{name}} was downloaded",
+      "keep": "If the browser warns that this kind of file can harm the computer, choose to keep it: browsers warn about every script file they download.",
       "run": "On the new computer, press Win+R, paste this line and press Enter:",
       "copy": "Copy",
       "copied": "Copied",
       "allow": "Allow the Windows permission window. When the installation ends, the computer shows in the list as connected.",
       "downloads": "The line assumes the file is in the Downloads folder. If it is somewhere else, change the path in it.",
       "offline": "Until the file runs, the computer shows in the list as never connected.",
-      "secret": "The file holds this computer's secret key. Delete it after the installation."
+      "secret": "The file works only until this computer first connects, for a day at most, and deletes itself after the installation. Until then, keep it to yourself."
     },
     "rename": {
       "title": "Rename {{name}}",

@@ -63,6 +63,31 @@ here are placeholders.
   0 and runs nothing; the uninstaller, which must outlive the service, is started with
   `CREATE_NO_WINDOW`.
 
+### On a real store PC (2026-12)
+
+Each flow run once for real on a Windows 11 Home PC whose user is an administrator under the
+default UAC, execution policy left at its default (`Restricted`).
+
+- Chrome kept the site's `.ps1` back: an unconfirmed `.crdownload` until the person chooses to keep
+  it, recorded as a dangerous file type (`DANGEROUS_FILE`), even on a computer that had used the
+  site for days. A kept download gets the Mark of the Web (`ZoneId=3`); with `-ExecutionPolicy
+  Bypass` PowerShell ran it without a prompt, and SmartScreen is not asked about a script run this
+  way. The dialog now tells the person to keep the file.
+- The Win+R line, run as that user, opened the UAC prompt (`consent.exe`) for the elevated window,
+  as designed. Answered yes, the install took 6 s: release downloaded and its SHA-256 checked, the
+  service running and in the list with its version, the file deleted.
+- Windows PowerShell 5.1 logs a script it deems suspicious, whole, as event 4104 (Warning) in
+  `Microsoft-Windows-PowerShell/Operational` with no policy set, and that log is readable by every
+  interactive user. The installer was logged so, with the PC's token in it. The file now carries a
+  one-time code instead, good until the PC first connects (`worker/README.md`).
+- The list did not show the new PC as connected until it was reloaded; the page now waits for it
+  on `GET /api/devices/connected`.
+- Removing from the site: the PC was uninstalled and off the list within 2 s;
+  `MeshLess-uninstall.log` in `C:\Windows\SystemTemp` (SYSTEM's temporary folder on Windows 11).
+- Uninstalling at the PC: `uninstall.ps1` run in an administrator terminal stops at "running
+  scripts is disabled on this system"; with `powershell -ExecutionPolicy Bypass -File` it told the
+  hub, removed everything, and the list showed the PC as uninstalled with the time.
+
 ## Moving files (2026-12)
 
 Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, through the MCP.

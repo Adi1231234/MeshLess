@@ -13,7 +13,7 @@ const FILES = {
   "uninstall.ps1": uninstall,
 };
 
-export type Values = { hub: string; id: string; token: string; adminKey: string };
+export type Values = { hub: string; id: string; code: string; adminKey: string };
 
 // PowerShell also takes the typographic quotes as single quotes, so they are doubled too.
 const quote = (text: string) => `'${text.replace(/['\u2018-\u201B]/g, "$&$&")}'`;
@@ -29,10 +29,11 @@ const fileTable = Object.entries(FILES).map(([name, text]) => `    ${quote(name)
 export function installerScript(v: Values): string {
   return [
     "\uFEFF# MeshLess installer for one PC. Run it on that PC; it asks for administrator rights.",
-    "# It holds this PC's secret token, so it deletes itself once MeshLess is installed.",
+    "# It holds a one-time code for this PC, good until the PC first connects; it deletes itself once",
+    "# MeshLess is installed.",
     `$Hub = ${quote(v.hub)}`,
     `$DeviceId = ${quote(v.id)}`,
-    `$DeviceToken = ${quote(v.token)}`,
+    `$ClaimCode = ${quote(v.code)}`,
     `$AdminKey = ${quote(v.adminKey)}`,
     `$InstallFiles = [ordered]@{\n${fileTable}\n}`,
     fromSite,
