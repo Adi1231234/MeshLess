@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import ntpath
+import posixpath
 from pathlib import Path
 
 import asyncssh
@@ -40,6 +41,18 @@ async def _folder(sftp: asyncssh.SFTPClient, path: str) -> None:
         await sftp.makedirs(path, exist_ok=True)
 
 
+async def _target(sftp: asyncssh.SFTPClient, source: Path, remote: str) -> str:
+    """Where the file `source` goes: `remote`, or inside it when it is a folder already, as a
+    download lands (`_landing`). Both looks cost one round trip; a missing folder is made."""
+    path, parent = _sftp(remote), _parent(remote)
+    is_folder, has_parent = await asyncio.gather(sftp.isdir(path), sftp.isdir(parent))
+    if is_folder:
+        return posixpath.join(path, source.name)
+    if not has_parent:
+        await sftp.makedirs(parent, exist_ok=True)
+    return path
+
+
 async def _session(device: str) -> asyncssh.SFTPClient:
     return await channel(device, lambda conn: conn.start_sftp_client())
 
@@ -61,8 +74,7 @@ async def _upload(device: str, source: Path, remote: str) -> str:
             if source.is_dir():
                 await _folder(sftp, _sftp(remote))
                 return f"a folder, {await tree.put(sftp, source, _sftp(remote), sent.put)} files"
-            await _folder(sftp, _parent(remote))
-            await sent.put(source, _sftp(remote))
+            await sent.put(source, await _target(sftp, source, remote))
             return f"{source.stat().st_size:,} bytes"
     except BaseException:
         await _remove(device, sent.left)

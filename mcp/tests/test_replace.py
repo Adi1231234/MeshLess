@@ -111,3 +111,12 @@ def test_once_lets_cancelled_work_finish_its_cleanup():
 
     asyncio.run(call())
     assert cleaned == [True]
+
+
+def test_a_file_uploaded_to_a_folder_lands_inside_it(tmp_path, monkeypatch):
+    (tmp_path / "f.bin").write_bytes(b"new")
+    sftp = FakeSFTP(folders={"/C:", "/C:/to"})
+    _uses(monkeypatch, sftp)
+    asyncio.run(files.upload("pc-1", str(tmp_path / "f.bin"), r"C:\to"))
+    asyncio.run(files.upload("pc-1", str(tmp_path / "f.bin"), r"C:\to\new\g.bin"))
+    assert sftp.files == {"/C:/to/f.bin": b"new", "/C:/to/new/g.bin": b"new"}

@@ -8,11 +8,12 @@ forward or SSH ends; the next call makes a new one.
 import asyncio
 import os
 from collections import deque
-from collections.abc import Awaitable, Callable, Coroutine
+from collections.abc import Awaitable, Callable
 
 import asyncssh
 
 from .config import config
+from .held import Held
 
 SSH_USER = "MeshLess"  # any name works: the SSH server inside MeshLess-pipe checks only the key
 CONNECT_SECONDS = 40  # the forward gives up after 20 s; SSH sign-in takes well under a second
@@ -22,15 +23,26 @@ asyncssh.set_log_level("WARNING")  # its INFO logs every channel, and every comm
 class Link:
     def __init__(self, device: str):
         self.device = device
-        self._lock = asyncio.Lock()
         self._conn: asyncssh.SSHClientConnection | None = None
-        self._tasks: set[asyncio.Task] = set()
+        self._opening: asyncio.Task | None = None
+        self._held = Held()
 
     async def connection(self) -> asyncssh.SSHClientConnection:
-        async with self._lock:
-            if self._conn is None:
-                self._conn = await asyncio.wait_for(self._open(), CONNECT_SECONDS)
+        """The connection, made on first use. Calls that come while it is being made share that
+        one attempt and its failure: made one after another, 10 calls to a PC out of reach took
+        10 attempts (measured). A call cancelled meanwhile leaves the attempt to the others."""
+        if self._conn is not None:
             return self._conn
+        if self._opening is None:
+            self._opening = self._held.keep(self._connect())
+        return await asyncio.shield(self._opening)
+
+    async def _connect(self) -> asyncssh.SSHClientConnection:
+        try:
+            self._conn = await asyncio.wait_for(self._open(), CONNECT_SECONDS)
+            return self._conn
+        finally:
+            self._opening = None
 
     async def _open(self) -> asyncssh.SSHClientConnection:
         cfg = config()
@@ -41,7 +53,7 @@ class Link:
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE, env=env)
         log: deque[str] = deque(maxlen=20)
-        drained = self._keep(_drain(proc.stderr, log))
+        drained = self._held.keep(_drain(proc.stderr, log))
         try:
             line = (await proc.stdout.readline()).decode(errors="replace").split()
             if line[:1] != ["ready"]:
@@ -56,9 +68,9 @@ class Link:
             # Also when this call is cancelled or times out: the forward must not outlive it.
             if proc.returncode is None:
                 proc.kill()
-            self._keep(proc.wait())
+            self._held.keep(proc.wait())
             raise
-        self._keep(self._end_together(conn, proc))
+        self._held.keep(self._end_together(conn, proc))
         return conn
 
     def forget(self, conn: asyncssh.SSHClientConnection) -> None:
@@ -68,17 +80,11 @@ class Link:
 
     async def close(self) -> None:
         """Ends the connection and the forward, and waits until both are gone."""
+        if self._opening is not None:
+            self._opening.cancel()
         if self._conn is not None:
             self._conn.close()
-        if self._tasks:
-            await asyncio.wait(self._tasks)
-
-    def _keep(self, coro: Coroutine) -> asyncio.Task:
-        """A task held until it ends: the loop keeps only a weak reference to it."""
-        task = asyncio.create_task(coro)
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
-        return task
+        await self._held.all_ended()
 
     async def _end_together(self, conn: asyncssh.SSHClientConnection,
                             proc: asyncio.subprocess.Process) -> None:

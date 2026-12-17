@@ -40,7 +40,7 @@ It also reads `MESHLESS_TOKEN` (or the file `~/.MeshLess/client-token`), `MESHLE
 ## Test
 
 ```
-uv run pytest       # the pure parts: paths, the folder copy plan, what goes to the PC, replies; tools/ too
+uv run pytest       # the pure parts, tools/ too, and on Windows the runner itself (test_runner_windows.py)
 uv run ruff check
 ```
 
@@ -61,7 +61,12 @@ A command for the person at the screen first checks that it is not running as SY
 too old to run it as them would have, so it refuses instead (`as_user.ps1`).
 
 The command runs in the runner's own PowerShell (`invoke.ps1`), so `exit N` gives its code and
-every stream is merged in order. Its output is written as UTF-8, so Hebrew arrives intact.
+every stream is merged in order, with what goes straight to the process's stderr (`[Console]::Error`,
+a program started with `-NoNewWindow`). As in a script, an error that stops one statement lets the
+next one run; no `try` encloses the command, since inside one it would stop the whole command. Its
+output is written as UTF-8, so Hebrew arrives intact. The exit code is all 32 bits, signed as
+PowerShell shows it (-1073741819 for a crashed program): asyncssh keeps only 8 bits of an SSH exit
+status, as on POSIX, so the runner writes the code on stderr last and `run.py` takes it from there.
 How long a warm command takes depends on the line's round trip: see "The command channel" in
 [docs/findings.md](../docs/findings.md).
 

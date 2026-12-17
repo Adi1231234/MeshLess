@@ -3,6 +3,12 @@
 $ProgressPreference = 'SilentlyContinue'
 # Our output goes out as UTF-8, not through the console's code page, which turned Hebrew into ??.
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
+# What the command, or a program it starts, writes straight to this process's stderr joins stdout,
+# in order. The channel's stderr keeps only the runner's own failures and, last, the command's exit
+# code: the SSH client keeps only 8 bits of the exit status, as on POSIX (run.py reads it there).
+$meshlessStatus = [Console]::Error
+[Console]::SetError([Console]::Out)
+[void][MeshLess.Native]::SetStdHandle(-12, [MeshLess.Native]::GetStdHandle(-11))
 $meshlessJob = Enter-MeshLessJob
 $meshlessSource = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($meshlessIn.ReadLine()))
 # The SSH server does not stop a command whose channel closes: it only closes its stdin.
@@ -14,7 +20,9 @@ $meshlessWatch = [powershell]::Create()
 $meshlessCode = Invoke-MeshLessCommand $meshlessSource '*>&1 | Out-String -Stream -Width 160 | ForEach-Object { [Console]::Out.WriteLine($_) }'
 # The command ended: what it left running on purpose (Start-Process) keeps running.
 if ((Get-MeshLessJobCount $meshlessJob) -gt 1) { Set-MeshLessJobKill $meshlessJob $false }
+[Console]::Out.Flush()
+$meshlessStatus.WriteLine("MeshLess-exit $meshlessCode")
+$meshlessStatus.Flush()
 # Ended at once with the command's code. A normal exit waits for the watcher's pipeline, which
 # cannot be stopped while it reads, so it never came (and [Environment]::Exit took 2.2 s).
-[Console]::Out.Flush()
-[void][MeshLess.Native]::TerminateProcess([MeshLess.Native]::GetCurrentProcess(), [uint32]$meshlessCode)
+[void][MeshLess.Native]::TerminateProcess([MeshLess.Native]::GetCurrentProcess(), [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]$meshlessCode), 0))

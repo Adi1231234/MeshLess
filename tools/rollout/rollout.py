@@ -74,7 +74,11 @@ async def until_reported(device: str, since: str | None) -> dict:
         if (status := parsed(reply)) is not None:
             return status
         left = deadline - loop.time()
-        if left <= 0 or (since := await hub.connected(device, since, left)) is None:
+        try:
+            since = await hub.connected(device, since, left) if left > 0 else None
+        except httpx2.HTTPError as error:  # this PC's report, not the end of every PC's
+            return {"error": f"{reply['result'].strip()} Waiting on the hub for it failed: {error}"}
+        if since is None:
             return {"error": f"{reply['result'].strip()} It did not connect to the hub again in time."}
         print(f"{device}: connected again at {since}", flush=True)
 
@@ -91,6 +95,8 @@ async def release(version: str | None) -> tuple[str, str | None]:
     path = f"tags/{version}" if version else "latest"
     async with httpx2.AsyncClient(timeout=15) as client:
         reply = await client.get(f"https://api.github.com/repos/{REPO}/releases/{path}")
+        if reply.status_code == httpx2.codes.NOT_FOUND:
+            raise SystemExit(f"{REPO} has no release {version or '(none published)'}")
         reply.raise_for_status()
     release = reply.json()
     digest = next((a.get("digest") for a in release["assets"] if a["name"] == ASSET), None)
@@ -106,6 +112,7 @@ def arguments() -> argparse.Namespace:
     args = parser.parse_args()
     if not all(re.fullmatch(r"[\w./-]+", v) for v in (args.ref, args.version or "latest")):
         parser.error("--ref and --version may hold only letters, digits and . _ - /")
+    args.devices = list(dict.fromkeys(args.devices))  # two updates at once on one PC would collide
     return args
 
 

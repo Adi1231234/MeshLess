@@ -1,7 +1,7 @@
-# Windows job objects from PowerShell 5.1. A job is a group of processes: a child joins its
-# parent's job, and with kill-on-close Windows ends every process in it once the last handle to
-# the job closes. The P/Invoke methods are emitted into a dynamic assembly: Add-Type would run the
-# C# compiler, ~100 ms and 9 MB each time.
+# Windows job objects from PowerShell 5.1, and the few other Windows calls the runner makes. A job
+# is a group of processes: a child joins its parent's job, and with kill-on-close Windows ends
+# every process in it once the last handle to the job closes. The P/Invoke methods are emitted
+# into a dynamic assembly: Add-Type would run the C# compiler, ~100 ms and 9 MB each time.
 if (-not ('MeshLess.Native' -as [type])) {
   $meshlessType = [AppDomain]::CurrentDomain.DefineDynamicAssembly((New-Object Reflection.AssemblyName 'MeshLess.Native'), 'Run').DefineDynamicModule('MeshLess.Native').DefineType('MeshLess.Native', 'Public, Class')
   foreach ($meshlessFn in @(
@@ -11,7 +11,9 @@ if (-not ('MeshLess.Native' -as [type])) {
       @('QueryInformationJobObject', [bool], @([IntPtr], [int], [byte[]], [int], [IntPtr])),
       @('TerminateJobObject', [bool], @([IntPtr], [uint32])),
       @('TerminateProcess', [bool], @([IntPtr], [uint32])),
-      @('GetCurrentProcess', [IntPtr], @()))) {
+      @('GetCurrentProcess', [IntPtr], @()),
+      @('GetStdHandle', [IntPtr], @([int])),
+      @('SetStdHandle', [bool], @([int], [IntPtr])))) {
     # PreserveSig: without it a return value is read as an HRESULT, and GetCurrentProcess's -1
     # ends the script with no error shown.
     $meshlessType.DefinePInvokeMethod($meshlessFn[0], 'kernel32.dll', 'Public, Static, PinvokeImpl', 'Standard', $meshlessFn[1], [Type[]]$meshlessFn[2], 'Winapi', 'Unicode').SetImplementationFlags('PreserveSig')
