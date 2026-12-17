@@ -3,9 +3,8 @@ import { newToken, sha256 } from "../auth";
 import type { DeviceLinks } from "../links";
 import type { Registry } from "../registry";
 import { reply } from "../reply";
+import type { Body } from "../request";
 import { cleanName, freeId, isId, MAX_NAME } from "./names";
-
-export type Body = { id?: unknown; name?: unknown };
 
 const badName = () => reply.badRequest(`name: 1-${MAX_NAME} characters`);
 

@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { siteFile } from "../src/site/files";
 
 const SITE = "https://site.example.com";
-const get = (path: string) => siteFile(new Request(`${SITE}${path}`), env);
+const get = (path: string, headers: HeadersInit = {}) => siteFile(new Request(`${SITE}${path}`, { headers }), env);
 
 it("names the page's own files under the version, and nothing else", async () => {
   const page = await get("/");
@@ -28,4 +28,12 @@ it("keeps this version's files for a year, and no other version's", async () => 
   const older = await get("/v/an-older-version/app.js");
   expect(older.status).toBe(200);
   expect(older.headers.get("Cache-Control")).not.toContain("immutable");
+});
+
+it("still keeps this version's file when the browser asks whether it changed", async () => {
+  const path = `/v/${env.VERSION.id}/app.js`;
+  const etag = (await get(path)).headers.get("ETag") ?? "";
+  const same = await get(path, { "If-None-Match": etag });
+  expect(same.status).toBe(304);
+  expect(same.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
 });

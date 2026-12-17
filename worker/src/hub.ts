@@ -7,14 +7,14 @@ import { bearer, sameDigest, sha256 } from "./auth";
 import { claim, enrollWithCode } from "./claim/claim";
 import type { Env } from "./env";
 import type { DeviceLinks } from "./links";
-import { type Body, enroll, rename } from "./manage/manage";
+import { enroll, rename } from "./manage/manage";
 import { type Device, Registry } from "./registry";
 import { reply } from "./reply";
+import { readBody } from "./request";
 import { CloseCode } from "./signal/protocol";
 import { relay, sendJson } from "./signal/relay";
 import { Uninstall } from "./uninstall/uninstall";
 
-const body = (request: Request): Promise<Body> => request.json<Body>().catch(() => ({}));
 const DEVICE = "device:";
 const isoTime = (time: number | null) => (time === null ? null : new Date(time).toISOString());
 // The version a device says it runs (`/ws/device?v=0.8.4`); anything else is not kept.
@@ -55,11 +55,11 @@ export class Hub extends DurableObject<Env> {
       case "GET /ws/client": return this.accept(`client:${crypto.randomUUID()}`);
       case "GET /api/devices": return Response.json(this.devices.all().map((d) => this.describe(d)));
       case "GET /api/devices/connected": return this.arrivals.request(id, url);
-      case "POST /api/devices": return enroll(this.devices, this.links, await body(request));
+      case "POST /api/devices": return enroll(this.devices, this.links, await readBody(request));
       // Reached only through the Worker's own POST /api/installer (index.ts), which makes the file.
-      case "POST /api/installer": return enrollWithCode(this.devices, this.links, await body(request));
+      case "POST /api/installer": return enrollWithCode(this.devices, this.links, await readBody(request));
       case "POST /api/devices/claim": return claim(this.devices, request, id);
-      case "PATCH /api/devices": return rename(this.devices, id, await body(request));
+      case "PATCH /api/devices": return rename(this.devices, id, await readBody(request));
       case "DELETE /api/devices": return this.forget(id);
       case "POST /api/devices/uninstall": return this.uninstall.request(id);
       case "DELETE /api/devices/uninstall": return this.uninstall.cancel(id);
@@ -79,7 +79,13 @@ export class Hub extends DurableObject<Env> {
   }
 
   private sockets(id: string): WebSocket[] {
-    return this.ctx.getWebSockets(`${DEVICE}${id}`);
+    return this.openSockets(`${DEVICE}${id}`);
+  }
+
+  // A socket the hub has closed is listed until its peer answers the close, which a peer whose
+  // connection died never does; sending on it throws. Only an open socket is anyone's.
+  private openSockets(tag: string): WebSocket[] {
+    return this.ctx.getWebSockets(tag).filter((ws) => ws.readyState === WebSocket.OPEN);
   }
 
   private async acceptDevice(request: Request, id: string, version: string | null): Promise<Response> {
@@ -99,7 +105,7 @@ export class Hub extends DurableObject<Env> {
   }
 
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    relay(ws, this.tag(ws), message, (tag) => this.ctx.getWebSockets(tag));
+    relay(ws, this.tag(ws), message, (tag) => this.openSockets(tag));
   }
 
   // A hibernated socket's Close frame is not answered by the runtime (measured with workerd

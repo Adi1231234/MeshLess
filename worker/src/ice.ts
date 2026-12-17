@@ -25,12 +25,13 @@ export async function iceServers(env: IceEnv): Promise<IceServer[]> {
 // Cloudflare Realtime TURN: short-lived credentials, the relay used only when no direct path exists.
 async function turn(keyId: string, token: string): Promise<IceServer[]> {
   const url = `https://rtc.live.cloudflare.com/v1/turn/keys/${keyId}/credentials/generate-ice-servers`;
+  // Unreachable or refusing, the TURN service is left out like an unset one: STUN still works.
   const response = await fetch(url, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ ttl: 86400 }),
-  });
-  if (!response.ok) return [];
+  }).catch(() => null);
+  if (!response?.ok) return [];
   const body = (await response.json()) as { iceServers: IceServer[] };
   return body.iceServers.filter((s) => s.username); // its STUN entry duplicates ours
 }

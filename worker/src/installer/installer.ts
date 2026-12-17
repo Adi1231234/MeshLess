@@ -2,6 +2,7 @@
 // (script.ts), which carries a one-time code for the PC's token (claim/claim.ts). The hub address
 // PCs use and the operator's SSH key come from the Worker's settings.
 import { reply } from "../reply";
+import { readBody } from "../request";
 import { installerScript } from "./script";
 
 export interface InstallerEnv {
@@ -13,7 +14,7 @@ export async function installer(request: Request, env: InstallerEnv, hub: Durabl
   if (!env.DEVICE_HUB || !env.ADMIN_KEY) {
     return reply.unavailable("set DEVICE_HUB and ADMIN_KEY on the hub first (wrangler secret put)");
   }
-  const { name } = await request.json<{ name?: unknown }>().catch(() => ({ name: undefined }));
+  const { name } = await readBody(request);
   const enrolled = await hub.fetch("https://hub/api/installer", { method: "POST", body: JSON.stringify({ name }) });
   if (!enrolled.ok) return enrolled;
   const { id, code } = await enrolled.json<{ id: string; code: string }>();

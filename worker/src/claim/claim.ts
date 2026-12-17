@@ -6,9 +6,10 @@
 // failed install works.
 import { bearer, newToken, sameDigest, sha256 } from "../auth";
 import type { DeviceLinks } from "../links";
-import { type Body, enroll } from "../manage/manage";
+import { enroll } from "../manage/manage";
 import type { Registry } from "../registry";
 import { reply } from "../reply";
+import type { Body } from "../request";
 
 export const CODE_LIFETIME_MS = 24 * 60 * 60 * 1000;
 

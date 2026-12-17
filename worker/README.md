@@ -45,7 +45,10 @@ programs keep using the Worker's `workers.dev` address with their tokens.
    `npx wrangler secret put ACCESS_AUD` (the application's audience tag).
 
 The Worker checks Access's token itself (`src/access.ts`, with
-[jose](https://github.com/panva/jose)), so a request that did not come through Access is refused.
+[jose](https://github.com/panva/jose)), so a request that did not come through Access is refused. Access's cookie
+is sent with requests that other web sites' pages make too (its default `SameSite=None`), so a
+request that changes something or opens a socket must also name the site as its `Origin`
+(`src/site/same-origin.ts`).
 
 The site's files are served by `src/site/files.ts`: `index.html` is fetched again on every visit,
 and the Worker writes this deploy's version id (the `VERSION` binding, `version_metadata`) into

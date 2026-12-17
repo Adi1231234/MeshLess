@@ -47,5 +47,7 @@ export async function siteFile(request: Request, env: SiteEnv): Promise<Response
   url.pathname = versioned[2];
   const file = await env.ASSETS.fetch(new Request(url, request));
   // Another version is a page opened before this deploy: it gets this deploy's file, not to keep.
-  return versioned[1] === env.VERSION.id && file.ok ? kept(file) : file;
+  // A 304 says "keep" too: its headers replace those the browser stored with the file (RFC 9111).
+  const found = file.ok || file.status === 304;
+  return versioned[1] === env.VERSION.id && found ? kept(file) : file;
 }
