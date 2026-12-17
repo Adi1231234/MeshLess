@@ -59,7 +59,7 @@ func Run(ctx context.Context, cfg Config) {
 
 func (d *device) listen(ctx context.Context, conn *hub.Conn) {
 	go func() { <-ctx.Done(); conn.Close() }()
-	for m := range conn.In {
+	for m := range conn.In() {
 		switch m.Type {
 		case "offer":
 			if err := d.answer(m); err != nil {

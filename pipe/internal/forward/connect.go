@@ -77,7 +77,7 @@ func (a attempt) open(ctx context.Context, pc *webrtc.PeerConnection, release fu
 			return ctx.Err()
 		case <-timeout:
 			return errors.New("no direct path to the device was found in time")
-		case m, ok := <-a.hub.In:
+		case m, ok := <-a.hub.In():
 			if !ok {
 				return errors.New("the hub closed the connection")
 			}

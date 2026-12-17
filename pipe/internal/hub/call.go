@@ -8,11 +8,11 @@ import (
 	"strings"
 )
 
-// URL is path on the hub whose base URL is base, written with or without a trailing slash.
-func URL(base, path string) string { return strings.TrimRight(base, "/") + path }
+// endpoint is path on the hub whose base URL is base, written with or without a trailing slash.
+func endpoint(base, path string) string { return strings.TrimRight(base, "/") + path }
 
 // socketURL is the WebSocket URL of path: wss:// for an https:// hub, ws:// for http://.
-func socketURL(base, path string) string { return "ws" + strings.TrimPrefix(URL(base, path), "http") }
+func socketURL(base, path string) string { return "ws" + strings.TrimPrefix(endpoint(base, path), "http") }
 
 // auth is the header that carries a device's or a client's token.
 func auth(token string) http.Header { return http.Header{"Authorization": {"Bearer " + token}} }
@@ -20,7 +20,7 @@ func auth(token string) http.Header { return http.Header{"Authorization": {"Bear
 // Call sends method to path with token and wants 200 OK. A JSON answer is decoded into out,
 // unless out is nil.
 func Call(ctx context.Context, method, base, path, token string, out any) error {
-	req, err := http.NewRequestWithContext(ctx, method, URL(base, path), nil)
+	req, err := http.NewRequestWithContext(ctx, method, endpoint(base, path), nil)
 	if err != nil {
 		return err
 	}

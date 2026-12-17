@@ -27,12 +27,13 @@ type Message struct {
 	Error     string                     `json:"error,omitempty"`
 }
 
-// Conn is an open WebSocket to the hub. In is closed when the socket ends.
+// Conn is an open WebSocket to the hub.
 type Conn struct {
-	ws   *websocket.Conn
-	mu   sync.Mutex
-	In   chan Message
-	done chan struct{}
+	ws     *websocket.Conn
+	mu     sync.Mutex // one writer at a time
+	in     chan Message
+	closed chan struct{}
+	once   sync.Once
 }
 
 // Dial opens path on the hub at base (e.g. "/ws/device?id=pc-1") with a bearer token.
@@ -44,7 +45,7 @@ func Dial(ctx context.Context, base, path, token string) (*Conn, error) {
 		}
 		return nil, err
 	}
-	c := &Conn{ws: ws, In: make(chan Message, 64), done: make(chan struct{})}
+	c := &Conn{ws: ws, in: make(chan Message, 64), closed: make(chan struct{})}
 	go c.read()
 	go c.ping()
 	return c, nil
@@ -57,20 +58,33 @@ func (c *Conn) Send(m Message) error {
 	return c.ws.WriteJSON(m)
 }
 
-// Close ends the socket; In is closed by the reader once it notices.
-func (c *Conn) Close() { _ = c.ws.Close() }
+// In delivers the hub's messages, and is closed once the socket has ended.
+func (c *Conn) In() <-chan Message { return c.in }
+
+// Close ends the socket. A message nobody takes from In then no longer holds the reader up.
+func (c *Conn) Close() {
+	c.once.Do(func() {
+		close(c.closed)
+		_ = c.ws.Close()
+	})
+}
 
 func (c *Conn) read() {
-	defer close(c.done)
-	defer close(c.In)
+	defer close(c.in)
+	defer c.Close() // the hub ended it: stops the keepalive too
 	for {
 		_, data, err := c.ws.ReadMessage()
 		if err != nil {
 			return
 		}
 		var m Message
-		if json.Unmarshal(data, &m) == nil && m.Type != "" { // "pong" and other noise are not JSON
-			c.In <- m
+		if json.Unmarshal(data, &m) != nil || m.Type == "" { // "pong" and other noise are not JSON
+			continue
+		}
+		select {
+		case c.in <- m:
+		case <-c.closed:
+			return
 		}
 	}
 }
@@ -80,7 +94,7 @@ func (c *Conn) ping() {
 	defer ticker.Stop()
 	for {
 		select {
-		case <-c.done:
+		case <-c.closed:
 			return
 		case <-ticker.C:
 			c.mu.Lock()
