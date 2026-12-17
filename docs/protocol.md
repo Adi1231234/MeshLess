@@ -1,0 +1,96 @@
+# Protocol
+
+How the parts talk to each other: the one place for the hub's routes, the signaling messages,
+the data channels and the names one value goes by. Each side's code: the hub
+`worker/src/signal/`, the pipe `pipe/internal/hub`, the site `site/screen/peer.js`.
+
+## Words
+
+- **Device** (a PC): a Windows computer whose `MeshLess-pipe` service keeps a socket to the hub.
+  Its **id** (`pc-1`) is its name in the hub; its **name** is the label the site shows.
+- **Client**: what reaches a device: the site, the MCP (through `MeshLess-pipe forward`), or
+  `forward` on its own. Its operator is the person or program using it.
+- **Hub**: the Cloudflare Worker and its one Durable Object (`worker/`). It never carries data.
+
+## One value, several names
+
+- Client token: the Worker secret `CLIENT_TOKEN`; a client reads it from `MESHLESS_TOKEN` or the
+  file `~/.MeshLess/client-token`.
+- Hub address: `MESHLESS_HUB` on a client, `hub` in `pipe.json`, `-Hub` for the installer,
+  `DEVICE_HUB` for the address the hub writes into the installers it hands out.
+- Device token: `token` in `pipe.json`, `-DeviceToken`; shown once, by `POST /api/devices` or in
+  the installer. The hub keeps only its SHA-256.
+- Operator key: `ADMIN_KEY` (Worker secret), `-AdminKey` and `admin_keys` in `pipe.json` are
+  public keys; the MCP signs in with the private half, `MESHLESS_KEY`
+  (default `~/.MeshLess/id_ed25519`).
+
+## The hub's routes
+
+On the Worker's own address everything but `/ws/device` and `/api/uninstalled` needs
+`Authorization: Bearer <client token>`; those two take the device's own token. On the site's
+address every request needs Cloudflare Access's signed token instead (`worker/src/access.ts`).
+
+- `GET /ws/device?id=<id>&v=<version>`: a device's socket.
+- `GET /ws/client`: a client's socket, for one connection attempt.
+- `GET /api/ice`: the STUN servers, and TURN when configured, both sides use.
+- `GET /api/devices`: every device: `id`, `name`, `online`, `state` (`null`, `"removing"` or
+  `"uninstalled"`), `stateAt` (ISO time or `null`) and `connectedAt` (when it last connected;
+  `null` when it never has with its current token).
+- `POST /api/devices {"id"?, "name"}`: enroll a device and get its token. Without an `id` the hub
+  makes a free one from the name (`Front desk` is `front-desk`, then `front-desk-2`; a name with
+  no Latin letter gets `pc`, `pc-2`, ...).
+- `PATCH /api/devices?id=<id> {"name"}`: rename (trimmed, 1-64 characters, no control
+  characters; `400` otherwise, `404` for an unknown id).
+- `DELETE /api/devices?id=<id>`: take it off the list. Its token stops working and its socket
+  closes; nothing is uninstalled.
+- `POST /api/devices/uninstall?id=<id>`: uninstall MeshLess from it: now when it is connected,
+  else it is `"removing"` until it next connects. `DELETE` on the same path cancels a pending one
+  (`409` when none is).
+- `POST /api/installer {"name"}`: enroll a PC and get its one-file installer
+  (`install/README.md`); `503` without `DEVICE_HUB` and `ADMIN_KEY`.
+- `POST /api/uninstalled?id=<id>`: the device says MeshLess is leaving it. Asked for by the site,
+  the record goes; done at the PC, it stays as `"uninstalled"` with its token revoked.
+
+## Signaling
+
+A message is one JSON object: `to`, `type`, and as the type needs `session`, `sdp`, `candidate`,
+`ice`, `error`. The hub keeps only those fields, sets `from` to the sender (`device:<id>` or
+`client:<uuid>`), and passes it on only from a client to a device or back. It answers a message
+it cannot pass on with `{"type": "error", "error": ...}`: `not JSON`, `bad message`, or
+`unreachable` (with `to` and `session`) when no such socket is open.
+
+1. The client gets `/api/ice`, opens `/ws/client` and sends `offer` to `device:<id>` with a new
+   `session`, its `sdp` and that `ice` list, which the device uses too.
+2. The device sends `answer` with its `sdp`, or `error` with the reason. Both sides send their
+   `candidate`s as they find them; the pipe holds its own until its description has gone.
+3. The client gives up after 20 s without a direct path, and closes its socket once it has one.
+
+The hub's own message to a device carries `"from": "hub"`: `uninstall`, which a device obeys
+from no one else. The pipe's sockets send `ping` every 25 s; Cloudflare answers `pong` without
+waking the hub. The hub closes a device's socket with `4000` when the same id connected again
+(the pipe tries again after a minute, then longer) and `4001` when the device was taken off the
+list, uninstalled or enrolled again (it tries again after an hour).
+
+## Data channels
+
+A client opens channels on the direct connection by label:
+
+- `ssh`: the SSH server inside the pipe, for the keys in `admin_keys` only. It names itself
+  `SSH-2.0-MeshLess-pipe_<version>`. A command runs through `cmd.exe /c` as SYSTEM, or as the
+  person signed in at the screen when the session sets `MESHLESS_AS=user`. SFTP paths are
+  written `/C:/...`.
+- `screen`: RFB (VNC) from a screen helper started for that channel in the signed-in session.
+- `ready`: `forward`'s own, so the offer has a data section and it knows when the path is up.
+  The device ignores it and any other label.
+
+## On the device
+
+`%ProgramData%\MeshLess\pipe.json` holds `hub`, `id`, `token` and `admin_keys`; beside it the SSH
+host key (`ssh_host_ed25519_key`, made on first start) and `pipe.log`.
+
+## Versions
+
+A release's tag (`v0.8.4`) is built into the pipe (`-X main.version`; `dev` otherwise).
+`MeshLess-pipe version` prints it, the device sends it as `v` when it connects, and the SSH
+server names itself with it. Nothing negotiates on it: a new field must be optional, and each
+side ignores fields it does not know.

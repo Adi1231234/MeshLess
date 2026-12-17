@@ -19,8 +19,8 @@ no such machine.
    a Cloudflare Durable Object, which sleeps (hibernates) and costs nothing while idle.
 2. To reach a PC, a client asks the Worker. The Worker passes connection details between the
    two sides (WebRTC signaling) and steps out.
-3. The two pipes open a direct WebRTC connection: over IPv6 when both sides have it, and over
-   IPv4 hole punching otherwise. Cloudflare TURN is the fallback only when no direct path exists.
+3. The two sides open a direct WebRTC connection: over IPv6 when both have it, and over IPv4
+   hole punching otherwise. A relay (Cloudflare TURN) is optional, off unless configured.
 4. Through that connection: an SSH server inside the pipe itself for commands and files (run as
    SYSTEM, for the operator's key only), and the screen, mouse and keyboard, also from inside the pipe.
 
@@ -28,16 +28,27 @@ no such machine.
 - `pipe/` - the per-PC service and the client side, in Go on
   [pion/webrtc](https://github.com/pion/webrtc), with an SSH and SFTP server inside
   ([x/crypto/ssh](https://pkg.go.dev/golang.org/x/crypto/ssh), [pkg/sftp](https://github.com/pkg/sftp)).
-- `worker/` - Cloudflare Worker + Durable Object: signaling, the device registry, sign-in,
-  adding and removing PCs, TURN credentials, and serving the site.
+- `worker/` - the hub: a Cloudflare Worker + Durable Object for signaling, the device registry,
+  sign-in, adding and removing PCs, TURN credentials when configured, and serving the site.
 - `site/` - the web page: the PC list, adding and removing PCs, and the desktop of any PC in the
   browser with [noVNC](https://github.com/novnc/noVNC) over a WebRTC data channel.
 - `mcp/` - an MCP server, so an AI assistant can list devices, run commands, transfer files
   and reboot PCs, over SSH with
   [asyncssh](https://github.com/ronf/asyncssh).
-- `install/` - one script that sets up a PC: the pipe as one SYSTEM service, and nothing else.
+- `install/` - the script that sets up or updates a PC: the pipe as one SYSTEM service, and the
+  policy that lets it press Ctrl+Alt+Del.
 - `tools/rollout/` - updates PCs that already run MeshLess, through MeshLess itself.
-- `docs/` - what was measured and why the design is what it is.
+- `docs/` - how the parts talk (`protocol.md`), and what was measured and why the design is what
+  it is (`findings.md`).
+
+## Run it
+1. Deploy the hub to your Cloudflare account, with the site behind Google sign-in:
+   `worker/README.md`.
+2. Add PCs: "add a PC" on the site, or `install/install.ps1` on each one (`install/README.md`).
+3. Reach them: the site for the screen; the MCP for an AI assistant (`mcp/README.md`); or
+   `MeshLess-pipe forward` with any SSH or VNC client (`pipe/README.md`).
+4. Release: a tag `v*` builds the pipe (`.github/workflows/release.yml`); `tools/rollout/`
+   updates the PCs to it.
 
 ## Principles
 As little code of our own as possible: large, maintained libraries do the work, and our code

@@ -1,6 +1,6 @@
 # install: set up one Windows PC
 
-Run once per PC, as administrator. Running it again updates the pipe and repairs the setup.
+Run as administrator. The first time it needs the PC's values:
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 `
@@ -9,14 +9,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 `
 ```
 
 Get the device token by enrolling the PC in the hub first (`POST /api/devices`, see
-`worker/README.md`). `-PipeExe <path>` installs a local build instead of the latest release.
+`worker/README.md`). Running it again updates the pipe and repairs the setup: a value not given
+is kept from `pipe.json`, and `-AdminKey` is added to the keys already there (remove one by
+editing that file). `-Version v0.8.4` installs that release instead of the latest; `-PipeExe
+<path>` installs a local build. `tools/rollout/` runs it on PCs that already have MeshLess.
 
 ## From the site, in one file
 
 The site's "add a PC" button downloads `MeshLess-<id>.ps1`, made by the hub: the PC's values,
 these scripts as the hub was deployed with them, then `from-site.ps1`, which asks for
 administrator rights (`Start-Process -Verb RunAs`, its window stays open) and runs `install.ps1`
-from a temporary folder. On the new PC, Win+R and:
+from a temporary folder. It installs the latest release. On the new PC, Win+R and:
 
 ```
 powershell -ExecutionPolicy Bypass -File "%USERPROFILE%\Downloads\MeshLess-pc-1.ps1"
@@ -35,24 +38,24 @@ delete it after installing.
 - `sas.ps1`: lets services press Ctrl+Alt+Del (the `SoftwareSASGeneration` policy), so the
   screen can open the sign-in box on the lock screen.
 - `pipe.ps1`: `MeshLess-pipe` as a SYSTEM service that starts with Windows, with its config
-  and SSH host key in `%ProgramData%\MeshLess`, readable only by SYSTEM and administrators.
-  `-AdminKey` goes into that config: the only key its SSH server accepts. Commands run as SYSTEM.
+  (`pipe.json`) and SSH host key in `%ProgramData%\MeshLess`, readable only by SYSTEM and
+  administrators. The keys in `admin_keys` are the only ones its SSH server accepts.
 
 No account is created, and nothing else is installed: no VNC server, and not Windows' own
 OpenSSH Server. The screen is inside `MeshLess-pipe` too.
 
 ## Remove
 
-From the site: "remove" on the PC's card. The hub tells the PC (at once, or when it next
-connects), and the service starts `uninstall.ps1`, which the installer keeps beside the program
-(`C:\Program Files\MeshLess`, with `lib.ps1` and `pipe.ps1`), in a process of its own. Its output
-goes to `MeshLess-uninstall.log` in the system's temporary folder.
+From the site: "remove" on the PC's card (`worker/README.md`). The service then starts
+`uninstall.ps1`, which the installer keeps beside the program (`C:\Program Files\MeshLess`, with
+`lib.ps1` and `pipe.ps1`), in a process of its own; its output goes to `MeshLess-uninstall.log`
+in the system's temporary folder.
 
 At the PC: `uninstall.ps1`, as administrator, not through a MeshLess command (the command would
-end with the service that runs it). The site then shows the PC as uninstalled, with the time,
-until it is removed from the list there.
+end with the service that runs it).
 
 Either way, `uninstall.ps1` first tells the hub (`MeshLess-pipe report-uninstall`, 5 s at most),
-then removes the service, its program and its data. When the hub cannot be reached it goes on:
-the site then shows the PC as not connected (or still "removing", when the site asked), until
-it is removed from the list.
+so the site shows the PC as uninstalled, then removes the service, its program and its data.
+When the hub cannot be reached it goes on, and the site shows the PC as not connected (or still
+"removing") until it is taken off the list. The Ctrl+Alt+Del policy stays: other programs may
+rely on it.

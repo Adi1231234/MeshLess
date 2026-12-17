@@ -1,10 +1,8 @@
-# Removes MeshLess from one Windows PC: the service, its program and its data. Run as
-# administrator (or SYSTEM), but not through a MeshLess command: the command would end with the
-# service that runs it. The service itself starts the copy installed beside it when the site
-# removes the PC. It tells the hub first, so the site shows the PC as uninstalled (with the time)
-# until someone removes it from the list there.
-# The Ctrl+Alt+Del policy the installer turned on is left as it is, since other programs on the PC
-# may rely on it too.
+#Requires -RunAsAdministrator
+# Removes MeshLess from one Windows PC: it tells the hub, then removes the service, its program
+# and its data (README.md). Not through a MeshLess command: the command would end with the
+# service that runs it. The service itself starts the copy kept beside it when the site removes
+# the PC.
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib.ps1"
 . "$PSScriptRoot\pipe.ps1"

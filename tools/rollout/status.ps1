@@ -1,13 +1,19 @@
-# What rollout.py reports for a PC, as one line of JSON: the installed pipe's SHA-256, the
-# service's state and, when $updateLog names an update's transcript, how that update ended.
-# It changes nothing.
-$exe = Join-Path $env:ProgramFiles 'MeshLess\MeshLess-pipe.exe'
-$service = Get-Service MeshLess-pipe -ErrorAction SilentlyContinue
+# What rollout.py reports for a PC, as one line of JSON, after install/pipe.ps1 (its paths and
+# names): the installed pipe's version (from v0.8.4, which has `MeshLess-pipe version`) and
+# SHA-256, the service's state and, when $updateResult names an update's result file, how that
+# update ended. It changes nothing.
+function Get-PipeVersion {
+    $out = & $PipeProgram version 2>$null
+    if ($LASTEXITCODE) { $null } else { "$out".Trim() }  # an older pipe has no such command
+}
+$installed = Test-Path $PipeProgram
+$service = Get-Service $PipeService -ErrorAction SilentlyContinue
 $report = [ordered]@{
-    sha256  = if (Test-Path $exe) { (Get-FileHash $exe).Hash.ToLower() } else { $null }
+    version = if ($installed) { Get-PipeVersion } else { $null }
+    sha256  = if ($installed) { (Get-FileHash $PipeProgram).Hash.ToLower() } else { $null }
     service = if ($service) { "$($service.Status)" } else { 'not installed' }
 }
-if ($updateLog -and (Test-Path $updateLog)) {
-    $report.update = (Select-String $updateLog -Pattern 'set up on this PC|^failed:' | Select-Object -Last 1).Line
+if ($updateResult) {
+    $report.update = if (Test-Path $updateResult) { (Get-Content $updateResult -Raw).Trim() }
 }
 $report | ConvertTo-Json -Compress
