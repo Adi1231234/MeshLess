@@ -2,7 +2,10 @@
 
 import asyncio
 import json
+import sys
 
+import httpx2
+import pytest
 import rollout
 
 CUT = {"complete": False, "result": "connection lost", "exit_code": None}
@@ -41,3 +44,28 @@ def test_a_pc_that_does_not_come_back_ends_in_an_error(monkeypatch):
     report, asked = wait_with(monkeypatch, [CUT], [None])
     assert "did not connect to the hub again" in report["error"]
     assert asked == [("pc-1", "t0")]
+
+
+def test_a_hub_failure_while_waiting_is_that_pcs_report_not_the_end_of_all(monkeypatch):
+    async def run(*_):
+        return CUT
+
+    async def connected(*_):
+        raise httpx2.ConnectError("the hub is out of reach")
+    monkeypatch.setattr(rollout, "run", run)
+    monkeypatch.setattr(rollout.hub, "connected", connected)
+    report = asyncio.run(rollout.until_reported("pc-1", "t0"))
+    assert "the hub is out of reach" in report["error"]
+
+
+def test_a_pc_named_twice_is_updated_once(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["rollout.py", "pc-1", "pc-2", "pc-1"])
+    assert rollout.arguments().devices == ["pc-1", "pc-2"]
+
+
+def test_a_tag_with_no_release_ends_with_a_clear_message(monkeypatch):
+    async def get(_self, url):
+        return httpx2.Response(404, request=httpx2.Request("GET", url))
+    monkeypatch.setattr(httpx2.AsyncClient, "get", get)
+    with pytest.raises(SystemExit, match=r"has no release v9\.9\.9"):
+        asyncio.run(rollout.release("v9.9.9"))
