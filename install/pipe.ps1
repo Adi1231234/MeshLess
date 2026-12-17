@@ -27,8 +27,8 @@ function Read-PipeConfig {
 }
 
 # The earlier install's config with the values given put in: every field not given is kept, and
-# the key is added to the ones it had.
-function Write-PipeConfig([string] $Hub, [string] $DeviceId, [string] $DeviceToken, [string] $AdminKey) {
+# the keys are added to the ones it had.
+function Write-PipeConfig([string] $Hub, [string] $DeviceId, [string] $DeviceToken, [string[]] $AdminKey) {
     New-Item -ItemType Directory -Force $MeshLessData | Out-Null
     Protect-AdminOnly $MeshLessData
     $config = [ordered]@{}
@@ -38,13 +38,14 @@ function Write-PipeConfig([string] $Hub, [string] $DeviceId, [string] $DeviceTok
     if (-not ($config.hub -and $config.id -and $config.token)) {
         throw 'Give -Hub, -DeviceId and -DeviceToken: this PC has no earlier install to keep them from.'
     }
-    $config.admin_keys = @(@($config.admin_keys) + $AdminKey.Trim() | Where-Object { $_ } | Select-Object -Unique)
+    $keys = @($config.admin_keys) + @($AdminKey | ForEach-Object { "$_".Trim() })
+    $config.admin_keys = @($keys | Where-Object { $_ } | Select-Object -Unique)
     Set-PlainText $PipeConfig ($config | ConvertTo-Json -Depth 10)
 }
 
 # The config is written first, so a token given here is kept for a run after a failure.
 function Install-MeshLessPipe([string] $Hub, [string] $DeviceId, [string] $DeviceToken,
-                              [string] $AdminKey, [string] $Version, [string] $PipeExe) {
+                              [string[]] $AdminKey, [string] $Version, [string] $PipeExe) {
     Write-PipeConfig $Hub $DeviceId $DeviceToken $AdminKey
     Complete-PipeServiceDeletion
     $new = Save-NewPipeProgram $Version $PipeExe

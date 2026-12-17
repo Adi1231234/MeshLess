@@ -1,8 +1,9 @@
 # The end of the one-file installer the site hands out (worker/src/installer). The lines above it
-# in that file set $Hub, $DeviceId, $ClaimCode, $AdminKey, and $InstallFiles: this folder's
-# scripts by name. It asks for administrator rights, trades the one-time code for the PC's token
-# (worker/src/claim), runs install.ps1 with those values, and deletes itself once the install
-# succeeded. Run as administrator it is given where the file itself is, when it runs a copy.
+# in that file set $Hub, $DeviceId, $ClaimCode, $AdminKey (the operators' keys, an array), and
+# $InstallFiles: this folder's scripts by name. It asks for administrator rights, trades the
+# one-time code for the PC's token (worker/src/claim), runs install.ps1 with those values, and
+# deletes itself once the install succeeded. Run as administrator it is given where the file
+# itself is, when it runs a copy.
 $ErrorActionPreference = 'Stop'
 # 32-bit Windows PowerShell on 64-bit Windows hands over to the 64-bit one (install.ps1 refuses
 # it), through Sysnative: from a 32-bit program System32 leads to the 32-bit copy.

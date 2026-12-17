@@ -30,8 +30,11 @@ npx wrangler secret put TURN_KEY_TOKEN        # optional
 npx wrangler secret put TURN_ACCOUNT_ID       # with TURN: the account id, to read its TURN use
 npx wrangler secret put TURN_USAGE_TOKEN      # with TURN: an API token with Account Analytics Read
 npx wrangler secret put DEVICE_HUB            # for "add a PC": https://meshless-hub.<you>.workers.dev
-npx wrangler secret put ADMIN_KEY             # for "add a PC": the operator's SSH public key, one line
+npx wrangler secret put ADMIN_KEY             # for "add a PC": the operators' SSH public keys, one per line
 ```
+
+`wrangler secret put` reads one line when typed into; for several keys pipe a file in
+(`npx wrangler secret put ADMIN_KEY < keys.pub`), which it reads whole.
 
 For local runs put `CLIENT_TOKEN=...` in `.dev.vars` (ignored by git) and run `npx wrangler dev`.
 
@@ -75,7 +78,7 @@ the current one, not cached.
 ## Adding a PC from the site
 
 `POST /api/installer` enrolls the PC under a free id and answers with `MeshLess-<id>.ps1`: the
-values (`DEVICE_HUB`, the id, a one-time code, `ADMIN_KEY`), the install scripts of `install/` as
+values (`DEVICE_HUB`, the id, a one-time code, each line of `ADMIN_KEY` as its own key), the install scripts of `install/` as
 they were when this Worker was deployed (bundled as text, `rules` in `wrangler.jsonc`), and
 `install/from-site.ps1`, which trades the code for the PC's token (`POST /api/devices/claim`,
 `src/claim/`) and runs them. The file never holds the token: Windows PowerShell logs a script it

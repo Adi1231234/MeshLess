@@ -22,8 +22,11 @@ the data channels and the names one value goes by. Each side's code: the hub
   `POST /api/devices/claim`. The hub keeps only its SHA-256.
 - Installer code: `$ClaimCode` in the site's one-file installer, traded for the device token once;
   the hub keeps its SHA-256 until then, or until the device connects, a day at most.
-- Operator key: `ADMIN_KEY` (Worker secret), `-AdminKey` and `admin_keys` in `pipe.json` are
-  public keys; the MCP signs in with the private half, `MESHLESS_KEY`
+- Operator keys: `ADMIN_KEY` (Worker secret, one public key per line, blank lines skipped),
+  `-AdminKey` (one key, or from PowerShell an array) and `admin_keys` in `pipe.json` (an array) are
+  public keys. The site's installer writes `ADMIN_KEY`'s lines as `$AdminKey`, an array of
+  single-quoted strings, and each becomes its own `admin_keys` entry, added to the ones already
+  there without repeats; the MCP signs in with the private half of one, `MESHLESS_KEY`
   (default `~/.MeshLess/id_ed25519`).
 
 ## The hub's routes

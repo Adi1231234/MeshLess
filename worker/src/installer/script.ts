@@ -15,10 +15,11 @@ const FILES = {
   "service.ps1": service, "swap.ps1": swap, "uninstall.ps1": uninstall,
 };
 
-export type Values = { hub: string; id: string; code: string; adminKey: string };
+export type Values = { hub: string; id: string; code: string; adminKeys: string[] };
 
 // PowerShell also takes the typographic quotes as single quotes, so they are doubled too.
 const quote = (text: string) => `'${text.replace(/['\u2018-\u201B]/g, "$&$&")}'`;
+const array = (items: string[]) => `@(${items.map(quote).join(", ")})`;
 
 function hereString(text: string): string {
   if (/^['\u2018-\u201B]@/m.test(text)) throw new Error("an install script has a line that would end a here-string");
@@ -36,7 +37,7 @@ export function installerScript(v: Values): string {
     `$Hub = ${quote(v.hub)}`,
     `$DeviceId = ${quote(v.id)}`,
     `$ClaimCode = ${quote(v.code)}`,
-    `$AdminKey = ${quote(v.adminKey)}`,
+    `$AdminKey = ${array(v.adminKeys)}`,
     `$InstallFiles = [ordered]@{\n${fileTable}\n}`,
     fromSite,
   ].join("\n");
