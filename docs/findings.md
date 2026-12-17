@@ -132,8 +132,6 @@ Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, thr
 - The screen moved from TightVNC into `MeshLess-pipe` (2026-12), as MeshCentral's agent does it:
   one program and one service per PC. Measured at 1920x1080 over the direct path: the first
   full picture is about 370 KB (JPEG) in 0.4 s, and later updates send only the changed tiles.
-- Ctrl+Alt+Del from a service needs the `SoftwareSASGeneration` policy to allow services; the
-  installer sets it.
 - Faster screen (2026-12), measured on a 1920x1200 laptop through a local harness that emulates
   the bridge and a 10 Mbit/s, 13 ms link (the store's measured upload and round trip), with a
   noVNC-like client. Old: GDI every 100 ms, one update per request, a 1 MB send window. New:
@@ -171,19 +169,11 @@ Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, thr
     measurement read as pairs of updates 1-2 ms apart; the 30/s gap now counts from the last
     frame rather than the last ask, which is the stricter rule either way.
 
-- The UAC prompt and the lock screen, tested through the site on Windows 11 23H2: with TightVNC
-  as SYSTEM, the UAC prompt showed and took keys and clicks. With the built-in screen, the lock
-  screen's Ctrl+Alt+Del button opened the PIN box, typed digits and Backspace reached it, and a
-  click opened the language menu.
-
 ## The site (2026-12)
 
 - The page's language cannot come from the Google account: with `locale` listed under the Access
   Google login's OIDC claims, `get-identity` still has `"oidc_fields": {}`, because Google's ID
   token carries no `locale`. The browser's language decides unless the picker was used.
-- Windows runs no downloaded script by default (Restricted on Windows client; RemoteSigned
-  refuses an unsigned file from the internet, and "Run with PowerShell" obeys the policy), so the
-  add-a-PC installer is started with `powershell -ExecutionPolicy Bypass -File ...`.
 - Windows PowerShell started with `DETACHED_PROCESS` (no console at all) exits at once with code
   0 and runs nothing; a process that must outlive the service uses `CREATE_NO_WINDOW`.
 - Keyboard Lock (`navigator.keyboard.lock()`) exists only in Chrome and Edge, holds only in a

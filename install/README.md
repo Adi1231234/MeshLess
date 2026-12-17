@@ -56,6 +56,3 @@ Either way, `uninstall.ps1` first tells the hub (`MeshLess-pipe report-uninstall
 then removes the service, its program and its data. When the hub cannot be reached it goes on:
 the site then shows the PC as not connected (or still "removing", when the site asked), until
 it is removed from the list.
-
-A PC installed before the uninstaller was kept beside the program has no `uninstall.ps1` there:
-run the installer again (it updates the pipe too) before removing it from the site.
