@@ -131,9 +131,9 @@ is still named), `type`, `actor`, `session` and `detail` (an object, or `null`).
 
 `actor` is who did it: the site's person, by the email Cloudflare Access signed them in as;
 `"client"` for a client program (the MCP, `MeshLess-pipe forward`), which signs in with the client
-token and so is whoever holds it; `null` for the device itself. Only the Worker names it: it
-passes it to the Durable Object in the header `MeshLess-Actor`, which it sets or removes on every
-request, so a caller's own copy never counts.
+token and so is whoever holds it; `"hub"` for the hub's own entries; `null` for the device itself.
+Only the Worker names a request's actor: it passes it to the Durable Object in the header
+`MeshLess-Actor`, which it sets or removes on every request, so a caller's own copy never counts.
 
 - `connected` (actor `null`): `{"version", "replaced"?}`, the `v` it sent (or `null`), and
   `replaced: true` when it took over from an older socket of the same id.
@@ -148,6 +148,10 @@ request, so a caller's own copy never counts.
 - `session`: a client's first `offer` of a session that reached its device, with the session's
   id. The site opens only screens, so a person's session is a screen; a client program's carries
   what it was asked for (commands, files).
+- `hub.started` (actor `"hub"`, `device` `""`, so it is listed only without `id`): `{"version"}`,
+  the deploy's version id. Logged when a new instance of the hub starts holding no socket from
+  before: after a deploy or a restart of Cloudflare's runtime, which close every socket without a
+  `disconnected`, or after it was unloaded with none open. A wake from hibernation logs nothing.
 - `device.<event>`: what a device reports of itself. A device may send the hub
   `{"to": "hub", "type": "event", "event": "<event>", "session"?: "<session>", "detail"?: {...}}`
   on its socket for what only it sees (a command run, a file sent): `event` lowercase letters,

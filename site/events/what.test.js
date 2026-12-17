@@ -37,8 +37,16 @@ test("what a PC reported, and a type this page does not know, are named as they 
   assert.deepEqual(whatHappened(entry("constructor")), ["events.what.other", { type: "constructor" }]);
 });
 
-test("who did it: the PC itself, the client token's holder, or the person's email", () => {
+test("the hub's start says its version", () => {
+  assert.deepEqual(whatHappened(entry("hub.started", { device: "", actor: "hub", detail: { version: "v-1" } })), [
+    "events.what.hubStarted",
+    { version: "v-1" },
+  ]);
+});
+
+test("who did it: the PC itself, the client token's holder, the hub, or the person's email", () => {
   assert.deepEqual(whoDidIt(null), ["events.who.pc"]);
   assert.deepEqual(whoDidIt("client"), ["events.who.client"]);
+  assert.deepEqual(whoDidIt("hub"), ["events.who.hub"]);
   assert.equal(whoDidIt("person@example.com"), null);
 });

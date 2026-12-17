@@ -3,6 +3,8 @@
 
 /** The actor of a client program (the MCP, `MeshLess-pipe forward`): whoever holds the client token. */
 export const CLIENT = "client";
+/** The actor of the hub's own entries. */
+const HUB = "hub";
 
 /** What a PC reports of itself ("device.<event>", docs/protocol.md) is logged under this prefix. */
 const REPORTED = "device.";
@@ -23,6 +25,7 @@ const WHAT = {
   uninstalled: ({ detail }) => [detail?.removed ? "events.what.uninstalledAsked" : "events.what.uninstalledAtPc"],
   // The site opens only screens; a client program opens what it was asked to (commands, files).
   session: ({ actor }) => [actor === CLIENT ? "events.what.sessionClient" : "events.what.sessionScreen"],
+  "hub.started": ({ detail }) => ["events.what.hubStarted", { version: detail?.version ?? "" }],
 };
 
 // What a PC reported of itself, or a type of a newer hub that this page does not know yet, is
@@ -34,9 +37,10 @@ function unknown({ type }) {
 
 export const whatHappened = (entry) => (Object.hasOwn(WHAT, entry.type) ? WHAT[entry.type] : unknown)(entry);
 
-/** Who did it: the PC itself (no actor), the client token's holder, or the signed-in person. */
+/** Who did it: the PC itself (no actor), the client token's holder, the hub, or the signed-in person. */
 export function whoDidIt(actor) {
   if (actor === null || actor === undefined) return ["events.who.pc"];
   if (actor === CLIENT) return ["events.who.client"];
+  if (actor === HUB) return ["events.who.hub"];
   return null; // the person's email, shown as it is
 }

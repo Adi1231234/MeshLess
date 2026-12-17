@@ -12,6 +12,7 @@ import { changeEntry } from "./events/changes";
 import { listEvents } from "./events/list";
 import { EventLog } from "./events/log";
 import { Sessions } from "./events/sessions";
+import { recordStart } from "./events/started";
 import { enroll, rename } from "./manage/manage";
 import { type Device, Registry } from "./registry";
 import { Presence } from "./presence";
@@ -49,6 +50,7 @@ export class Hub extends DurableObject<Env> {
     this.arrivals = new Arrivals(this.devices, this.describe);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); // keepalives never wake it
     this.recordOpenSockets();
+    recordStart(ctx, this.log, env.VERSION.id);
   }
 
   // A device's socket outlives the hub's code (a deploy, a wake from hibernation), so one accepted

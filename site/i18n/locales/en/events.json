@@ -27,11 +27,13 @@
       "sessionScreen": "Screen opened",
       "sessionClient": "Connection opened from the command tool",
       "reported": "The computer reported: {{event}}",
+      "hubStarted": "The server started (version {{version}})",
       "other": "{{type}}"
     },
     "who": {
       "pc": "The computer itself",
-      "client": "Command tool (client token)"
+      "client": "Command tool (client token)",
+      "hub": "The server"
     }
   }
 }
