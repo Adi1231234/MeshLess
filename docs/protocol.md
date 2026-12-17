@@ -246,10 +246,14 @@ token, or Cloudflare Access with the site's own `Origin`) may open them; the pip
 more. Each runs as SYSTEM unless said otherwise. A channel's end ends what it started.
 
 `files`: SFTP version 3 (the protocol of `ssh`'s `sftp` subsystem, served by the same
-pkg/sftp), one channel message per SFTP packet in each direction, with no SSH around it. List,
-download, upload, delete, rename and make folder are its own requests (`opendir`/`readdir`,
-`open`/`read`, `open`/`write`, `remove`/`rmdir`, `rename` or `posix-rename@openssh.com`,
-`mkdir`). Paths as on `ssh`: `/C:/Users`; the drives to start from are `info`'s `disks`.
+pkg/sftp), with no SSH around it. The site sends each SFTP packet as one channel message
+(under 64 KiB); the PC's messages are the byte stream as it comes, up to 16 KiB each and not
+on packet boundaries, so the site reads packets by their length prefix. List, download, upload,
+delete, rename and make folder are its own requests (`opendir`/`readdir`, `open`/`read`,
+`open`/`write`, `remove`/`rmdir`, `rename` or `posix-rename@openssh.com`, `mkdir`). A `read`
+answers at most 32 KiB. Plain `rename` refuses to replace a file; `posix-rename@openssh.com`
+replaces it. Paths as on `ssh`: `/C:/Users`, and a drive's root with its slash, `/C:/`; the
+drives to start from are `info`'s `disks`.
 
 `shell`: Windows PowerShell in a ConPTY, as SYSTEM, started in `%SystemDrive%\`, 80 by 24.
 The framing is [ttyd](https://github.com/tsl0922/ttyd)'s: each message from the site is one

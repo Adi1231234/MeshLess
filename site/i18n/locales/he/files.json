@@ -1,0 +1,80 @@
+{
+  "files": {
+    "open": "קבצים",
+    "title": "הקבצים של {{name}}",
+    "back": "חזרה",
+    "where": "איפה נמצאים עכשיו",
+    "drive": "כונן",
+    "driveFree": "{{drive}} ({{free}} פנויים)",
+    "upload": "העלאת קבצים",
+    "uploadFolder": "העלאת תיקייה",
+    "newFolder": "תיקייה חדשה",
+    "refresh": "רענון",
+    "name": "שם",
+    "actionsFor": "עוד אפשרויות עבור {{name}}",
+    "connecting": "מתחבר ל-{{name}}...",
+    "connectFailed": "לא הצלחתי לפתוח את הקבצים של {{name}}: {{reason}}",
+    "lost": "החיבור ל-{{name}} נסגר",
+    "retry": "לנסות שוב",
+    "loading": "טוען...",
+    "empty": "התיקייה הזאת ריקה",
+    "failed": "לא הצלחתי לפתוח את התיקייה: {{reason}}",
+    "drop": "אפשר לגרור לכאן קבצים או תיקיות כדי להעלות אותם לתיקייה הזאת",
+    "column": {
+      "name": "שם",
+      "size": "גודל",
+      "modified": "שונה",
+      "actions": "פעולות"
+    },
+    "menu": {
+      "download": "הורדה",
+      "rename": "שינוי שם",
+      "delete": "מחיקה"
+    },
+    "rename": {
+      "title": "שינוי השם של {{name}}",
+      "confirm": "לשנות שם"
+    },
+    "mkdir": {
+      "title": "תיקייה חדשה",
+      "confirm": "ליצור"
+    },
+    "delete": {
+      "fileTitle": "למחוק את {{name}}?",
+      "folderTitle": "למחוק את התיקייה {{name}}?",
+      "fileText": "הקובץ נמחק מהמחשב ולא עובר לסל המיחזור שלו.",
+      "folderText": "התיקייה וכל מה שבתוכה נמחקים מהמחשב ולא עוברים לסל המיחזור שלו.",
+      "confirm": "למחוק"
+    },
+    "replace": {
+      "title_one": "{{name}} כבר נמצא כאן",
+      "title_two": "{{count}} מהם כבר נמצאים כאן",
+      "title_other": "{{count}} מהם כבר נמצאים כאן",
+      "files": "ההעלאה תחליף את מה שנמצא שם.",
+      "folders": "ההעלאה תחליף את הקבצים שנמצאים שם ותוסיף לתיקיות שנמצאות שם.",
+      "confirm": "להעלות ולהחליף"
+    },
+    "transfer": {
+      "list": "העברות",
+      "upload": "מעלה את {{name}}",
+      "uploadMany_one": "מעלה פריט אחד",
+      "uploadMany_two": "מעלה שני פריטים",
+      "uploadMany_other": "מעלה {{count}} פריטים",
+      "download": "מוריד את {{name}}",
+      "progress": "{{done}} מתוך {{total}}",
+      "done": "הסתיים",
+      "cancelled": "בוטל",
+      "failed": "זה לא הצליח: {{reason}}",
+      "cancel": "ביטול",
+      "dismiss": "סגירה"
+    },
+    "error": {
+      "missing": "זה לא נמצא שם (יותר)",
+      "denied": "המחשב לא מרשה את זה",
+      "exists": "כבר יש כאן משהו בשם הזה",
+      "badName": "שם לא יכול להכיל \\ / : * ? \" < > |, ולא להסתיים בנקודה או ברווח",
+      "lost": "החיבור למחשב נסגר",
+      "other": "{{reason}}"
+    }
+  }
+}

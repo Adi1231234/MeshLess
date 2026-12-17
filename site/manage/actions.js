@@ -6,6 +6,7 @@
 import { clearText, setLabel, setText } from "../i18n/text.js";
 import { send } from "../lib/api.js";
 import { $ } from "../lib/dom.js";
+import { sheetAction } from "../lib/sheet-action.js";
 import { TOOLS } from "../tools/menu.js";
 import { ask } from "./ask.js";
 import { deviceStatus, standing } from "./state.js";
@@ -51,17 +52,6 @@ const ACTIONS = {
   uninstalled: [FORGET],
 };
 
-function actionButton(device, [label, act, kind = ""]) {
-  const button = Object.assign(document.createElement("button"), { type: "button", className: `btn ${kind}` });
-  setText(button, label);
-  // The hub pushes the list as it changed (list/live.js).
-  button.onclick = () => {
-    $("pc-menu").close();
-    act(device);
-  };
-  return button;
-}
-
 // The MeshLess version the PC said it runs when it last connected; none from an older one.
 function showVersion(line, version) {
   line.hidden = !version;
@@ -73,7 +63,9 @@ export function openMenu(device) {
   $("pc-menu-title").textContent = device.name;
   setText($("pc-menu-state"), ...deviceStatus(device));
   showVersion($("pc-menu-version"), device.version);
-  $("pc-menu-actions").replaceChildren(...ACTIONS[standing(device)].map((a) => actionButton(device, a)));
+  // The hub pushes the list as it changed (list/live.js).
+  const button = ([label, act, kind]) => sheetAction($("pc-menu"), label, () => act(device), kind);
+  $("pc-menu-actions").replaceChildren(...ACTIONS[standing(device)].map(button));
   $("pc-menu").showModal();
 }
 

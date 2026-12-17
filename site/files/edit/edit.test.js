@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { FakePc } from "../sftp/fake-pc.test.js";
+import { nameProblem, takenBy } from "./names.js";
+import { removeTree } from "./remove-tree.js";
+
+const entries = [{ name: "Report.txt" }, { name: "Old" }];
+
+test("a name Windows cannot hold is refused before it is sent", () => {
+  for (const name of ["a/b", "a\\b", "a:b", "what?", "x*", "<x>", "a|b", '"q"', "tab\t", ".", "..", "end.", "end "]) {
+    assert.equal(nameProblem(name, entries), "files.error.badName", name);
+  }
+  assert.equal(nameProblem("שלום.txt", entries), null);
+  assert.equal(nameProblem(".gitignore", entries), null);
+});
+
+test("a name already in the folder is refused in any case, but an entry may change its own", () => {
+  assert.equal(nameProblem("report.TXT", entries), "files.error.exists");
+  assert.equal(nameProblem("report.txt", entries, entries[0]), null);
+  assert.deepEqual(takenBy(["old", "new"], entries), [entries[1]]);
+});
+
+test("a folder is deleted with everything in it; a file alone", async () => {
+  const pc = new FakePc();
+  await pc.client.init();
+  const bytes = { data: new Uint8Array(3) };
+  for (const path of ["/C:", "/C:/t", "/C:/t/a", "/C:/t/a/b", "/C:/t/e"]) pc.files.set(path, { dir: true });
+  for (const path of ["/C:/keep.txt", "/C:/t/x.txt", "/C:/t/a/y.txt", "/C:/t/a/b/z.txt"]) pc.files.set(path, { ...bytes });
+  await removeTree(pc.client, "/C:/keep.txt", false);
+  assert.equal(pc.files.has("/C:/keep.txt"), false);
+  await removeTree(pc.client, "/C:/t", true);
+  assert.deepEqual([...pc.files.keys()], ["/", "/C:"]);
+});

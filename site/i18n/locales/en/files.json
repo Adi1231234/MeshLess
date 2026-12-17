@@ -1,0 +1,78 @@
+{
+  "files": {
+    "open": "Files",
+    "title": "Files of {{name}}",
+    "back": "Back",
+    "where": "Where you are",
+    "drive": "Drive",
+    "driveFree": "{{drive}} ({{free}} free)",
+    "upload": "Upload files",
+    "uploadFolder": "Upload a folder",
+    "newFolder": "New folder",
+    "refresh": "Refresh",
+    "name": "Name",
+    "actionsFor": "More for {{name}}",
+    "connecting": "Connecting to {{name}}...",
+    "connectFailed": "Could not open the files of {{name}}: {{reason}}",
+    "lost": "The connection to {{name}} ended",
+    "retry": "Try again",
+    "loading": "Loading...",
+    "empty": "This folder is empty",
+    "failed": "Could not open this folder: {{reason}}",
+    "drop": "Drop files or folders here to upload them to this folder",
+    "column": {
+      "name": "Name",
+      "size": "Size",
+      "modified": "Modified",
+      "actions": "Actions"
+    },
+    "menu": {
+      "download": "Download",
+      "rename": "Rename",
+      "delete": "Delete"
+    },
+    "rename": {
+      "title": "Rename {{name}}",
+      "confirm": "Rename"
+    },
+    "mkdir": {
+      "title": "New folder",
+      "confirm": "Create"
+    },
+    "delete": {
+      "fileTitle": "Delete {{name}}?",
+      "folderTitle": "Delete the folder {{name}}?",
+      "fileText": "The file is deleted from the computer, not moved to its Recycle Bin.",
+      "folderText": "The folder and everything in it are deleted from the computer, not moved to its Recycle Bin.",
+      "confirm": "Delete"
+    },
+    "replace": {
+      "title_one": "{{name}} is already here",
+      "title_other": "{{count}} of these are already here",
+      "files": "Uploading replaces what is there.",
+      "folders": "Uploading replaces the files that are there and adds to the folders that are there.",
+      "confirm": "Upload and replace"
+    },
+    "transfer": {
+      "list": "Transfers",
+      "upload": "Uploading {{name}}",
+      "uploadMany_one": "Uploading {{count}} item",
+      "uploadMany_other": "Uploading {{count}} items",
+      "download": "Downloading {{name}}",
+      "progress": "{{done}} of {{total}}",
+      "done": "Done",
+      "cancelled": "Cancelled",
+      "failed": "It did not work: {{reason}}",
+      "cancel": "Cancel",
+      "dismiss": "Close"
+    },
+    "error": {
+      "missing": "it is not there (anymore)",
+      "denied": "the computer does not allow it",
+      "exists": "something by this name is already here",
+      "badName": "a name cannot hold \\ / : * ? \" < > |, nor end with a dot or a space",
+      "lost": "the connection to the computer ended",
+      "other": "{{reason}}"
+    }
+  }
+}
