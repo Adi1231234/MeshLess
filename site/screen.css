@@ -2,7 +2,11 @@
 body[data-view="list"] #viewer, body[data-view="screen"] #list { display: none; }
 body[data-view="screen"] { height: 100dvh; overflow: hidden; overscroll-behavior: none; }
 
-#viewer { height: 100dvh; display: flex; flex-direction: column; }
+/* It keeps to the area the phone's keyboard leaves visible (typing/visible-area.js). */
+#viewer {
+  position: fixed; inset-inline: 0; top: var(--visible-top, 0px); height: var(--visible-height, 100dvh);
+  display: flex; flex-direction: column;
+}
 #viewer:fullscreen { background: #000; }
 
 .bar {
@@ -14,8 +18,9 @@ body[data-view="screen"] { height: 100dvh; overflow: hidden; overscroll-behavior
 .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; margin: 0 6px; font-size: 17px; }
 /* A name keeps its own direction, so a long English name is cut at its end. */
 .who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
-#fullscreen .leave, #fullscreen[aria-pressed="true"] .enter { display: none; }
-#fullscreen[aria-pressed="true"] .leave { display: block; }
+/* A two-state button shows the icon of what a tap does next. */
+[aria-pressed] > .leave, [aria-pressed="true"] > .enter { display: none; }
+[aria-pressed="true"] > .leave { display: block; }
 
 .stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0b0d18; }
 #screen { position: absolute; inset: 0; touch-action: none; }

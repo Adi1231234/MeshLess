@@ -1,21 +1,28 @@
 // One PC's screen: noVNC over a direct data channel, in a view of its own.
-import RFB from "https://cdn.jsdelivr.net/npm/@novnc/novnc@1.7.0/core/rfb.js";
+import RFB from "novnc/core/rfb.js"; // noVNC 1.7.0, pinned by the import map in index.html
 import { hub } from "./api.js";
 import { $, showView } from "./dom.js";
 import { openChannel } from "./peer.js";
+import { sizePicture } from "./touch/zoom.js";
 
 // The screen on show: {device, rfb, close}. Events of a screen that is no longer current are
 // ignored, so a closing one cannot overwrite the state of the next.
 let current = null;
 
+// The viewer's state (connecting, live, ended) is also told as a "screenstate" event, for the
+// parts that act only on a live screen.
 function show(session, state, text) {
   if (current !== session) return;
   $("viewer").dataset.state = state;
   $("status").textContent = text;
-  $("cad").disabled = state !== "live";
+  for (const button of document.querySelectorAll("[data-live]")) button.disabled = state !== "live";
+  $("viewer").dispatchEvent(new CustomEvent("screenstate", { detail: state }));
 }
 
+export const currentRfb = () => current?.rfb;
+
 export function endScreen() {
+  if (current) show(current, "ended", ""); // the parts that follow a live screen close too
   current?.rfb?.disconnect();
   current?.close?.();
   current = null;
@@ -34,7 +41,7 @@ export async function showScreen(device) {
     // No await between the channel opening and noVNC taking it: the server speaks first, and a
     // message that comes before noVNC listens is lost.
     const rfb = new RFB($("screen"), link.channel);
-    rfb.scaleViewport = true;
+    sizePicture(rfb);
     rfb.showDotCursor = true; // the picture has no mouse pointer of its own
     rfb.addEventListener("connect", () => show(session, "live", device.name));
     rfb.addEventListener("disconnect", () => show(session, "ended", `המסך של ${device.name} נסגר`));

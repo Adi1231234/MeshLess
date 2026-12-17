@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f5fb" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d1020" media="(prefers-color-scheme: dark)">
@@ -13,6 +13,9 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="list.css">
   <link rel="stylesheet" href="screen.css">
+  <link rel="stylesheet" href="touch/touch.css">
+  <link rel="stylesheet" href="typing/typing.css">
+  <script type="importmap">{ "imports": { "novnc/": "https://cdn.jsdelivr.net/npm/@novnc/novnc@1.7.0/" } }</script>
   <script type="module" src="app.js"></script>
 </head>
 <body data-view="list">
@@ -24,6 +27,10 @@
     <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
     <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5"/></symbol>
     <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></symbol>
+    <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6M11 8v6"/></symbol>
+    <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   </svg>
 
   <section id="list">
@@ -42,10 +49,15 @@
     <nav class="bar">
       <button id="disconnect" class="btn" aria-label="ניתוק וחזרה לרשימה"><svg class="i"><use href="#i-back"/></svg><span class="label">ניתוק</span></button>
       <p class="who"><span class="dot"></span><strong id="title"></strong></p>
-      <button id="cad" class="btn" disabled><svg class="i"><use href="#i-keys"/></svg>Ctrl+Alt+Del</button>
+      <button id="keyboard" class="btn icon toggle touch-only" data-live disabled aria-label="מקלדת" aria-pressed="false"><svg class="i"><use href="#i-keys"/></svg></button>
+      <button id="zoom" class="btn icon touch-only" data-live disabled aria-label="גודל אמיתי" aria-pressed="false">
+        <svg class="i enter"><use href="#i-zoom-in"/></svg><svg class="i leave"><use href="#i-zoom-out"/></svg>
+      </button>
+      <button id="cad" class="btn" data-live disabled><svg class="i"><use href="#i-keys"/></svg>Ctrl+Alt+Del</button>
       <button id="fullscreen" class="btn icon" aria-label="מסך מלא" aria-pressed="false">
         <svg class="i enter"><use href="#i-expand"/></svg><svg class="i leave"><use href="#i-shrink"/></svg>
       </button>
+      <button id="fold-bar" class="btn icon touch-only" aria-label="הסתרת הסרגל"><svg class="i"><use href="#i-up"/></svg></button>
     </nav>
     <div class="stage">
       <div id="screen" dir="ltr"></div>
@@ -54,7 +66,25 @@
         <p id="status" role="status"></p>
         <button id="retry" class="btn primary"><svg class="i"><use href="#i-refresh"/></svg>לנסות שוב</button>
       </div>
+      <button id="unfold-bar" class="btn" aria-label="הצגת הסרגל"><svg class="i"><use href="#i-down"/></svg></button>
     </div>
+    <div id="softkeys" class="softkeys" dir="ltr" role="toolbar" aria-label="מקשים מיוחדים" hidden>
+      <button id="phone-keyboard" class="btn key toggle" type="button" aria-label="מקלדת הטלפון" aria-pressed="false"><svg class="i"><use href="#i-keys"/></svg></button>
+    </div>
+    <textarea id="typing" aria-hidden="true" tabindex="-1" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+    <dialog id="hint">
+      <h2>שליטה במגע</h2>
+      <ul>
+        <li><strong>הקשה:</strong> לחיצה</li>
+        <li><strong>לחיצה ארוכה או הקשה בשתי אצבעות:</strong> לחיצה ימנית</li>
+        <li><strong>גרירה באצבע אחת:</strong> גרירה עם העכבר, ובגודל אמיתי הזזת התמונה</li>
+        <li><strong>גרירה בשתי אצבעות:</strong> גלילה</li>
+        <li><strong>צביטה:</strong> הגדלה בתוך התוכנה שבמחשב, כמו Ctrl וגלגלת</li>
+        <li><strong>זכוכית מגדלת:</strong> גודל אמיתי או כל המסך</li>
+        <li><strong>מקלדת:</strong> הקלדה ושורת מקשים מיוחדים</li>
+      </ul>
+      <form method="dialog"><button class="btn primary">הבנתי</button></form>
+    </dialog>
   </section>
 
   <template id="card">

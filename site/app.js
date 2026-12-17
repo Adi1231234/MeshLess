@@ -3,7 +3,9 @@
 import { listDevices } from "./devices.js";
 import { $, showView } from "./dom.js";
 import { leaveFullscreen, setupFullscreen } from "./fullscreen.js";
-import { ctrlAltDel, endScreen, retryScreen, showScreen } from "./screen.js";
+import { ctrlAltDel, currentRfb, endScreen, retryScreen, showScreen } from "./screen.js";
+import { setupTouch } from "./touch/setup.js";
+import { setupTyping } from "./typing/setup.js";
 
 function greet() {
   const hour = new Date().getHours();
@@ -34,5 +36,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && document.body.dataset.view === "list") refresh();
 });
 setupFullscreen();
+setupTouch(currentRfb);
+setupTyping(currentRfb);
 greet();
 refresh();

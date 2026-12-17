@@ -46,6 +46,7 @@ body {
 .btn:active:not(:disabled) { transform: scale(.96); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.icon { width: 44px; padding: 0; }
+.btn.toggle[aria-pressed="true"] { color: #fff; border-color: transparent; background: var(--brand); }
 .btn.primary {
   border: 0; color: #fff; background: var(--brand);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent);

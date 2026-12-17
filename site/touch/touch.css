@@ -1,0 +1,26 @@
+/* Touch screens only: the picture-size and keyboard buttons, the folding bar, the gesture hint. */
+.touch-only { display: none; }
+@media (pointer: coarse) {
+  .touch-only { display: inline-flex; }
+}
+/* A phone's bar has no room for it; it is in the keys row there. */
+@media (pointer: coarse) and (max-width: 560px) {
+  #cad { display: none; }
+}
+
+#viewer[data-bar="folded"][data-state="live"] .bar { display: none; }
+#unfold-bar {
+  display: none; position: absolute; z-index: 1; top: env(safe-area-inset-top); left: 50%;
+  translate: -50% 0; width: 64px; border-radius: 0 0 14px 14px; border-top: 0; opacity: .75;
+}
+#viewer[data-bar="folded"][data-state="live"] #unfold-bar { display: inline-flex; }
+
+#hint {
+  max-width: min(92vw, 440px); padding: 22px; border: 0; border-radius: var(--radius);
+  color: var(--text); background: var(--solid); box-shadow: var(--shadow);
+}
+#hint::backdrop { background: #0009; }
+#hint h2 { margin: 0 0 12px; font-size: 20px; }
+#hint ul { margin: 0 0 18px; padding-inline-start: 20px; line-height: 1.6; }
+#hint strong { font-weight: 500; }
+#hint .btn { width: 100%; }
