@@ -239,6 +239,15 @@ Measured from the laptop to an office PC (not a store one), through the MCP, bef
   screen update 222 ms (v0.8.1 back to back: 2.91 MB/s, 280 ms).
 - The screen probe used before (a 64x64 update asked without `incremental`) is answered with the
   whole screen, about 160 KB, so it measures the screen's share of the line, not one round trip.
+- A full screen still took about twice its idle time during a download: its fixed 32 KB window
+  over the round trip, sharing the line with the transfer's. The screen's limit is now sized
+  from delay like a bulk one (no fixed cap), and while the screen has more to send than its
+  limit, every bulk channel in the process keeps one message waiting (`held`, `bridge/delay.go`).
+  On the emulated link (10.4 Mbit/s up, 600 KB queue, 13 ms), quiet runs: a 160 KB update 137
+  ms idle; during a download 206 ms asked every second and 181 every 100 ms (was 276 and 355);
+  a 2 KB update 35 ms (35); the download 1.10 MB/s alone, 1.11 with a still screen, 1.09 with
+  small updates (1.11, 1.11, 1.09), 0.65 with the 160 KB update every 100 ms (0.81), which is the
+  screen taking the line it asks for.
 
 ## The screen
 

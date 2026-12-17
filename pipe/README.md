@@ -129,9 +129,10 @@ message boundaries, so `shell` frames written back to back may arrive as one.
   EndOfContinuousUpdates; from then on each change is pushed without waiting for a request.
   Classic request and answer still work for viewers that do not ask. The helper asks for the
   next look at the screen only after its last update was written, and the bridge reads the
-  screen's output only while under 32 KB waits in the data channel (`bridge.Live`; files and
-  commands keep a megabyte, or less while a screen is watched), so a slow link gets the newest
-  screen and never a queue of old ones. On a fast link the CPU is the limit instead, so the next
+  screen's output only while what waits in the data channel stays under a limit sized from the
+  line's delay, at most about 25 ms of queue (`bridge.Live`; files and commands keep a megabyte,
+  less while a screen is watched, and one message while a screen has more to send), so a slow
+  link gets the newest screen and never a queue of old ones. On a fast link the CPU is the limit instead, so the next
   look also waits until the helper's own CPU time (`GetProcessTimes`) is back within half a
   core, and comes at most 30 times a second (`pace.go`). A still moment saves up a little CPU
   time, so the first change after it goes out at once.
