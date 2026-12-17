@@ -38,10 +38,9 @@ func (d *desk) follow() bool {
 	return true
 }
 
-// capture takes the primary screen of the current desktop.
-func (d *desk) capture() (*image.RGBA, error) {
-	w, h := screenSize()
-	return screenshot.Capture(0, 0, w, h)
+// capture takes rect of the current desktop, its picture at 0,0.
+func (d *desk) capture(rect image.Rectangle) (*image.RGBA, error) {
+	return screenshot.Capture(rect.Min.X, rect.Min.Y, rect.Dx(), rect.Dy())
 }
 
 // userDesktop is the person's own desktop; the others in the window station are the sign-in

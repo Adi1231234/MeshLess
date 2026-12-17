@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"image"
 	"io"
 	"strings"
@@ -30,6 +31,10 @@ func readServerMessage(r *bufio.Reader) (string, error) {
 		switch int32(binary.BigEndian.Uint32(rect[8:])) {
 		case encodingDesktopSize:
 			names = append(names, "size")
+		case encodingExtendedDesktopSize: // named with its x and y: who and what came of it
+			n, _ := r.ReadByte()
+			_, err = r.Discard(3 + 16*int(n))
+			names = append(names, fmt.Sprintf("layout%d/%d", rect[1], rect[3]))
 		case encodingCopyRect:
 			_, err = r.Discard(4)
 			names = append(names, "copy")
@@ -66,7 +71,7 @@ func TestSenderContinuousUpdates(t *testing.T) {
 	out, in := io.Pipe()
 	r := bufio.NewReader(out)
 	controls, frames, ready := make(chan message), make(chan frame), make(chan struct{}, 1)
-	s := newSender(bufio.NewWriter(in), image.Pt(128, 64), noCPU)
+	s := newSender(bufio.NewWriter(in), oneScreen(128, 64), noCPU)
 	go func() { _ = s.run(controls, frames, ready, nil) }()
 	expect := func(want string) {
 		t.Helper()
@@ -99,7 +104,7 @@ func TestSenderContinuousUpdates(t *testing.T) {
 
 // Without continuous updates a frame is taken only for a request, as before.
 func TestSenderWaitsForRequests(t *testing.T) {
-	s := newSender(bufio.NewWriter(io.Discard), image.Pt(64, 64), noCPU)
+	s := newSender(bufio.NewWriter(io.Discard), oneScreen(64, 64), noCPU)
 	_ = s.control(message{kind: msgUpdate})
 	if !s.waiting {
 		t.Fatal("a request with no screen sent yet waits for the first frame")
@@ -116,7 +121,7 @@ func TestSenderWaitsForRequests(t *testing.T) {
 }
 
 func TestSenderResize(t *testing.T) {
-	s := newSender(bufio.NewWriter(io.Discard), image.Pt(64, 64), noCPU)
+	s := newSender(bufio.NewWriter(io.Discard), oneScreen(64, 64), noCPU)
 	_ = s.show(frame{img: screenOf(64, 64, image.Pt(0, 0)), done: make(chan struct{})})
 	if _, err := s.take(frame{img: screenOf(128, 64, image.Pt(0, 0))}); !errors.Is(err, errCannotResize) {
 		t.Fatalf("a viewer without DesktopSize: got %v", err)

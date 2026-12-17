@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/screen/clipboard"
+	"github.com/Adi1231234/MeshLess/pipe/internal/screen/layout"
 )
 
 // sender is the only writer to the viewer. It sends what changed when the viewer asks
@@ -29,11 +30,17 @@ type sender struct {
 	pcText     string  // the PC's clipboard text, as last known
 	quality    quality
 	pace       pacer
+	views
 }
 
-// newSender sends to w for a screen of size; cpu reads the CPU time the process has used.
-func newSender(w *bufio.Writer, size image.Point, cpu func() time.Duration) *sender {
-	return &sender{w: w, size: size, notifies: true, quality: newQuality(), pace: newPacer(cpu, time.Now())}
+// newSender sends to w, the viewer seeing all of l's monitors; cpu reads the CPU time the
+// process has used.
+func newSender(w *bufio.Writer, l layout.Layout, cpu func() time.Duration) *sender {
+	b := l.Bounds()
+	s := &sender{w: w, size: b.Size(), notifies: true, quality: newQuality(), pace: newPacer(cpu, time.Now())}
+	s.layout, s.choice, s.picks = l, layout.All, make(chan pick, 1)
+	s.origin.Store(&b.Min)
+	return s
 }
 
 // run serves until controls closes. ready asks the source for the next frame; one ask is
@@ -45,7 +52,7 @@ func (s *sender) run(controls <-chan message, frames <-chan frame, ready chan<- 
 	for {
 		var next <-chan frame
 		var settled, paced <-chan time.Time
-		if s.continuous || s.waiting {
+		if s.continuous || s.waiting || len(s.pending) > 0 {
 			if !asked {
 				paced = s.ask(ready)
 				asked = paced == nil
@@ -97,7 +104,11 @@ func (s *sender) whole(resized bool) update {
 
 // show sends what changed between the viewer's screen and f.
 func (s *sender) show(f frame) error {
-	u, err := s.take(f)
+	err := s.follow(f)
+	var u update
+	if err == nil {
+		u, err = s.take(f)
+	}
 	close(f.done)
 	if f.pointer != nil {
 		s.pointer = f.pointer

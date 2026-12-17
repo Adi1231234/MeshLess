@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/binary"
-	"image"
 	"io"
 	"testing"
 	"time"
@@ -38,7 +37,7 @@ func TestClipboardExchange(t *testing.T) {
 	var b bytes.Buffer
 	w := bufio.NewWriter(&b)
 	r := bufio.NewReader(&b)
-	s := newSender(w, image.Pt(64, 64), noCPU)
+	s := newSender(w, oneScreen(64, 64), noCPU)
 	_ = s.control(message{kind: msgEncodings, clipboard: true})
 	if f := serverCutText(t, r); f != capsFlags {
 		t.Fatalf("caps %#x", f)
@@ -64,7 +63,7 @@ func TestClipboardExchange(t *testing.T) {
 
 func TestNoClipboardWithoutTheExtension(t *testing.T) {
 	var b bytes.Buffer
-	s := newSender(bufio.NewWriter(&b), image.Pt(64, 64), noCPU)
+	s := newSender(bufio.NewWriter(&b), oneScreen(64, 64), noCPU)
 	_ = s.control(message{kind: msgEncodings})
 	_ = s.copied(clipboard.Change{Text: "x"})
 	_ = s.control(message{kind: msgClipboard, clip: clipboard.Message{Action: clipboard.Request, Text: true}})

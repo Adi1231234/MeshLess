@@ -8,6 +8,7 @@ func (s *sender) control(m message) error {
 	switch m.kind {
 	case msgEncodings:
 		s.resizable, s.copyRect, s.pointers = m.resizable, m.copyRect, m.pointers
+		s.extended, s.told = m.extended, false
 		s.clipboard = m.clipboard
 		if m.clipboard { // the extension asks for this answer to every such SetEncodings
 			if err := clipboard.WriteCaps(s.w); err != nil {
@@ -30,11 +31,18 @@ func (s *sender) control(m message) error {
 		}
 	case msgUpdate:
 		if !m.incremental && s.shown != nil {
+			if s.extended { // the spec's answer to every such request
+				if err := s.tell(byServer, layoutOK); err != nil {
+					return err
+				}
+			}
 			return s.send(s.whole(false))
 		}
 		s.waiting = s.waiting || !s.continuous // incremental requests are ignored meanwhile
 	case msgClipboard:
 		return s.clip(m.clip)
+	case msgSetDesktopSize:
+		return s.choose(m)
 	}
 	return nil
 }

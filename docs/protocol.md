@@ -135,6 +135,49 @@ A client opens channels on the direct connection by label:
 - `ready`: `forward`'s own, so the offer has a data section and it knows when the path is up.
   The device ignores it and any other label.
 
+### The screen's monitors
+
+A PC may have several monitors. The viewer sees one of them or all of them together, with
+RFB's own messages
+([ExtendedDesktopSize](https://github.com/rfbproto/rfbproto/blob/master/rfbproto.rst#extendeddesktopsize-pseudo-encoding),
+pseudo-encoding -308, and
+[SetDesktopSize](https://github.com/rfbproto/rfbproto/blob/master/rfbproto.rst#setdesktopsize),
+message 251); there is no message of MeshLess's own. All numbers are big-endian.
+
+- A *screen* is 16 bytes: u32 id, u16 x, u16 y, u16 width, u16 height, u32 flags. The id is n of
+  the monitor's Windows name `\\.\DISPLAYn` (so 1, 2, ...); flags are always 0. Sizes are the
+  monitor's pixels (its own resolution and DPI scale, turned as the monitor is turned).
+- The views: *All* is the smallest rectangle holding every monitor, the gaps black; its screens
+  are every monitor, placed relative to that rectangle's top left (the leftmost and topmost
+  monitor is at 0, whatever its place in Windows). *One monitor* is that monitor alone: its
+  size, and one screen at 0,0. On a PC with one monitor both are the same picture.
+- A new connection shows All, so a viewer that knows none of this sees what it always did.
+- A viewer whose SetEncodings lists -308 is sent the view before the first picture and after
+  every change of it: a FramebufferUpdate with one rectangle, encoding -308, x = reason, y =
+  status, width and height = the view's size, and as data u8 number of screens, 3 bytes of
+  padding, then the screens. Reason 0 (the PC changed it), 1 (the answer to this viewer's
+  SetDesktopSize), status 0 (done) or 3 (not a view of this PC). It also comes after each
+  non-incremental FramebufferUpdateRequest, before the whole picture. A viewer that does not
+  list -308 gets DesktopSize (-223) when the size changes, as before.
+- To pick a view the viewer sends SetDesktopSize: u8 251, u8 padding, u16 width, u16 height, u8
+  number of screens, u8 padding, then the screens, exactly as one view lists them (any order;
+  flags are ignored). One monitor is its width and height and one screen {id, 0, 0, width,
+  height, 0}, which is noVNC's `RFB.messages.setDesktopSize(rfb._sock, width, height, id, 0)`.
+  All is the All size with every monitor's screen as last told by a reason 0 message whose
+  view was All, written with `rfb._sock.sQpush8/16/32` and `rfb._sock.flush()`. The answer is
+  reason 1: status 0 with the request's own values, sent before the first picture of the new
+  view, or status 3 with the view the viewer still has (for a request that is no view of this
+  PC, or one overtaken by a later request or a change of the monitors).
+- When the PC's monitors change (one plugged in or out, a resolution or orientation change)
+  the view goes back to All and the viewer is told with reason 0. A viewer that keeps a list of
+  monitors takes it from reason 0 messages that show All (their screens are every monitor).
+- Pointer events are relative to the view shown: 0,0 is its top left.
+- noVNC reads the -308 rectangle and resizes, but keeps only the first screen's id. A site that
+  lists monitors reads the screens itself (for example by wrapping `rfb._handleExtendedDesktopSize`
+  and peeking `4 + 16 * n` bytes with `rfb._sock.rQpeekBytes` before calling it). Keep noVNC's
+  `resizeSession` off: with it on, noVNC asks for the browser window's size, which is answered
+  with status 3.
+
 ## The site's channels
 
 They come with the `screen` channel's trust: whoever the hub let open the connection (a client

@@ -3,7 +3,6 @@ package screen
 import (
 	"bufio"
 	"bytes"
-	"image"
 	"io"
 	"testing"
 	"time"
@@ -29,7 +28,7 @@ func FuzzViewerMessages(f *testing.F) {
 	f.Fuzz(func(t *testing.T, data []byte) {
 		out := make(chan message, len(data)+1) // every message takes at least one byte
 		_ = readMessages(bufio.NewReader(bytes.NewReader(data)), out)
-		s := newSender(bufio.NewWriter(io.Discard), image.Pt(64, 64), func() time.Duration { return 0 })
+		s := newSender(bufio.NewWriter(io.Discard), oneScreen(64, 64), func() time.Duration { return 0 })
 		for m := range out {
 			_ = s.control(m)
 		}

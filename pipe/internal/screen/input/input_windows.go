@@ -1,6 +1,7 @@
 package input
 
 import (
+	"image"
 	"time"
 	"unsafe"
 
@@ -36,11 +37,12 @@ var wheel = []struct {
 	step int32
 }{{8, 120}, {16, -120}}
 
-// Pointer moves the pointer to x, y on a screen of width by height and presses or lets go of
-// the buttons whose bit in mask changed; the bits 8 and 16 turn the wheel up and down.
-func (in *Injector) Pointer(mask uint8, x, y, width, height int) {
-	ev := win.MOUSEINPUT{DwFlags: win.MOUSEEVENTF_MOVE | win.MOUSEEVENTF_ABSOLUTE,
-		Dx: int32(x * 65535 / max(width-1, 1)), Dy: int32(y * 65535 / max(height-1, 1))}
+// Pointer moves the pointer to at on the virtual desktop (every monitor; the primary one's top
+// left is 0,0) and presses or lets go of the buttons whose bit in mask changed; the bits 8 and
+// 16 turn the wheel up and down.
+func (in *Injector) Pointer(mask uint8, at image.Point) {
+	ev := win.MOUSEINPUT{DwFlags: win.MOUSEEVENTF_MOVE | win.MOUSEEVENTF_ABSOLUTE | win.MOUSEEVENTF_VIRTUALDESK}
+	ev.Dx, ev.Dy = onVirtualDesk(at)
 	for _, b := range buttons {
 		switch {
 		case mask&b.bit != 0 && in.pressed&b.bit == 0:
@@ -56,6 +58,15 @@ func (in *Injector) Pointer(mask uint8, x, y, width, height int) {
 		}
 	}
 	in.pressed = mask
+}
+
+// onVirtualDesk is where at is in SendInput's absolute units, 0 to 65535 across the virtual
+// desktop.
+func onVirtualDesk(at image.Point) (int32, int32) {
+	metric := func(i int32) int64 { return int64(win.GetSystemMetrics(i)) }
+	x, y := metric(win.SM_XVIRTUALSCREEN), metric(win.SM_YVIRTUALSCREEN)
+	w, h := metric(win.SM_CXVIRTUALSCREEN), metric(win.SM_CYVIRTUALSCREEN)
+	return int32((int64(at.X) - x) * 65535 / max(w-1, 1)), int32((int64(at.Y) - y) * 65535 / max(h-1, 1))
 }
 
 func sendMouse(mi win.MOUSEINPUT) {

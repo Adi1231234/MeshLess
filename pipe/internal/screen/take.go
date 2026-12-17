@@ -19,9 +19,9 @@ func (s *sender) take(f frame) (update, error) {
 		if size != s.size && !s.resizable {
 			return update{}, errCannotResize
 		}
-		resized := size != s.size
+		resized := size != s.size && !s.extended // an extended viewer was told by follow
 		s.size, s.shown = size, image.NewRGBA(f.img.Rect)
-		copy(s.shown.Pix, f.img.Pix)
+		draw.Draw(s.shown, s.shown.Rect, f.img, f.img.Rect.Min, draw.Src)
 		s.quality.forget()
 		return s.whole(resized), nil
 	}

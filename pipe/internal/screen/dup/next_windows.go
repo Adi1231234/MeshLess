@@ -11,9 +11,9 @@ import (
 	"github.com/kirides/go-d3d/outputduplication/swizzle"
 )
 
-// Next waits up to timeout for the picture on the screen to change. It returns the whole
-// screen, which stays valid until the next call, and the regions moved since the last call, in
-// the order Windows moved them. changed is false when the time ran out or only the mouse
+// Next waits up to timeout for the picture on the monitor to change. It returns the whole
+// monitor as it shows it, which stays valid until the next call, and the regions moved since
+// the last call, in the order Windows moved them (none on a rotated monitor). changed is false when the time ran out or only the mouse
 // pointer moved. An error means the duplication ended: Close it and Open another.
 func (d *Duplicator) Next(timeout time.Duration) (img *image.RGBA, moves []Move, changed bool,
 	err error) {
@@ -37,7 +37,11 @@ func (d *Duplicator) Next(timeout time.Duration) (img *image.RGBA, moves []Move,
 	if err = d.copyDesktop(desktop); err != nil {
 		return nil, nil, false, err
 	}
-	return d.img, moves, true, nil
+	if d.img == nil {
+		return d.raw, moves, true, nil
+	}
+	rotate(d.img, d.raw, d.rotation) // the moves are in the unrotated picture: dropped
+	return d.img, nil, true, nil
 }
 
 func (d *Duplicator) readMoves(metadata uint32) ([]Move, error) {
@@ -61,24 +65,33 @@ func (d *Duplicator) readMoves(metadata uint32) ([]Move, error) {
 	return moves, nil
 }
 
-// copyDesktop copies the frame into d.img through the staging texture, as RGBA.
+// copyDesktop copies the frame into d.raw through the staging texture, as RGBA.
 func (d *Duplicator) copyDesktop(desktop *dxgi.IDXGIResource) error {
 	var texture *d3d11.ID3D11Texture2D
 	if err := check(desktop.QueryInterface(d3d11.IID_ID3D11Texture2D, &texture)); err != nil {
 		return err
 	}
+	defer texture.Release()
+	if d.staged == nil {
+		var desc d3d11.D3D11_TEXTURE2D_DESC
+		if err := check(texture.GetDesc(&desc)); err != nil {
+			return err
+		}
+		if err := d.stage(int(desc.Width), int(desc.Height)); err != nil {
+			return err
+		}
+	}
 	d.context.CopyResource2D(d.staged, texture)
-	texture.Release()
 	var mapped dxgi.DXGI_MAPPED_RECT
 	if err := check(d.surface.Map(&mapped, dxgi.DXGI_MAP_READ)); err != nil {
 		return err
 	}
 	defer d.surface.Unmap()
-	rows := d.img.Rect.Dy()
+	rows := d.raw.Rect.Dy()
 	src := unsafe.Slice((*byte)(mapped.PBits), int(mapped.Pitch)*rows)
 	for y := range rows {
-		copy(d.img.Pix[y*d.img.Stride:(y+1)*d.img.Stride], src[y*int(mapped.Pitch):])
+		copy(d.raw.Pix[y*d.raw.Stride:(y+1)*d.raw.Stride], src[y*int(mapped.Pitch):])
 	}
-	swizzle.BGRA(d.img.Pix)
+	swizzle.BGRA(d.raw.Pix)
 	return nil
 }
