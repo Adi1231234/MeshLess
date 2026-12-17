@@ -23,8 +23,12 @@ async def run_command(devices: list[str], command: str,
     start something long-lived, launch it with Start-Process and let the command end:
     what a command that ENDED started keeps running.
 
-    Returns, per id: "complete" (whether it finished in time), "result" (its output,
-    every stream merged) and "exit_code".
+    If the connection to a PC is lost mid-command (say its service restarts), that PC's
+    reply is complete=False with the output that arrived and a note that the command may
+    or may not have finished.
+
+    Returns, per id: "complete" (whether it finished in time and reported its end),
+    "result" (its output, every stream merged) and "exit_code".
     """
     return await run_many(devices, command, timeout_seconds)
 
