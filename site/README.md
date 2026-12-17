@@ -11,8 +11,8 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   keysym table, `pipe/internal/screen/input/keysyms.txt`), which takes the data
   channel in place of a WebSocket. `fullscreen.js`: the full-screen button (hidden where the
   browser has no Fullscreen API, as on iPhone). `screen.css`: the view's look. `view.js`: the
-  view's code as one module (noVNC, `keyboard/`, `touch/`, `typing/`, `pointer/`, `win-key/`), which wires
-  its controls when imported (below, "Loading").
+  view's code as one module (noVNC, `keyboard/`, `touch/`, `typing/`, `pointer/`, `win-key/`),
+  which wires its controls when imported (below, "Loading").
 - `touch/`: using a screen with a finger (shown only for `pointer: coarse`): a button between
   the picture fitted whole (the default: the whole desktop in view, and every gesture, one-finger
   drag included, goes to the PC, as the common remote-desktop apps start) and real size, where
@@ -70,9 +70,9 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   (`theme/README.md`). Every colour on the page, the new parts' included, comes from the palette.
 - `style.css` (the shared sizes as tokens, buttons, icons, the live dot) and `dialog.css` (the one sheet
   every dialog uses), with each folder's own CSS: plain CSS, no build.
-  Text is set in [Rubik](https://fonts.google.com/specimen/Rubik) (OFL), which has
-  Hebrew, Arabic and Cyrillic, served with the page from `fonts/` (below, "Loading"); the icons are an SVG sprite inside `index.html` (a `<use>`
-  into another file is fetched again for every new element, so a card's icons were blank for a round
+  Text is set in [Rubik](https://fonts.google.com/specimen/Rubik) (OFL), which has Hebrew, Arabic
+  and Cyrillic, served with the page from `fonts/` (below, "Loading"); the icons are an SVG sprite
+  inside `index.html` (a `<use>` into another file is fetched again for every new element, so a card's icons were blank for a round
   trip), and `icon.svg` is the logo. The CSS works both right-to-left and left-to-right; the remote screen stays `ltr`.
 
 ## Loading
