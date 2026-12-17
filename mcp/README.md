@@ -30,7 +30,7 @@ It also reads `MESHLESS_TOKEN` (or the file `~/.MeshLess/client-token`), `MESHLE
 ## Test
 
 ```
-uv run pytest       # the pure parts: paths, the folder copy plan, what goes to the PC
+uv run pytest       # the pure parts: paths, the folder copy plan, what goes to the PC, replies
 uv run ruff check
 ```
 
@@ -50,3 +50,7 @@ The SSH server inside MeshLess-pipe runs it as SYSTEM, the way Windows' own sshd
 The command runs in the runner's own PowerShell (`invoke.ps1`), so `exit N` gives its code and
 every stream is merged in order. Its output is written as UTF-8, so Hebrew arrives intact.
 A command takes about 0.25 s on a warm connection.
+
+The SSH server reports every command's exit status, so a call that ends without one lost its
+connection first (the PC's service restarted, the path died): it returns `complete=False` with the
+output that arrived, since the command may or may not have finished, never an exception.

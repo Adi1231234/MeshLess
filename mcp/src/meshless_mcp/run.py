@@ -22,6 +22,10 @@ def _unreachable(device: str, error: BaseException) -> dict:
     return {"complete": False, "result": f"could not reach {device}: {error}", "exit_code": None}
 
 
+def _unfinished(why: str, output: list[str]) -> dict:
+    return {"complete": False, "exit_code": None, "result": f"{why} Its output until then:\n{''.join(output)}"}
+
+
 async def _open(conn: asyncssh.SSHClientConnection, as_user: bool) -> asyncssh.SSHClientProcess:
     return await conn.create_process(LAUNCH, env=_AS_USER if as_user else (),
                                      encoding="utf-8", errors="replace")
@@ -61,21 +65,25 @@ async def run(device: str, command: str, timeout: float, as_user: bool = False) 
     when the runner itself failed."""
     try:
         proc = await _start(device, as_user)
+        proc.stdin.write(stdin_for(command))  # stdin stays open: closing it stops the command
     except (TimeoutError, OSError, asyncssh.Error) as error:
         return _unreachable(device, error)
-    proc.stdin.write(stdin_for(command))  # stdin stays open: closing it stops the command
     output: list[str] = []
     errors: list[str] = []
-    reading = asyncio.gather(_collect(proc.stdout, output), _collect(proc.stderr, errors))
+    # A connection lost mid-command ends both streams with its error; the missing exit status
+    # below is what reports it, so the error itself is only collected here.
+    reading = asyncio.gather(_collect(proc.stdout, output), _collect(proc.stderr, errors),
+                             return_exceptions=True)
     try:
         await asyncio.wait_for(proc.wait_closed(), timeout)
     except TimeoutError:
         await _stop(proc)
         reading.cancel()
-        return {"complete": False, "exit_code": None,
-                "result": f"Timed out after {timeout:g} s and was stopped, with everything it "
-                          f"started. Its output until then:\n{''.join(output)}"}
+        return _unfinished(f"Timed out after {timeout:g} s and was stopped, with everything it started.", output)
     await reading
+    if proc.exit_status is None:  # the PC's SSH server reports every command's end (pipe/internal/sshd)
+        return _unfinished(f"The connection to {device} was lost before the command ended, so it may "
+                           "or may not have finished.", output)
     result = "".join(output)
     if proc.exit_status and not result:
         result = "".join(errors)

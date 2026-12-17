@@ -8,7 +8,6 @@ import pathlib
 import re
 import sys
 
-import asyncssh
 import httpx
 
 from meshless_mcp.link import close_all
@@ -53,10 +52,7 @@ async def until_reported(device: str, command: str) -> dict:
     waits, and the hub tells no client when a PC is back, so a cut call is made again."""
     deadline = asyncio.get_running_loop().time() + UPDATE_SECONDS
     while True:
-        try:
-            reply = await run(device, command, UPDATE_SECONDS)
-        except (OSError, asyncssh.Error) as error:  # run() lets one lost while reading through
-            reply = {"complete": False, "result": str(error), "exit_code": None}
+        reply = await run(device, command, UPDATE_SECONDS)
         if (status := parsed(reply)) is not None:
             return status
         if asyncio.get_running_loop().time() > deadline:
