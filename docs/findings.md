@@ -73,3 +73,26 @@ here are placeholders.
   as SYSTEM, the UAC prompt showed and took keys and clicks. With the built-in screen, the lock
   screen's Ctrl+Alt+Del button opened the PIN box, typed digits and Backspace reached it, and a
   click opened the language menu.
+
+## The site (2026-12)
+
+- The page's language cannot come from the Google account: with `locale` listed under the Access
+  Google login's OIDC claims, `get-identity` still has `"oidc_fields": {}`, because Google's ID
+  token carries no `locale`. The browser's language decides unless the picker was used.
+- Windows runs no downloaded script by default (Restricted on Windows client; RemoteSigned
+  refuses an unsigned file from the internet, and "Run with PowerShell" obeys the policy), so the
+  add-a-PC installer is started with `powershell -ExecutionPolicy Bypass -File ...`.
+- Windows PowerShell started with `DETACHED_PROCESS` (no console at all) exits at once with code
+  0 and runs nothing; a process that must outlive the service uses `CREATE_NO_WINDOW`.
+- Keyboard Lock (`navigator.keyboard.lock()`) exists only in Chrome and Edge, holds only in a
+  full screen the page asked for, and ends when Esc is held for two seconds. Ctrl+Alt+Del and
+  Win+L on the viewer's own Windows never reach a page. On the PC, `SendInput` ignores both, so
+  the helper carries them out itself (the service's SAS, `LockWorkStation`).
+- With the QEMU Extended Key Event, keys from a computer keyboard arrive as scan codes and
+  follow the PC's layout: to type Hebrew there, switch the PC's layout, not the viewer's.
+- Phones: on-screen keyboards report no keys (Android: keyCode 229), so text is read from a
+  hidden field's changes, as noVNC's client does; noVNC's `Keyboard` on the same field takes the
+  keys that are named (a Bluetooth keyboard) and stops them, so no key is sent twice. For a
+  character in its keysymdef table noVNC sends the old X11 keysym (Cyrillic 0x06xx, Greek 0x07xx,
+  Arabic 0x05xx), which the helper maps back from the same table. noVNC has no local zoom: a
+  pinch reaches the PC as Ctrl+wheel.

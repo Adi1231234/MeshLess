@@ -1,0 +1,44 @@
+{
+  "language": "Language",
+  "greeting": {
+    "night": "Hello",
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening"
+  },
+  "list": {
+    "refresh": "Refresh",
+    "loading": "Loading the computers...",
+    "devices": "Computers",
+    "empty": "No computers here yet",
+    "failed": "Could not load the list: {{reason}}",
+    "summary_one": "Connected now: {{online}} of {{count}} computer",
+    "summary_other": "Connected now: {{online}} of {{count}} computers"
+  },
+  "device": {
+    "online": "Connected",
+    "offline": "Not connected"
+  },
+  "screen": {
+    "disconnect": "Disconnect",
+    "disconnectLabel": "Disconnect and go back to the list",
+    "fullscreen": "Full screen",
+    "retry": "Try again",
+    "connecting": "Connecting to {{name}}...",
+    "live": "Connected to {{name}}",
+    "linkClosed": "The connection to {{name}} closed",
+    "screenClosed": "The screen of {{name}} closed",
+    "failed": "Could not connect to {{name}}. {{reason}}"
+  },
+  "error": {
+    "hubRefused": "The server does not allow connecting right now",
+    "noPath": "No direct path to the computer was found in time",
+    "unreachable": "The computer is not connected right now",
+    "reconnecting": "Signing in again..."
+  },
+  "common": {
+    "ok": "Got it",
+    "cancel": "Cancel",
+    "close": "Close"
+  }
+}

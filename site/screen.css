@@ -2,7 +2,11 @@
 body[data-view="list"] #viewer, body[data-view="screen"] #list { display: none; }
 body[data-view="screen"] { height: 100dvh; overflow: hidden; overscroll-behavior: none; }
 
-#viewer { height: 100dvh; display: flex; flex-direction: column; }
+/* It keeps to the area the phone's keyboard leaves visible (typing/visible-area.js). */
+#viewer {
+  position: fixed; inset-inline: 0; top: var(--visible-top, 0px); height: var(--visible-height, 100dvh);
+  display: flex; flex-direction: column;
+}
 #viewer:fullscreen { background: #000; }
 
 .bar {
@@ -14,22 +18,24 @@ body[data-view="screen"] { height: 100dvh; overflow: hidden; overscroll-behavior
 .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; margin: 0 6px; font-size: 17px; }
 /* A name keeps its own direction, so a long English name is cut at its end. */
 .who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
-#fullscreen .leave, #fullscreen[aria-pressed="true"] .enter { display: none; }
-#fullscreen[aria-pressed="true"] .leave { display: block; }
+/* A two-state button shows the icon of what a tap does next. */
+[aria-pressed] > .leave, [aria-pressed="true"] > .enter { display: none; }
+[aria-pressed="true"] > .leave { display: block; }
 
-.stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0b0d18; }
+.stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--color-band); }
 #screen { position: absolute; inset: 0; touch-action: none; }
 
 .overlay {
   position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px;
-  padding: 24px; text-align: center; color: #eef0ff;
-  background: radial-gradient(circle at 50% 40%, #262a63, #0b0d18 70%);
+  padding: 24px; text-align: center; color: var(--color-band-ink); /* the palette's band, as is its button */
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--color-band-accent) 22%, var(--color-band)), var(--color-band) 70%);
+  --accent: var(--color-band-accent); --brand: var(--color-band-accent); --on-brand: var(--color-band);
   transition: opacity .35s, visibility .35s;
 }
 #viewer[data-state="live"] .overlay { opacity: 0; visibility: hidden; }
 #status { max-width: 34ch; margin: 0; font-size: 18px; line-height: 1.5; }
 .spinner {
-  width: 52px; height: 52px; border-radius: 50%; border: 4px solid #ffffff22; border-top-color: #8b8bff;
+  width: 52px; height: 52px; border-radius: 50%; border: 4px solid color-mix(in srgb, var(--color-band-ink) 15%, transparent); border-top-color: var(--color-band-accent);
   animation: spin .9s linear infinite;
 }
 #viewer:not([data-state="ended"]) #retry, #viewer[data-state="ended"] .spinner { display: none; }
@@ -39,8 +45,7 @@ body[data-view="screen"] { height: 100dvh; overflow: hidden; overscroll-behavior
   #viewer:fullscreen .stage { margin: 0; border-radius: 0; }
 }
 @media (max-width: 560px) {
-  #disconnect .label, #cad .i { display: none; }
-  #disconnect { width: 44px; padding: 0; }
+  #cad .i { display: none; }
   #cad { padding: 0 12px; font-size: 14px; }
   .who { font-size: 16px; }
 }

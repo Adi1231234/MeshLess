@@ -1,0 +1,27 @@
+/* Managing PCs: each card's "more" button, a removal's look, and what the dialogs hold. */
+a.btn { text-decoration: none; }
+.btn.danger { border: 0; color: var(--on-danger); background: var(--danger); box-shadow: none; }
+
+#devices > li { position: relative; }
+#devices .card { padding-inline-end: 64px; }
+.more {
+  position: absolute; inset-inline-end: 10px; top: 50%; translate: 0 -50%;
+  border-color: transparent; background: transparent; color: var(--muted);
+}
+[data-state="uninstalled"] .card { filter: grayscale(1); opacity: .55; }
+[data-state="removing"] .state { color: var(--danger); }
+
+.sheet ol { padding-inline-start: 20px; display: grid; gap: 10px; }
+.sheet label { display: grid; gap: 6px; font-weight: 500; }
+.sheet input {
+  min-height: 44px; padding: 0 12px; font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 12px;
+}
+.sheet .error { min-height: 1.4em; margin: 8px 0 0; color: var(--danger); }
+.sheet .warn { color: var(--danger); font-weight: 500; }
+.sheet code {
+  display: block; margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: var(--bg);
+  font: 14px/1.5 ui-monospace, Consolas, monospace; color: var(--text); word-break: break-all;
+}
+.stack { display: grid; gap: 8px; margin-top: 8px; }
+.stack .btn.danger { color: var(--danger); background: var(--solid); border: 1px solid var(--line); }

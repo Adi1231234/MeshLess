@@ -3,12 +3,21 @@
 import { listDevices } from "./devices.js";
 import { $, showView } from "./dom.js";
 import { leaveFullscreen, setupFullscreen } from "./fullscreen.js";
-import { ctrlAltDel, endScreen, retryScreen, showScreen } from "./screen.js";
+import { setupPicker } from "./i18n/picker.js";
+import { setupLanguage } from "./i18n/setup.js";
+import { setText } from "./i18n/text.js";
+import { setupKeyCapture } from "./keyboard/capture.js";
+import { setupAddPc } from "./manage/add-pc.js";
+import { DEVICES_CHANGED } from "./manage/changed.js";
+import { ctrlAltDel, currentRfb, endScreen, focusScreen, retryScreen, showScreen } from "./screen.js";
+import { setupSwitcher } from "./theme/switcher.js";
+import { setupTouch } from "./touch/setup.js";
+import { setupTyping } from "./typing/setup.js";
 
 function greet() {
   const hour = new Date().getHours();
-  const greetings = [[5, "לילה טוב"], [12, "בוקר טוב"], [17, "צהריים טובים"], [21, "ערב טוב"], [24, "לילה טוב"]];
-  $("hello").textContent = greetings.find(([until]) => hour < until)[1];
+  const greetings = [[5, "night"], [12, "morning"], [17, "afternoon"], [21, "evening"], [24, "night"]];
+  setText($("hello"), `greeting.${greetings.find(([until]) => hour < until)[1]}`);
 }
 
 const refresh = () => listDevices(open);
@@ -25,14 +34,22 @@ function backToList() {
   refresh();
 }
 
+await setupLanguage(); // before any text is written
+setupPicker($("language"));
 $("refresh").onclick = refresh;
 $("disconnect").onclick = () => (history.state?.screen ? history.back() : backToList());
 $("cad").onclick = ctrlAltDel;
 $("retry").onclick = retryScreen;
 addEventListener("popstate", backToList);
+addEventListener(DEVICES_CHANGED, refresh);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && document.body.dataset.view === "list") refresh();
 });
 setupFullscreen();
+setupKeyCapture(focusScreen);
+setupTouch(currentRfb);
+setupTyping(currentRfb);
+setupAddPc();
+setupSwitcher();
 greet();
 refresh();

@@ -1,36 +1,66 @@
 // The one Durable Object: every device keeps a hibernating WebSocket here, clients connect when
 // they need a device, and the hub only passes signaling messages between them.
 import { DurableObject } from "cloudflare:workers";
-import { newToken, sameDigest, sha256 } from "./auth";
+import { bearer, sameDigest, sha256 } from "./auth";
 import type { Env, Peer, Signal } from "./env";
+import { type Body, enroll, rename } from "./manage/manage";
+import { Registry } from "./registry";
+import { Removal } from "./removal/removal";
+import { reply } from "./reply";
 
-type Row = { id: string; name: string; token_hash: string };
+const body = (request: Request): Promise<Body> => request.json<Body>().catch(() => ({}));
 
 export class Hub extends DurableObject<Env> {
+  private devices: Registry;
+  private removal: Removal;
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    ctx.storage.sql.exec(
-      "CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, name TEXT NOT NULL, token_hash TEXT NOT NULL)",
-    );
+    this.devices = new Registry(ctx.storage.sql);
+    this.removal = new Removal(this.devices, {
+      send: (id, message) => this.sockets(id).forEach((ws) => ws.send(JSON.stringify(message))),
+      close: (id, reason) => this.disconnect(id, reason),
+    });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); // keepalives never wake it
   }
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === "/ws/device") return this.acceptDevice(request, url.searchParams.get("id") ?? "");
-    if (url.pathname === "/ws/client") return this.accept(`client:${crypto.randomUUID()}`);
-    if (url.pathname === "/api/devices" && request.method === "GET") return Response.json(this.list());
-    if (url.pathname === "/api/devices" && request.method === "POST") return this.enroll(await request.json());
-    if (url.pathname === "/api/devices" && request.method === "DELETE") return this.remove(url.searchParams.get("id") ?? "");
+    const id = url.searchParams.get("id") ?? "";
+    switch (`${request.method} ${url.pathname}`) {
+      case "GET /ws/device": return this.acceptDevice(request, id);
+      case "GET /ws/client": return this.accept(`client:${crypto.randomUUID()}`);
+      case "GET /api/devices": return Response.json(this.list());
+      case "POST /api/devices": return enroll(this.devices, await body(request));
+      case "PATCH /api/devices": return rename(this.devices, id, await body(request));
+      case "DELETE /api/devices": return this.remove(id);
+      case "POST /api/devices/uninstall": return this.removal.request(id);
+      case "DELETE /api/devices/uninstall": return this.removal.cancel(id);
+      case "POST /api/uninstalled":
+        return (await this.isDevice(request, id)) ? this.removal.uninstalled(id) : reply.unauthorized();
+    }
     return new Response("not found", { status: 404 });
   }
 
+  private async isDevice(request: Request, id: string): Promise<boolean> {
+    const device = this.devices.get(id);
+    return device !== undefined && sameDigest(await sha256(bearer(request) ?? ""), device.token_hash);
+  }
+
+  private sockets(id: string): WebSocket[] {
+    return this.ctx.getWebSockets(`device:${id}`);
+  }
+
+  private disconnect(id: string, reason: string): void {
+    for (const ws of this.sockets(id)) ws.close(4001, reason);
+  }
+
   private async acceptDevice(request: Request, id: string): Promise<Response> {
-    const row = this.row(id);
-    const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer /, "");
-    if (!row || !sameDigest(await sha256(token), row.token_hash)) return new Response("unauthorized", { status: 401 });
-    for (const old of this.ctx.getWebSockets(`device:${id}`)) old.close(4000, "replaced by a newer connection");
-    return this.accept(`device:${id}`);
+    if (!(await this.isDevice(request, id))) return reply.unauthorized();
+    for (const old of this.sockets(id)) old.close(4000, "replaced by a newer connection");
+    const response = this.accept(`device:${id}`);
+    this.removal.connected(id);
+    return response;
   }
 
   private accept(tag: string): Response {
@@ -61,33 +91,16 @@ export class Hub extends DurableObject<Env> {
   }
 
   private list() {
-    return this.ctx.storage.sql
-      .exec<Row>("SELECT id, name FROM devices ORDER BY name")
-      .toArray()
-      .map((d) => ({ id: d.id, name: d.name, online: this.ctx.getWebSockets(`device:${d.id}`).length > 0 }));
-  }
-
-  private row(id: string): Row | undefined {
-    return this.ctx.storage.sql.exec<Row>("SELECT * FROM devices WHERE id = ?", id).toArray()[0];
-  }
-
-  /** Add a device, or give an existing one a new token (the old one stops working). */
-  private async enroll(body: { id?: string; name?: string }): Promise<Response> {
-    const id = (body.id ?? "").trim().toLowerCase();
-    if (!/^[a-z0-9-]{1,63}$/.test(id)) return new Response("id: 1-63 of a-z 0-9 -", { status: 400 });
-    const token = newToken();
-    this.ctx.storage.sql.exec(
-      "INSERT OR REPLACE INTO devices (id, name, token_hash) VALUES (?, ?, ?)",
-      id, body.name?.trim() || id, await sha256(token),
-    );
-    return Response.json({ id, token });
+    return this.devices.all().map((d) => ({
+      id: d.id, name: d.name, online: this.sockets(d.id).length > 0,
+      state: d.state, stateAt: d.state_at === null ? null : new Date(d.state_at).toISOString(),
+    }));
   }
 
   /** Forget a device: its token stops working at once, and its open connection is closed. */
   private remove(id: string): Response {
-    if (!this.row(id)) return new Response("no such device", { status: 404 });
-    this.ctx.storage.sql.exec("DELETE FROM devices WHERE id = ?", id);
-    for (const ws of this.ctx.getWebSockets(`device:${id}`)) ws.close(4001, "removed from the hub");
+    if (!this.devices.delete(id)) return reply.notFound();
+    this.disconnect(id, "removed from the hub");
     return Response.json({ id, removed: true });
   }
 }

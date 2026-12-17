@@ -54,8 +54,21 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
 - `internal/session`: starts the screen helper in the signed-in user's session, and presses
   Ctrl+Alt+Del for it (only a service may).
 - `internal/screen`: the screen helper, `MeshLess-pipe screen-helper`: an RFB server on its stdin
-  and stdout that captures the screen and types and clicks with `SendInput`.
+  and stdout that captures the screen and types and clicks with `SendInput`. It asks noVNC for
+  the QEMU Extended Key Event (`qemukeys.go`), so each key comes with its physical scan code and
+  is typed by it: the PC's own layout makes the character and every shortcut is the PC's
+  (Ctrl+=, Win+.). A key without one (a phone's keyboard) is typed by its keysym as before.
+  For a character in noVNC's keysym table (Cyrillic, Greek, Arabic, Hebrew...) noVNC sends the
+  old X11 keysym, not the Unicode one; `keysyms.txt` maps each back to its character. It is made
+  by `go generate` (`gen_keysyms.go`) from noVNC's own `core/input/keysymdef.js` at the version
+  the site pins. When the viewer leaves, every key and button it left down is let go.
+  Windows ignores Ctrl+Alt+Del and Win+L from `SendInput`, so the helper carries those out itself
+  (`shortcuts.go`): the service sends the first, `LockWorkStation` does the second.
 - `internal/svc`: the Windows service and its log.
+- `internal/leave`: MeshLess leaving a PC. `MeshLess-pipe report-uninstall --config FILE` tells
+  the hub (with the device's token, 5 s at most); `install/uninstall.ps1` runs it first. When the
+  hub sends `uninstall` (`"from": "hub"` only), the service starts the `uninstall.ps1` kept beside
+  it in a process of its own, which outlives the service it stops.
 
 ## Findings that shaped it
 
@@ -64,12 +77,21 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   changed), and that copy follows whichever desktop has the input (the normal one, or the sign-in
   and UAC one). Capture is `kbinani/screenshot`; input and Ctrl+Alt+Del are Windows calls through
   `x/sys/windows`. No separate VNC server is installed.
+- The captured picture has no mouse pointer, so the helper sends the pointer's shape (RFB's
+  VMware cursor, which has an alpha channel and which noVNC asks for first) and noVNC draws it
+  as the browser's own pointer, at the PC's size whatever the picture's scale. The shape is read
+  from the cursor's bitmaps (`GetIconInfo`, through `lxn/win`, which `kbinani/screenshot`
+  already brings) and sent again only when the cursor's handle changes, checked with each frame.
+  Pixels that invert the screen (the text I-beam) become black edged in white.
 
 - Windows keeps many temporary IPv6 addresses; gathering all of them made connecting take
   20 s or fail. Only the IPv6 address the OS itself would use is offered, and virtual adapters
   (WSL, Hyper-V, VPNs) are skipped. Connecting then takes under a second.
 - Local candidates are held until the offer or answer is sent, so the other side never gets a
   candidate before the description it belongs to.
+- Windows PowerShell started with `DETACHED_PROCESS` (no console at all) exits at once with code
+  0 and runs nothing; the uninstaller is started with `CREATE_NO_WINDOW` (a console without a
+  window) instead.
 - The SSH server is the Go team's `x/crypto/ssh` used directly: `gliderlabs/ssh`, the usual
   wrapper, had no release since 2024. When a command ends, a program it left running may still
   hold its output open; `exec.Cmd.WaitDelay` (2 s) stops waiting for that program.

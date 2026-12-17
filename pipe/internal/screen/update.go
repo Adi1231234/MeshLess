@@ -55,17 +55,24 @@ func same(a, b *image.RGBA, r image.Rectangle) bool {
 	return true
 }
 
-// writeUpdate sends one FramebufferUpdate: a new screen size first if there is one, then
-// each rectangle as Tight JPEG.
-func writeUpdate(w *bufio.Writer, img *image.RGBA, rects []image.Rectangle, resized bool) error {
+// writeUpdate sends one FramebufferUpdate: a new screen size first if there is one, then a new
+// pointer if there is one, then each rectangle as Tight JPEG.
+func writeUpdate(w *bufio.Writer, img *image.RGBA, rects []image.Rectangle, resized bool,
+	pointer *cursor) error {
 	count := len(rects)
 	if resized {
+		count++
+	}
+	if pointer != nil {
 		count++
 	}
 	_ = binary.Write(w, binary.BigEndian, []uint16{0, uint16(count)}) // type 0, padding, count
 	if resized {
 		b := img.Bounds()
 		writeRectHeader(w, image.Rect(0, 0, b.Dx(), b.Dy()), encodingDesktopSize)
+	}
+	if pointer != nil {
+		writeCursor(w, *pointer)
 	}
 	var data bytes.Buffer
 	for _, r := range rects {
