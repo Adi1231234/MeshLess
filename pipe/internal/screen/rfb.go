@@ -9,6 +9,8 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
+
+	"github.com/Adi1231234/MeshLess/pipe/internal/screen/clipboard"
 )
 
 // Client messages the helper acts on.
@@ -18,22 +20,25 @@ const (
 	msgPointer
 	msgEncodings
 	msgContinuous
+	msgClipboard
 )
 
 type message struct {
 	kind        int
-	incremental bool   // msgUpdate
-	down        bool   // msgKey
-	keysym      uint32 // msgKey
-	keycode     uint32 // msgKey: the physical key's scan code (qemukeys.go), or 0 for none
-	buttons     uint8  // msgPointer
-	x, y        int    // msgPointer
-	resizable   bool   // msgEncodings: the viewer takes a new screen size mid-session
-	keycodes    bool   // msgEncodings: the viewer can send keycodes
-	pointers    bool   // msgEncodings: the viewer draws the pointer shapes it is sent
-	copyRect    bool   // msgEncodings: the viewer copies regions of its own screen
-	continuous  bool   // msgEncodings: the viewer can take continuous updates
-	enable      bool   // msgContinuous: continuous updates on, or off
+	incremental bool              // msgUpdate
+	down        bool              // msgKey
+	keysym      uint32            // msgKey
+	keycode     uint32            // msgKey: the physical key's scan code (qemukeys.go), or 0 for none
+	buttons     uint8             // msgPointer
+	x, y        int               // msgPointer
+	resizable   bool              // msgEncodings: the viewer takes a new screen size mid-session
+	keycodes    bool              // msgEncodings: the viewer can send keycodes
+	pointers    bool              // msgEncodings: the viewer draws the pointer shapes it is sent
+	copyRect    bool              // msgEncodings: the viewer copies regions of its own screen
+	continuous  bool              // msgEncodings: the viewer can take continuous updates
+	enable      bool              // msgContinuous: continuous updates on, or off
+	clipboard   bool              // msgEncodings: the viewer speaks the extended clipboard
+	clip        clipboard.Message // msgClipboard
 }
 
 // Client message types (RFC 6143 section 7.5); the QEMU and continuous-updates ones are
@@ -84,15 +89,9 @@ func readMessages(r *bufio.Reader, out chan<- message) error {
 			m, err = readQEMUMessage(r)
 		case clientEnableContinuous:
 			m, err = readEnableContinuous(r)
-		case clientCutText: // the clipboard is not shared
-			var b [7]byte
-			if _, err = io.ReadFull(r, b[:]); err == nil {
-				_, err = r.Discard(int(binary.BigEndian.Uint32(b[3:])))
-			}
-			if err != nil {
-				return err
-			}
-			continue
+		case clientCutText:
+			m.kind = msgClipboard
+			m.clip, err = clipboard.Read(r)
 		default:
 			return fmt.Errorf("unknown client message %d", kind)
 		}
@@ -119,6 +118,7 @@ func readEncodings(r *bufio.Reader) (message, error) {
 		m.pointers = m.pointers || e == encodingVMwareCursor
 		m.copyRect = m.copyRect || e == encodingCopyRect
 		m.continuous = m.continuous || e == encodingContinuousUpdates
+		m.clipboard = m.clipboard || e == clipboard.Encoding
 	}
 	return m, nil
 }

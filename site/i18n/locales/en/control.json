@@ -49,5 +49,9 @@
       "keyboard": "Keyboard:",
       "typing": "typing and a row of special keys"
     }
+  },
+  "clipboard": {
+    "paste": "Paste",
+    "denied": "The browser did not let this page read this computer's clipboard, so nothing from it was pasted. To allow it, open this site's settings in the browser (beside the address) and allow the clipboard."
   }
 }

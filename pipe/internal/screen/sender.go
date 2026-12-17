@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"image"
 	"time"
+
+	"github.com/Adi1231234/MeshLess/pipe/internal/screen/clipboard"
 )
 
 // sender is the only writer to the viewer. It sends what changed when the viewer asks
@@ -22,19 +24,23 @@ type sender struct {
 	continuous bool    // the viewer turned continuous updates on
 	announced  bool    // EndOfContinuousUpdates was sent to say they are supported
 	waiting    bool    // a FramebufferUpdateRequest to answer
+	clipboard  bool    // the viewer speaks the extended clipboard
+	notifies   bool    // and takes Notify: told when the PC's clipboard changes
+	pcText     string  // the PC's clipboard text, as last known
 	quality    quality
 	pace       pacer
 }
 
 // newSender sends to w for a screen of size; cpu reads the CPU time the process has used.
 func newSender(w *bufio.Writer, size image.Point, cpu func() time.Duration) *sender {
-	return &sender{w: w, size: size, quality: newQuality(), pace: newPacer(cpu, time.Now())}
+	return &sender{w: w, size: size, notifies: true, quality: newQuality(), pace: newPacer(cpu, time.Now())}
 }
 
 // run serves until controls closes. ready asks the source for the next frame; one ask is
 // outstanding at most, made once the pacer allows, and its frame is taken only while an update
-// may be sent.
-func (s *sender) run(controls <-chan message, frames <-chan frame, ready chan<- struct{}) error {
+// may be sent. copies are the changes of the PC's clipboard.
+func (s *sender) run(controls <-chan message, frames <-chan frame, ready chan<- struct{},
+	copies <-chan clipboard.Change) error {
 	asked := false
 	for {
 		var next <-chan frame
@@ -59,6 +65,8 @@ func (s *sender) run(controls <-chan message, frames <-chan frame, ready chan<- 
 		case <-settled:
 			err = s.send(update{rects: s.quality.blurred(s.shown.Rect), quality: stillQuality})
 		case <-paced: // the next turn asks
+		case c := <-copies:
+			err = s.copied(c)
 		}
 		if err != nil {
 			return err

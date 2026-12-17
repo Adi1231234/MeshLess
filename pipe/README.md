@@ -74,7 +74,12 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   (`site/index.html`); CI checks it is current. When the viewer leaves,
   every key and button it left down is let go. Windows ignores Ctrl+Alt+Del and Win+L from
   `SendInput`, so the helper carries those out itself (`input/shortcuts.go`): the service sends
-  the first, `LockWorkStation` does the second.
+  the first, `LockWorkStation` does the second. `internal/screen/clipboard` shares the
+  clipboard's text with the viewer (RFB's Extended Clipboard, UTF-8; `docs/protocol.md`): a
+  message-only window on the person's desktop is told of each change by
+  `AddClipboardFormatListener` and owns what it sets as `CF_UNICODETEXT`. A clipboard another
+  program holds open is tried again for 0.2 s (Windows tells no one when it lets go). The
+  viewer's keys and clicks that follow its announced paste wait for the text (`paste_gate.go`).
 - `internal/svc`: the Windows service and its log.
 - `internal/leave`: MeshLess leaving a PC. `MeshLess-pipe report-uninstall --config FILE` tells
   the hub (with the device's token, 5 s at most); `install/uninstall.ps1` runs it first. When the

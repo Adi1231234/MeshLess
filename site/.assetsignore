@@ -1,0 +1,2 @@
+# Not part of the page: the site's tests (node --test, run by CI).
+*.test.js

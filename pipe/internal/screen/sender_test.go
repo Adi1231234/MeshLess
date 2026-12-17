@@ -67,7 +67,7 @@ func TestSenderContinuousUpdates(t *testing.T) {
 	r := bufio.NewReader(out)
 	controls, frames, ready := make(chan message), make(chan frame), make(chan struct{}, 1)
 	s := newSender(bufio.NewWriter(in), image.Pt(128, 64), noCPU)
-	go func() { _ = s.run(controls, frames, ready) }()
+	go func() { _ = s.run(controls, frames, ready, nil) }()
 	expect := func(want string) {
 		t.Helper()
 		if got, err := readServerMessage(r); err != nil || got != want {

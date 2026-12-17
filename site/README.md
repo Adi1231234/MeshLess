@@ -39,6 +39,19 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   names its keys (Bluetooth) is read by noVNC's own `Keyboard` on the same field, as noVNC's
   client does (`hardware-keys.js`): it sends each key it names, arrows and F-keys too, and stops
   the event, so the text path sees no change and never sends that key again.
+- `clipboard/`: copy and paste with the PC, text in both directions (Hebrew and every other
+  script, several lines), over noVNC's own extended clipboard (`docs/protocol.md`). Ctrl+V in the
+  screen (`ctrl-v.js`) is kept from noVNC while the browser pastes: its `paste` event hands the
+  page the clipboard's text with no permission asked, the text goes to the PC
+  (`clipboardPasteFrom`), and only then does noVNC get the key, made again with the same fields
+  (`paste-key.js`), so the PC pastes the new text. Where no `paste` event comes (Ctrl+V on a Mac)
+  the clipboard is read (`navigator.clipboard.readText`), which Chrome asks permission for once
+  and Firefox and Safari confirm with a Paste button; refused, a note says how to allow it
+  (`read-local.js`). On a phone the typing field's own Paste, or the Paste key in the keys row,
+  sends the text and presses Ctrl+V (`phone.js`). Text copied on the PC is written to this
+  computer's clipboard (`from-pc.js`) at once while the page has the focus, otherwise at its
+  next focus, key or click. This computer's clipboard goes to the PC only on a paste the person
+  made. Cmd+V on a Mac stays noVNC's: Cmd is the PC's Windows key there.
 - `list/`: the PC list, one card per PC, the connected ones first (`devices.js`, `list.css`); a
   column is at least 400px wide, so a card leaves a Windows computer name room to show whole.
   Until it comes, grey skeleton cards hold its place, as many as it had last time in this browser
@@ -160,6 +173,9 @@ the lock picture do nothing.
 
 Keys from a computer keyboard reach the PC as physical keys (`pipe/README.md`), so the letters
 follow the PC's own layout: to type Hebrew, switch the PC's layout (Alt+Shift), not this one.
+
+The site's own tests (`*.test.js`, for what runs without a browser) run in Node:
+`node --test "site/**/*.test.js"`; `.assetsignore` keeps them out of the deployed page.
 
 To look at the layout without a hub, serve `site/` with any static server and answer
 `GET /api/devices` with `[{"id": "a1", "name": "pc-1", "online": true, "state": null,
