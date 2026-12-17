@@ -5,39 +5,65 @@ import { clearText, setText } from "../i18n/text.js";
 import { $ } from "../lib/dom.js";
 import { explain } from "./explain.js";
 
-$("ask-cancel").onclick = () => $("ask").close();
-
+const dialog = $("ask");
 const show = (element, text) => (text ? setText(element, ...text) : clearText(element));
 
-/** Resolves true once `action` has succeeded and the dialog has closed, false when cancelled.
- *  With a `value` the dialog asks for a name, starting from that value. */
-export function ask({ title, text, value, confirm, danger = false, action }) {
-  const dialog = $("ask"), field = $("ask-field"), input = $("ask-input"), ok = $("ask-ok"), error = $("ask-error");
+// While an action runs it cannot be cancelled: the hub carries it out anyway, and a question
+// closed meanwhile lost its outcome (an added PC with no steps shown, the list not reloaded).
+let busy = false;
+function setBusy(on) {
+  busy = on;
+  $("ask-ok").disabled = on;
+  $("ask-cancel").disabled = on;
+}
+$("ask-cancel").onclick = () => dialog.close();
+dialog.addEventListener("cancel", (event) => busy && event.preventDefault());
+
+// The question on show. The one dialog serves them in turn, so an earlier one never closes or
+// changes the next (Chrome may still close a dialog on a second Esc).
+let current = null;
+
+function fill({ title, text, value, confirm, danger = false }) {
   show($("ask-title"), title);
   show($("ask-text"), text);
-  field.hidden = value === undefined;
-  input.value = value ?? "";
-  show(ok, confirm);
-  ok.classList.toggle("danger", danger);
-  clearText(error);
-  let done = false;
-  dialog.querySelector("form").onsubmit = async (event) => {
-    event.preventDefault();
-    const name = input.value.trim();
-    if (!field.hidden && !name) return show(error, ["manage.nameNeeded"]);
-    ok.disabled = true;
-    clearText(error);
-    try {
-      await action(name);
-      done = true;
-      dialog.close();
-    } catch (failure) {
-      show(error, explain(failure));
-    } finally {
-      ok.disabled = false;
-    }
-  };
-  dialog.showModal();
-  if (!field.hidden) input.select();
-  return new Promise((resolve) => dialog.addEventListener("close", () => resolve(done), { once: true }));
+  $("ask-field").hidden = value === undefined;
+  $("ask-input").value = value ?? "";
+  show($("ask-ok"), confirm);
+  $("ask-ok").classList.toggle("danger", danger);
+  clearText($("ask-error"));
+}
+
+/** Resolves true once `action` has succeeded, false when cancelled.
+ *  With a `value` the dialog asks for a name, starting from that value. */
+export function ask(question) {
+  const asked = (current = {});
+  const mine = () => current === asked;
+  const input = $("ask-input"), error = $("ask-error");
+  fill(question);
+  setBusy(false);
+  return new Promise((resolve) => {
+    let running = false;
+    dialog.querySelector("form").onsubmit = async (event) => {
+      event.preventDefault();
+      const name = input.value.trim();
+      if (!$("ask-field").hidden && !name) return show(error, ["manage.nameNeeded"]);
+      running = true;
+      setBusy(true);
+      clearText(error);
+      try {
+        await question.action(name);
+        resolve(true);
+        if (mine()) dialog.close();
+      } catch (failure) {
+        if (mine() && dialog.open) show(error, explain(failure));
+        else resolve(false);
+      } finally {
+        running = false;
+        if (mine()) setBusy(false);
+      }
+    };
+    dialog.addEventListener("close", () => running || resolve(false), { once: true });
+    dialog.showModal();
+    if (!$("ask-field").hidden) input.select();
+  });
 }

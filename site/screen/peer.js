@@ -41,6 +41,8 @@ export async function openChannel(device, target, onEnd) {
     await new Promise((resolve, reject) => {
       timer = setTimeout(() => reject(new TextError("error.noPath")), CONNECT_MS);
       channel.onopen = resolve;
+      // The hub went away (a deploy, a dropped network) before the path was up: no answer is coming.
+      ws.onclose = () => reject(new TextError("error.hubLost"));
       ws.onmessage = ({ data }) => {
         const m = JSON.parse(data);
         if (m.type === "answer") pc.setRemoteDescription(m.sdp).catch(reject);

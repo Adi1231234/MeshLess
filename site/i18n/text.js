@@ -5,14 +5,14 @@ import { i18next } from "./i18next.js";
 
 // An error whose message is one of the page's texts, so it is shown in the current language.
 export class TextError extends Error {
-  constructor(key) {
-    super(i18next.t(key));
-    this.key = key;
+  constructor(key, values = {}) {
+    super(i18next.t(key, values));
+    Object.assign(this, { key, values });
   }
 }
 
 // What an error says, as a value for setText: a text of the page, or the message as it came.
-export const reasonOf = (error) => (error.key ? { key: error.key } : error.message);
+export const reasonOf = (error) => (error.key ? { key: error.key, values: error.values } : error.message);
 
 // A value is a plain string or number, or a text of the page of its own: {key, values}.
 function translate(key, values = {}) {

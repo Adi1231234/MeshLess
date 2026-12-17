@@ -7,6 +7,7 @@ import { api } from "../lib/api.js";
 import { $ } from "../lib/dom.js";
 import { setupActions } from "../manage/actions.js";
 import { deviceStatus, standing } from "../manage/state.js";
+import { rememberCount } from "./skeleton.js";
 
 const connectedFirst = (a, b) =>
   b.online - a.online || a.name.localeCompare(b.name, i18next.resolvedLanguage, { numeric: true });
@@ -27,7 +28,7 @@ function card(device, index, onOpen) {
 }
 
 // The cards on show, by PC id: each card and the details it was drawn from. None while the
-// skeleton cards of index.html are on show: the first cards take their place as they are.
+// skeleton cards are on show (skeleton.js): the first cards take their place as they are.
 let shown = null;
 
 function keptOrNew(device, index, onOpen) {
@@ -50,6 +51,7 @@ function showCards(devices, cards) {
     list.replaceChildren(...items);
   }
   shown = new Map(devices.map((device, i) => [device.id, cards[i]]));
+  rememberCount(devices.length);
 }
 
 function showSummary(devices) {
@@ -71,7 +73,9 @@ export async function listDevices(onOpen) {
     showCards(devices, devices.map((device, index) => keptOrNew(device, index, onOpen)));
     showSummary(devices);
   } catch (error) {
-    if (!ask.signal.aborted) setText($("summary"), "list.failed", { reason: reasonOf(error) });
+    if (ask.signal.aborted) return;
+    setText($("summary"), "list.failed", { reason: reasonOf(error) });
+    if (!shown) $("devices").replaceChildren(); // no list is coming: the skeleton goes, not shimmers on
   } finally {
     if (asking === ask) $("refresh").removeAttribute("aria-busy");
   }
