@@ -38,6 +38,26 @@ func (d *desk) follow() bool {
 	return true
 }
 
+// closeWhenThreadEnds closes the desktop handle follow opened once this thread has ended:
+// Windows refuses to close a desktop a thread of the process is on, and keeps one not closed
+// open until the process ends. The thread must end, as a goroutine locked to it does by
+// returning.
+func (d *desk) closeWhenThreadEnds() {
+	if d.handle == 0 {
+		return
+	}
+	thread, err := windows.OpenThread(windows.SYNCHRONIZE, false, windows.GetCurrentThreadId())
+	if err != nil {
+		return // left open, as before
+	}
+	go func(handle uintptr) {
+		_, _ = windows.WaitForSingleObject(thread, windows.INFINITE)
+		_ = windows.CloseHandle(thread)
+		_, _, _ = procCloseDesktop.Call(handle)
+	}(d.handle)
+	d.handle, d.name = 0, ""
+}
+
 // capture takes rect of the current desktop, its picture at 0,0.
 func (d *desk) capture(rect image.Rectangle) (*image.RGBA, error) {
 	return screenshot.Capture(rect.Min.X, rect.Min.Y, rect.Dx(), rect.Dy())

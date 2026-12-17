@@ -160,9 +160,12 @@ A client opens channels on the direct connection by label:
   `SSH-2.0-MeshLess-pipe_<version>`. A command runs through `cmd.exe /c` as SYSTEM, or as the
   person signed in at the screen when the session sets `MESHLESS_AS=user`. `MESHLESS_SHOW=1`
   runs it as that person too and also shows it on their screen: a console window titled
-  `MeshLess: <command line>` shows its output as it runs and closes when it ends; its stdin is
-  still the session's, so typing in the window reaches nothing. The output and the exit code
-  still come back over SSH. A pipe before v0.8.9 ignores `MESHLESS_SHOW`. A command runs in a
+  `MeshLess: <title>` shows its output as it runs and closes when it ends; its stdin is
+  still the session's, so typing in the window reaches nothing. The title is `MESHLESS_TITLE`
+  when the session sets it (the MCP sends the command it was asked for, at most 1000
+  characters), else the command line; it is put on one line and cut to 100 characters. The
+  output and the exit code still come back over SSH. A pipe before v0.8.9 ignores
+  `MESHLESS_SHOW`, one before v0.8.14 `MESHLESS_TITLE`. A command runs in a
   Windows job with everything it starts: a channel that closes before the command ends (a
   timeout, a cut connection) ends them all, while what an ended command left running goes on.
   EOF only closes the command's stdin (a pipe before v0.8.12 left the command running). SFTP

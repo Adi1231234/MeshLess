@@ -11,10 +11,10 @@ import (
 // desktop is the one the signed-in person sees.
 const desktop = `winsta0\default`
 
-// onScreen starts show-here on the person's desktop in a new console window, handing it this
-// process's standard streams, waits for it and returns its exit code.
-func onScreen(app, line string) int {
-	code, err := startOnScreen(app, line)
+// onScreen starts show-here on the person's desktop in a new console window titled with title,
+// handing it this process's standard streams, waits for it and returns its exit code.
+func onScreen(app, line, title string) int {
+	code, err := startOnScreen(app, line, title)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "MeshLess: cannot show the command on the screen: %v\n", err)
 		return 127
@@ -22,14 +22,14 @@ func onScreen(app, line string) int {
 	return code
 }
 
-func startOnScreen(app, line string) (int, error) {
+func startOnScreen(app, line, title string) (int, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return 0, err
 	}
 	si := &windows.StartupInfo{
 		Desktop:    windows.StringToUTF16Ptr(desktop),
-		Title:      windows.StringToUTF16Ptr("MeshLess: " + line),
+		Title:      windows.StringToUTF16Ptr(windowTitle(title)),
 		Flags:      windows.STARTF_USESTDHANDLES | windows.STARTF_USESHOWWINDOW,
 		ShowWindow: windows.SW_SHOWNORMAL,
 	}

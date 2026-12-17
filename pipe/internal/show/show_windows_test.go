@@ -23,11 +23,12 @@ func cmdExe(t *testing.T, command string) *exec.Cmd {
 	return cmd
 }
 
-// TestWrapKeepsTheLine checks that show-command gets the program and its line back unchanged.
+// TestWrapKeepsTheLine checks that show-command gets the program, its line and the title back
+// unchanged, the line standing for a title not given.
 func TestWrapKeepsTheLine(t *testing.T) {
 	cmd := cmdExe(t, `echo "a b" ^& "c\" d`)
 	app := cmd.Path
-	if err := Wrap(cmd); err != nil {
+	if err := Wrap(cmd, ""); err != nil {
 		t.Fatal(err)
 	}
 	exe, _ := os.Executable()
@@ -35,7 +36,8 @@ func TestWrapKeepsTheLine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{exe, "show-command", app, `cmd.exe /c echo "a b" ^& "c\" d`}
+	line := `cmd.exe /c echo "a b" ^& "c\" d`
+	want := []string{exe, "show-command", app, line, line}
 	if cmd.Path != exe || strings.Join(argv, "|") != strings.Join(want, "|") {
 		t.Fatalf("path %q, argv %q", cmd.Path, argv)
 	}
