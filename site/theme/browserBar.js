@@ -1,0 +1,10 @@
+// A phone's browser bar takes the page's own colour, in every palette and mode: it follows the
+// marks boot.js puts on <html> as they change.
+const root = document.documentElement;
+
+export function followInBrowserBar() {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const paint = () => (meta.content = getComputedStyle(root).getPropertyValue("--bg").trim());
+  new MutationObserver(paint).observe(root, { attributeFilter: ["data-theme", "class"] });
+  paint();
+}

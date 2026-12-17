@@ -41,14 +41,14 @@ h1 {
 }
 .tile {
   grid-area: tile; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 15px;
-  color: #fff; background: var(--brand);
+  color: var(--on-brand); background: var(--brand);
 }
 .tile .i { width: 26px; height: 26px; }
 /* A name keeps its own direction, so a long one is cut at its own end, and sits at the page's start. */
 .name { grid-area: name; justify-self: start; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; font-size: 18px; font-weight: 700; unicode-bidi: plaintext; }
 .state { grid-area: state; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
-.card.online .state { color: var(--ok-text); }
+.card.online .state { color: var(--ok); }
 .go { grid-area: go; color: var(--muted); transition: transform .25s var(--ease), color .25s; }
 
 .card.online:hover {

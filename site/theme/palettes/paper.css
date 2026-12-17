@@ -1,0 +1,48 @@
+/* נייר: ink on warm paper, rust for the accent. The light surfaces are Flexoki's
+   (Steph Ango, MIT, stephango.com/flexoki); dark mode is a warm brown-black. */
+[data-theme="paper"] {
+	--color-bg: #fffcf0;
+	--color-surface: #f2f0e5;
+	--color-card: #fffcf0;
+	--color-sidebar: #ebe8da;
+	--color-border: #e2dfd2;
+	--color-ink: #100f0f;
+	--color-muted: #4c4843;
+	--color-faint: #6a665f;
+	--color-faint-2: #cecdc3;
+	--color-accent: #ac4700;
+	--color-accent-soft: #f7e6d5;
+	--color-on-accent: #fffcf0;
+	--color-overlay: #fffcf0;
+	--color-overlay-line: #cecdc3;
+	--color-danger: #c03c33;
+	--color-success: #007646;
+	--color-warning: #9e5300;
+	--color-band: #1c1b1a;
+	--color-band-ink: #f2f0e5;
+	--color-band-accent: #ffa664;
+}
+
+:root.dark[data-theme="paper"],
+:root.dark [data-theme="paper"] {
+	--color-bg: #1c1915;
+	--color-surface: #171411;
+	--color-card: #24211d;
+	--color-sidebar: #1e1b17;
+	--color-border: #33302b;
+	--color-ink: #faf6ee;
+	--color-muted: #ded9d1;
+	--color-faint: #c4c0b8;
+	--color-faint-2: #4c4741;
+	--color-accent: #ffa969;
+	--color-accent-soft: #403328;
+	--color-on-accent: #171411;
+	--color-overlay: #312d28;
+	--color-overlay-line: #76716a;
+	--color-danger: #ffa598;
+	--color-success: #69d49a;
+	--color-warning: #ffaf58;
+	--color-band: #070504;
+	--color-band-ink: #f2f0e5;
+	--color-band-accent: #fd9f5a;
+}

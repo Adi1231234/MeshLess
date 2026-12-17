@@ -11,7 +11,9 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
 - `app.js`: wires the two views together; opening a screen adds a history entry, so a phone's
   Back button returns to the list. `fullscreen.js`: the full-screen button (hidden where the
   browser has no Fullscreen API, as on iPhone). `api.js`: requests to the hub. `dom.js`: helpers.
-- `style.css` (colors, buttons, light and dark), `list.css`, `screen.css`: plain CSS, no build.
+- `theme/`: the six palettes, light and dark, and the switcher in the list's header
+  (`theme/README.md`).
+- `style.css` (the palette's colors named for the page, buttons), `list.css`, `screen.css`: plain CSS, no build.
   Text is set in [Rubik](https://fonts.google.com/specimen/Rubik) (Google Fonts, OFL), which has
   Hebrew, Arabic and Cyrillic; the icons are a small SVG sprite in `index.html`, `icon.svg` is
   the logo. The CSS works both right-to-left and left-to-right; the remote screen stays `ltr`.

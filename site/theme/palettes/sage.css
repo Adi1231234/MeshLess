@@ -1,0 +1,47 @@
+/* מרווה: green-tinted greys (Radix Colors sage, MIT) and a deep jade accent. */
+[data-theme="sage"] {
+	--color-bg: #f8fdfb;
+	--color-surface: #eaf6f0;
+	--color-card: #fbfffd;
+	--color-sidebar: #ddf0e6;
+	--color-border: #d2e0d9;
+	--color-ink: #091812;
+	--color-muted: #404e47;
+	--color-faint: #5c6b64;
+	--color-faint-2: #bbccc4;
+	--color-accent: #087659;
+	--color-accent-soft: #deede6;
+	--color-on-accent: #ffffff;
+	--color-overlay: #fbfffd;
+	--color-overlay-line: #b8c9c0;
+	--color-danger: #c83934;
+	--color-success: #007745;
+	--color-warning: #9f5400;
+	--color-band: #122920;
+	--color-band-ink: #ebf4f0;
+	--color-band-accent: #70d1a9;
+}
+
+:root.dark[data-theme="sage"],
+:root.dark [data-theme="sage"] {
+	--color-bg: #131c18;
+	--color-surface: #0e1713;
+	--color-card: #1a241f;
+	--color-sidebar: #131f19;
+	--color-border: #27342e;
+	--color-ink: #eff8f4;
+	--color-muted: #d0ddd7;
+	--color-faint: #b4c4bc;
+	--color-faint-2: #3d4c45;
+	--color-accent: #6ecfa7;
+	--color-accent-soft: #263a31;
+	--color-on-accent: #0e1713;
+	--color-overlay: #25312b;
+	--color-overlay-line: #63736b;
+	--color-danger: #ffa59d;
+	--color-success: #6ad59c;
+	--color-warning: #ffaf58;
+	--color-band: #020704;
+	--color-band-ink: #e8f1ec;
+	--color-band-accent: #66c8a0;
+}
