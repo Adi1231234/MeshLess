@@ -5,11 +5,12 @@ import { $ } from "./dom.js";
 export function setupFullscreen() {
   const button = $("fullscreen");
   button.hidden = !document.fullscreenEnabled;
-  button.onclick = () =>
-    document.fullscreenElement ? document.exitFullscreen() : $("viewer").requestFullscreen();
+  button.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : enterFullscreen());
   document.addEventListener("fullscreenchange", () =>
     button.setAttribute("aria-pressed", String(Boolean(document.fullscreenElement))));
 }
+
+export const enterFullscreen = async () => document.fullscreenElement || $("viewer").requestFullscreen();
 
 export function leaveFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();

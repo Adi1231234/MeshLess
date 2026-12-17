@@ -54,7 +54,9 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
 - `internal/session`: starts the screen helper in the signed-in user's session, and presses
   Ctrl+Alt+Del for it (only a service may).
 - `internal/screen`: the screen helper, `MeshLess-pipe screen-helper`: an RFB server on its stdin
-  and stdout that captures the screen and types and clicks with `SendInput`.
+  and stdout that captures the screen and types and clicks with `SendInput`. Windows ignores
+  Ctrl+Alt+Del and Win+L from `SendInput`, so the helper carries those out itself
+  (`shortcuts.go`): the service sends the first, `LockWorkStation` does the second.
 - `internal/svc`: the Windows service and its log.
 
 ## Findings that shaped it

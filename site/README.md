@@ -20,6 +20,12 @@ sign-in reach it, and the hub checks Access's signed token on every request from
 (`worker/src/access.ts`). The page holds no key of its own. On the hub's other address it is not
 served at all.
 
+`keyboard/`: the "all shortcuts to the PC" button. It enters full screen and calls
+`navigator.keyboard.lock()` (the Keyboard Lock API, Chrome and Edge only; hidden elsewhere), so
+Win, Alt+Tab, Ctrl+W, F5 and Esc go to the PC. The lock holds only in full screen; holding Esc for
+two seconds leaves both. On a Windows computer, Ctrl+Alt+Del and Win+L stay with it whatever a
+page does (the Ctrl+Alt+Del button sends the first).
+
 The Ctrl+Alt+Del button is what opens the PIN box on a locked PC; plain keys and clicks on
 the lock picture do nothing.
 

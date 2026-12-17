@@ -32,7 +32,7 @@ func RunHelper() error {
 	}
 	messages := make(chan message, 64)
 	go func() { _ = readMessages(r, messages) }()
-	v := viewer{w: w, desk: &d, size: image.Pt(width, height), in: input{held: map[uint16]bool{},
+	v := viewer{w: w, desk: &d, size: image.Pt(width, height), in: input{held: modifiers{},
 		sendSAS: func() { fmt.Fprintln(os.Stderr, "sas") }}}
 	return v.serve(messages)
 }

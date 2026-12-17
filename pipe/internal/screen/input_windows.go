@@ -42,9 +42,9 @@ var buttons = []struct {
 
 // input types and clicks on the desktop the calling thread is attached to.
 type input struct {
-	pressed uint8           // the RFB buttons down now
-	held    map[uint16]bool // the modifier keys down now
-	sendSAS func()          // Ctrl+Alt+Del: only a service may send it (see internal/session)
+	pressed uint8     // the RFB buttons down now
+	held    modifiers // the keys down now
+	sendSAS func()    // Ctrl+Alt+Del: only a service may send it (see internal/session)
 }
 
 func (in *input) pointer(m message, width, height int) {
@@ -69,12 +69,16 @@ func (in *input) pointer(m message, width, height int) {
 }
 
 func (in *input) key(m message) {
-	shortcut := in.held[0xa2] || in.held[0xa3] || in.held[0xa4] || in.held[0xa5] || in.held[0x5b] || in.held[0x5c]
-	if m.keysym == keysymDelete && m.down && (in.held[0xa2] || in.held[0xa3]) && (in.held[0xa4] || in.held[0xa5]) {
-		in.sendSAS()
-		return
+	if m.down {
+		switch systemShortcutFor(m.keysym, in.held) {
+		case secureAttention:
+			in.sendSAS()
+			return
+		case lockWorkstation:
+			lockWorkStation() // the keys still go on, as in Chrome Remote Desktop: Windows ignores them
+		}
 	}
-	k, ok := keyFor(m.keysym, shortcut)
+	k, ok := keyFor(m.keysym, in.held.shortcut())
 	if !ok {
 		return
 	}

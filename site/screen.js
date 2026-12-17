@@ -46,4 +46,6 @@ export async function showScreen(device) {
 
 export const retryScreen = () => current && showScreen(current.device);
 
+export const focusScreen = () => current?.rfb?.focus();
+
 export const ctrlAltDel = () => current?.rfb?.sendCtrlAltDel(); // the lock screen wants it before typing

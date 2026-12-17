@@ -19,6 +19,7 @@ var (
 	procSetProcessDpiAwarenessCtx = user32.NewProc("SetProcessDpiAwarenessContext")
 	procSendInput                 = user32.NewProc("SendInput")
 	procMapVirtualKey             = user32.NewProc("MapVirtualKeyW")
+	procLockWorkStation           = user32.NewProc("LockWorkStation")
 )
 
 const (
@@ -47,6 +48,12 @@ func screenSize() (int, int) {
 	w, _, _ := procGetSystemMetrics.Call(smCxScreen)
 	h, _, _ := procGetSystemMetrics.Call(smCyScreen)
 	return int(w), int(h)
+}
+
+// lockWorkStation locks the PC as Win+L does. It works from the input desktop of the signed-in
+// session, where the helper runs; on the sign-in screen there is nothing to lock.
+func lockWorkStation() {
+	_, _, _ = procLockWorkStation.Call()
 }
 
 func objectName(handle uintptr) string {
