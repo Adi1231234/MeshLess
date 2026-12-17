@@ -28,7 +28,8 @@ func RunHelper() error {
 	ready, frames, failed := make(chan struct{}, 1), make(chan frame), make(chan error, 1)
 	go func() { _ = readMessages(r, messages) }()
 	go watchScreen(ready, frames)
-	go func() { failed <- newSender(w, image.Pt(width, height)).run(controls, frames, ready) }()
+	send := newSender(w, image.Pt(width, height), processCPU)
+	go func() { failed <- send.run(controls, frames, ready) }()
 	v := viewer{desk: &d, in: input{held: modifiers{},
 		sendSAS: func() { fmt.Fprintln(os.Stderr, "sas") }}}
 	defer v.letGo()

@@ -23,23 +23,26 @@ type sender struct {
 	announced  bool    // EndOfContinuousUpdates was sent to say they are supported
 	waiting    bool    // a FramebufferUpdateRequest to answer
 	quality    quality
+	pace       pacer
 }
 
-func newSender(w *bufio.Writer, size image.Point) *sender {
-	return &sender{w: w, size: size, quality: newQuality()}
+// newSender sends to w for a screen of size; cpu reads the CPU time the process has used.
+func newSender(w *bufio.Writer, size image.Point, cpu func() time.Duration) *sender {
+	return &sender{w: w, size: size, quality: newQuality(), pace: newPacer(cpu, time.Now())}
 }
 
 // run serves until controls closes. ready asks the source for the next frame; one ask is
-// outstanding at most, and its frame is taken only while an update may be sent.
+// outstanding at most, made once the pacer allows, and its frame is taken only while an update
+// may be sent.
 func (s *sender) run(controls <-chan message, frames <-chan frame, ready chan<- struct{}) error {
 	asked := false
 	for {
 		var next <-chan frame
-		var settled <-chan time.Time
+		var settled, paced <-chan time.Time
 		if s.continuous || s.waiting {
 			if !asked {
-				ready <- struct{}{}
-				asked = true
+				paced = s.ask(ready)
+				asked = paced == nil
 			}
 			next, settled = frames, s.quality.settle.C
 		}
@@ -55,6 +58,7 @@ func (s *sender) run(controls <-chan message, frames <-chan frame, ready chan<- 
 			err = s.show(f)
 		case <-settled:
 			err = s.send(update{rects: s.quality.blurred(s.shown.Rect), quality: stillQuality})
+		case <-paced: // the next turn asks
 		}
 		if err != nil {
 			return err
@@ -62,30 +66,15 @@ func (s *sender) run(controls <-chan message, frames <-chan frame, ready chan<- 
 	}
 }
 
-func (s *sender) control(m message) error {
-	switch m.kind {
-	case msgEncodings:
-		s.resizable, s.copyRect, s.pointers = m.resizable, m.copyRect, m.pointers
-		if m.keycodes {
-			if err := writeQEMUKeysAck(s.w); err != nil {
-				return err
-			}
-		}
-		if m.continuous && !s.announced { // the spec's way to say the server supports them
-			s.announced = true
-			return writeEndOfContinuous(s.w)
-		}
-	case msgContinuous:
-		s.continuous = m.enable
-		if !m.enable {
-			return writeEndOfContinuous(s.w)
-		}
-	case msgUpdate:
-		if !m.incremental && s.shown != nil {
-			return s.send(s.whole(false))
-		}
-		s.waiting = s.waiting || !s.continuous // incremental requests are ignored meanwhile
+// ask asks the source for a frame if the pacer allows it now, and otherwise returns when to
+// try again.
+func (s *sender) ask(ready chan<- struct{}) <-chan time.Time {
+	now := time.Now()
+	if d := s.pace.wait(now); d > 0 {
+		return time.After(d)
 	}
+	ready <- struct{}{}
+	s.pace.asked = now
 	return nil
 }
 

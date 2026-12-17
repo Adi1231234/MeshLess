@@ -65,7 +65,7 @@ func TestSenderContinuousUpdates(t *testing.T) {
 	out, in := io.Pipe()
 	r := bufio.NewReader(out)
 	controls, frames, ready := make(chan message), make(chan frame), make(chan struct{}, 1)
-	s := newSender(bufio.NewWriter(in), image.Pt(128, 64))
+	s := newSender(bufio.NewWriter(in), image.Pt(128, 64), noCPU)
 	go func() { _ = s.run(controls, frames, ready) }()
 	expect := func(want string) {
 		t.Helper()
@@ -98,7 +98,7 @@ func TestSenderContinuousUpdates(t *testing.T) {
 
 // Without continuous updates a frame is taken only for a request, as before.
 func TestSenderWaitsForRequests(t *testing.T) {
-	s := newSender(bufio.NewWriter(io.Discard), image.Pt(64, 64))
+	s := newSender(bufio.NewWriter(io.Discard), image.Pt(64, 64), noCPU)
 	_ = s.control(message{kind: msgUpdate})
 	if !s.waiting {
 		t.Fatal("a request with no screen sent yet waits for the first frame")
@@ -115,7 +115,7 @@ func TestSenderWaitsForRequests(t *testing.T) {
 }
 
 func TestSenderResize(t *testing.T) {
-	s := newSender(bufio.NewWriter(io.Discard), image.Pt(64, 64))
+	s := newSender(bufio.NewWriter(io.Discard), image.Pt(64, 64), noCPU)
 	_ = s.show(frame{img: screenOf(64, 64, image.Pt(0, 0)), done: make(chan struct{})})
 	if _, err := s.take(frame{img: screenOf(128, 64, image.Pt(0, 0))}); err != errCannotResize {
 		t.Fatalf("a viewer without DesktopSize: got %v", err)
