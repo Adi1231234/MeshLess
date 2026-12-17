@@ -115,6 +115,10 @@ Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, thr
   the queue. On the emulated link a small round trip during a download took 58 ms median (244
   with a 600 KB router queue, 553 with 2 MB), and an upload during a download with a screen
   watched ran 3.44 MB/s (0.52).
+- After v0.8.2 was installed, on a quieter evening line: with the site's screen open and still,
+  a download ran 1.18 MB/s and a small round trip during it took 44 ms median (p90 56); without
+  a screen 1.19 MB/s, as before. An upload while the screen sent 200 KB updates ran 3.70 MB/s,
+  screen update 222 ms (v0.8.1 back to back: 2.91 MB/s, 280 ms).
 - The screen probe used before (a 64x64 update asked without `incremental`) is answered with the
   whole screen, about 160 KB, so it measures the screen's share of the line, not one round trip.
 
