@@ -251,6 +251,38 @@ Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, thr
   shown. No GDI fallback and nothing in the log across the desktop switches; the helper idles
   at 0% on the lock screen.
 
+## The clipboard (2026-12-17)
+
+- noVNC 1.7.0 sends Unicode only through RFB's Extended Clipboard, and only once the server has
+  sent its *caps*; otherwise `clipboardPasteFrom` sends ISO 8859-1 with `?` for anything above
+  U+00FF, so Hebrew needs the extension. Its own quirks, read in `core/rfb.js`: it answers a
+  *notify* with a *request* at once, starts a new zlib stream for each *provide* and flushes it
+  without ending it (so read only the sizes the stream announces, never to its end), ignores
+  the sizes in *caps*, and its *caps* lists text only by accident (`{extendedClipboardFormatText:
+  0}` makes `1 << NaN`, bit 0). The spec recommends 0 bytes unasked: "it is recommended to set
+  all sizes to 0 bytes to force all clipboard updates to be sent in the form of a *notify*
+  action" ([rfbproto](https://github.com/rfbproto/rfbproto/blob/master/rfbproto.rst#extended-clipboard-pseudo-encoding)).
+- The paste keys reach the PC before the text: the viewer sends *notify* and Ctrl+V together,
+  and the text comes only after the helper's *request*, a round trip later. The helper therefore
+  holds the input that follows a *notify* until the *provide*; without that the first Ctrl+V
+  pasted the PC's old clipboard.
+- Chrome 159 on Windows: Ctrl+V with the focus on noVNC's canvas (nothing editable) fires
+  `paste` on the canvas with the clipboard's text, no permission asked, before the next task,
+  provided noVNC never sees the keydown (it cancels it, and with it the paste). So the site
+  reads the clipboard only where no `paste` comes. Writing (`writeText`) while the page has the
+  focus needs no prompt. MDN: Chromium "Writing requires either the `clipboard-write`
+  permission or transient activation"; Firefox and Safari: "Writing requires transient
+  activation", and a read outside a paste "triggers a user prompt in the form of an ephemeral
+  context menu with a single 'Paste' option" ([Clipboard API](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard_API#security_considerations)).
+- Windows: `AddClipboardFormatListener` works on a message-only window, and the helper (SYSTEM
+  in the person's session and window station) shares that person's clipboard. A copy made by
+  .NET (`Set-Clipboard`) empties the clipboard first, so a change with no text comes just before
+  the one with the text; a clipboard left with no text is therefore not announced.
+- Live on a store PC (v0.8.7 through the site, Chrome): three lines of Hebrew, English and
+  Russian copied here pasted whole into Windows 11 Notepad with one Ctrl+V (its text, read with
+  `WM_GETTEXT`, equal to the copy); one line and then all three selected there and copied with
+  Ctrl+C were each this computer's clipboard within a second.
+
 ## The site (2026-12)
 
 - The page's language cannot come from the Google account: with `locale` listed under the Access
