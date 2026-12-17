@@ -67,7 +67,9 @@ here are placeholders.
   restart the service, which stays registered: with that process the update went through (the
   renamed exe is deleted once it ends); with the exe held open without delete sharing, as a
   scanner may, it failed and the old exe ran again; a new exe that did not start as a service
-  was swapped back for the old one.
+  was swapped back for the old one (Windows logged event 7009, "timeout waiting for the service
+  to connect", 30 s after that attempt, with the old one long running again). The swap waits for
+  the stopped service's process to end before it starts the next program.
 - A service deleted while another program has it open (as the Services window does) stays,
   stopped, with `DeleteFlag` 1 in its registry key, until the last handle closes; it cannot be
   started (error 1058), and kardianos/service's install says "service MeshLess-pipe already

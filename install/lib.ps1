@@ -36,6 +36,12 @@ function Invoke-Checked([string] $Exe, [string[]] $Arguments) {
     if ($LASTEXITCODE) { throw "$Exe $($Arguments -join ' ') failed with exit code $LASTEXITCODE" }
 }
 
+# Waits up to 30 s for the process $Id to end, when it still runs. WaitForExit, since Wait-Process
+# throws for a process that ends while it starts waiting.
+function Wait-ProcessEnd([int] $Id) {
+    Get-Process -Id $Id -ErrorAction SilentlyContinue | ForEach-Object { [void]$_.WaitForExit(30000) }
+}
+
 # The innermost reason of an error: Windows' own words, which PowerShell's service cmdlets wrap
 # twice in messages of their own.
 function Get-ErrorReason([Management.Automation.ErrorRecord] $ErrorRecord) {
