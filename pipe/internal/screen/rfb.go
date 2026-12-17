@@ -80,7 +80,7 @@ func readMessages(r *bufio.Reader, out chan<- message) error {
 			_, err = io.ReadFull(r, b[:])
 			m = message{kind: msgPointer, buttons: b[0],
 				x: int(binary.BigEndian.Uint16(b[1:])), y: int(binary.BigEndian.Uint16(b[3:]))}
-		case msgQEMU:
+		case clientQEMU:
 			m, err = readQEMUMessage(r)
 		case clientEnableContinuous:
 			m, err = readEnableContinuous(r)

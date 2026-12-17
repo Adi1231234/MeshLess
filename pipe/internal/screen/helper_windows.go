@@ -2,8 +2,10 @@ package screen
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"image"
+	"io"
 	"os"
 	"runtime"
 
@@ -28,7 +30,11 @@ func RunHelper() error {
 	}
 	messages, controls := make(chan message, 64), make(chan message, 64)
 	ready, frames, failed := make(chan struct{}, 1), make(chan frame), make(chan error, 1)
-	go func() { _ = readMessages(r, messages) }()
+	go func() {
+		if err := readMessages(r, messages); !errors.Is(err, io.EOF) {
+			fmt.Fprintf(os.Stderr, "viewer: %v\n", err) // logged by the service
+		}
+	}()
 	go watchScreen(ready, frames)
 	send := newSender(w, image.Pt(width, height), processCPU)
 	go func() { failed <- send.run(controls, frames, ready) }()

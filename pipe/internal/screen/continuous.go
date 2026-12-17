@@ -10,7 +10,8 @@ import (
 // them with a pseudo-encoding and turns them on when the server answers EndOfContinuousUpdates.
 const (
 	encodingContinuousUpdates = -313
-	clientEnableContinuous    = 150 // and the server's EndOfContinuousUpdates
+	clientEnableContinuous    = 150
+	serverEndOfContinuous     = 150
 )
 
 // readEnableContinuous reads EnableContinuousUpdates after its type: the flag, then the area,
@@ -24,6 +25,6 @@ func readEnableContinuous(r *bufio.Reader) (message, error) {
 }
 
 func writeEndOfContinuous(w *bufio.Writer) error {
-	_ = w.WriteByte(clientEnableContinuous)
+	_ = w.WriteByte(serverEndOfContinuous)
 	return w.Flush()
 }
