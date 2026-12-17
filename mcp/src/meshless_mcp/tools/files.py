@@ -1,10 +1,10 @@
 """Moving files to and from PCs."""
 
 from .. import files
-from ..app import mcp
+from ..app import tool
 
 
-@mcp.tool()
+@tool
 async def upload_file(device: str, local_path: str, remote_path: str) -> str:
     """Upload a local file, or a whole folder, to a PC.
 
@@ -17,7 +17,7 @@ async def upload_file(device: str, local_path: str, remote_path: str) -> str:
     return f"Uploaded {local_path} -> {device}:{remote_path} ({how})"
 
 
-@mcp.tool()
+@tool
 async def download_file(device: str, remote_path: str, local_path: str) -> str:
     """Download a file, or a whole folder, from a PC to this machine.
 

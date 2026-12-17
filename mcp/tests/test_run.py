@@ -22,26 +22,45 @@ class FakeStream:
 
 
 class FakeStdin:
+    def __init__(self):
+        self.closed = False
+
     def write(self, _data: str) -> None:
         pass
 
+    def write_eof(self) -> None:
+        self.closed = True
+
 
 class FakeProcess:
-    def __init__(self, chunks: list[str], exit_status: int | None, error: Exception | None = None):
+    """A command that ends at once, or with `forever` never ends until its channel is closed."""
+
+    def __init__(self, chunks: list[str], exit_status: int | None, error: Exception | None = None,
+                 forever: bool = False):
         self.stdin = FakeStdin()
         self.stdout = FakeStream(chunks, error)
         self.stderr = FakeStream([], error)
         self.exit_status = exit_status
+        self.channel_closed = False
+        self._forever = forever
 
     async def wait_closed(self) -> None:
-        pass
+        if self._forever:
+            await asyncio.Event().wait()
+
+    def close(self) -> None:
+        self.channel_closed = True
 
 
-def reply_from(proc: FakeProcess, monkeypatch: pytest.MonkeyPatch) -> dict:
+def started(proc: FakeProcess, monkeypatch: pytest.MonkeyPatch) -> None:
     async def start(_device: str, _as_user: bool) -> FakeProcess:
         return proc
     monkeypatch.setattr(run_module, "_start", start)
-    return asyncio.run(run_module.run("pc-1", "Get-Date", 30))
+
+
+def reply_from(proc: FakeProcess, monkeypatch: pytest.MonkeyPatch, timeout: float = 30) -> dict:
+    started(proc, monkeypatch)
+    return asyncio.run(run_module.run("pc-1", "Get-Date", timeout))
 
 
 @pytest.mark.parametrize("error", [asyncssh.ConnectionLost("Connection lost"),
@@ -64,3 +83,27 @@ def test_channel_closed_without_exit_status_is_a_lost_connection(monkeypatch):
 def test_command_that_reports_its_end_is_complete(monkeypatch):
     reply = reply_from(FakeProcess(["done\n"], 3), monkeypatch)
     assert reply == {"complete": True, "result": "done\n", "exit_code": 3}
+
+
+def test_timeout_closes_stdin_and_the_channel(monkeypatch):
+    monkeypatch.setattr(run_module, "STOP_SECONDS", 0.01)
+    proc = FakeProcess(["started\n"], None, forever=True)
+    reply = reply_from(proc, monkeypatch, timeout=0.05)
+    assert reply["complete"] is False
+    assert reply["result"].startswith("Timed out after 0.05 s")
+    assert proc.stdin.closed and proc.channel_closed
+
+
+def test_a_cancelled_call_closes_the_channel_so_the_pc_stops_the_command(monkeypatch):
+    proc = FakeProcess([], None, forever=True)
+    started(proc, monkeypatch)
+
+    async def cancel_while_running():
+        call = asyncio.create_task(run_module.run("pc-1", "Start-Sleep 600", 900))
+        await asyncio.sleep(0.01)
+        call.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await call
+
+    asyncio.run(cancel_while_running())
+    assert proc.channel_closed

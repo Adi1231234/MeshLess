@@ -2,9 +2,9 @@
 # parent's job, and with kill-on-close Windows ends every process in it once the last handle to
 # the job closes. The P/Invoke methods are emitted into a dynamic assembly: Add-Type would run the
 # C# compiler, ~100 ms and 9 MB each time.
-if (-not ('MeshLife.Native' -as [type])) {
-  $mlType = [AppDomain]::CurrentDomain.DefineDynamicAssembly((New-Object Reflection.AssemblyName 'MeshLife'), 'Run').DefineDynamicModule('MeshLife').DefineType('MeshLife.Native', 'Public, Class')
-  foreach ($mlFn in @(
+if (-not ('MeshLess.Native' -as [type])) {
+  $meshlessType = [AppDomain]::CurrentDomain.DefineDynamicAssembly((New-Object Reflection.AssemblyName 'MeshLess.Native'), 'Run').DefineDynamicModule('MeshLess.Native').DefineType('MeshLess.Native', 'Public, Class')
+  foreach ($meshlessFn in @(
       @('CreateJobObjectW', [IntPtr], @([IntPtr], [IntPtr])),
       @('AssignProcessToJobObject', [bool], @([IntPtr], [IntPtr])),
       @('SetInformationJobObject', [bool], @([IntPtr], [int], [byte[]], [int])),
@@ -14,31 +14,31 @@ if (-not ('MeshLife.Native' -as [type])) {
       @('GetCurrentProcess', [IntPtr], @()))) {
     # PreserveSig: without it a return value is read as an HRESULT, and GetCurrentProcess's -1
     # ends the script with no error shown.
-    $mlType.DefinePInvokeMethod($mlFn[0], 'kernel32.dll', 'Public, Static, PinvokeImpl', 'Standard', $mlFn[1], [Type[]]$mlFn[2], 'Winapi', 'Unicode').SetImplementationFlags('PreserveSig')
+    $meshlessType.DefinePInvokeMethod($meshlessFn[0], 'kernel32.dll', 'Public, Static, PinvokeImpl', 'Standard', $meshlessFn[1], [Type[]]$meshlessFn[2], 'Winapi', 'Unicode').SetImplementationFlags('PreserveSig')
   }
-  [void]$mlType.CreateType()
+  [void]$meshlessType.CreateType()
 }
 
 # Kill-on-close on or off. Off releases what is in the job: it outlives the handle. Breakaway
 # stays allowed, so a program that asks to start outside any job still starts.
-function Set-MeshJobKill([IntPtr]$Job, [bool]$Kill) {
+function Set-MeshLessJobKill([IntPtr]$Job, [bool]$Kill) {
   $info = New-Object byte[] 144
   [BitConverter]::GetBytes([uint32]$(if ($Kill) { 0x2800 } else { 0x800 })).CopyTo($info, 16)
-  if (-not [MeshLife.Native]::SetInformationJobObject($Job, 9, $info, 144)) { throw "could not set the job's limits" }
+  if (-not [MeshLess.Native]::SetInformationJobObject($Job, 9, $info, 144)) { throw "could not set the job's limits" }
 }
 
 # A new kill-on-close job that this process, and so everything it starts from now on, is in.
-function Enter-MeshJob {
-  $job = [MeshLife.Native]::CreateJobObjectW([IntPtr]::Zero, [IntPtr]::Zero)
+function Enter-MeshLessJob {
+  $job = [MeshLess.Native]::CreateJobObjectW([IntPtr]::Zero, [IntPtr]::Zero)
   if ($job -eq [IntPtr]::Zero) { throw 'could not create a job object' }
-  Set-MeshJobKill $job $true
-  if (-not [MeshLife.Native]::AssignProcessToJobObject($job, [MeshLife.Native]::GetCurrentProcess())) { throw 'could not join the job' }
+  Set-MeshLessJobKill $job $true
+  if (-not [MeshLess.Native]::AssignProcessToJobObject($job, [MeshLess.Native]::GetCurrentProcess())) { throw 'could not join the job' }
   $job
 }
 
 # How many processes are in the job now, this one included.
-function Get-MeshJobCount([IntPtr]$Job) {
+function Get-MeshLessJobCount([IntPtr]$Job) {
   $info = New-Object byte[] 48
-  if (-not [MeshLife.Native]::QueryInformationJobObject($Job, 1, $info, 48, [IntPtr]::Zero)) { throw 'could not read the job' }
+  if (-not [MeshLess.Native]::QueryInformationJobObject($Job, 1, $info, 48, [IntPtr]::Zero)) { throw 'could not read the job' }
   [BitConverter]::ToUInt32($info, 40)
 }

@@ -3,18 +3,18 @@
 $ProgressPreference = 'SilentlyContinue'
 # Our output goes out as UTF-8, not through the console's code page, which turned Hebrew into ??.
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
-$meshJob = Enter-MeshJob
-$meshSource = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($meshIn.ReadLine()))
+$meshlessJob = Enter-MeshLessJob
+$meshlessSource = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($meshlessIn.ReadLine()))
 # The SSH server does not stop a command whose channel closes: it only closes its stdin.
 # So when stdin closes first (the MCP's timeout, a cut connection, the MCP gone) the whole job is
 # ended here: the command, everything it started, and this PowerShell.
-$meshWatch = [powershell]::Create()
-[void]$meshWatch.AddScript({ param($in, $job) while ($in.Read() -ge 0) {}; [void][MeshLife.Native]::TerminateJobObject($job, 1) }).AddArgument($meshIn).AddArgument($meshJob)
-[void]$meshWatch.BeginInvoke()
-$meshCode = Invoke-MeshCommand $meshSource '*>&1 | Out-String -Stream -Width 160 | ForEach-Object { [Console]::Out.WriteLine($_) }'
+$meshlessWatch = [powershell]::Create()
+[void]$meshlessWatch.AddScript({ param($in, $job) while ($in.Read() -ge 0) {}; [void][MeshLess.Native]::TerminateJobObject($job, 1) }).AddArgument($meshlessIn).AddArgument($meshlessJob)
+[void]$meshlessWatch.BeginInvoke()
+$meshlessCode = Invoke-MeshLessCommand $meshlessSource '*>&1 | Out-String -Stream -Width 160 | ForEach-Object { [Console]::Out.WriteLine($_) }'
 # The command ended: what it left running on purpose (Start-Process) keeps running.
-if ((Get-MeshJobCount $meshJob) -gt 1) { Set-MeshJobKill $meshJob $false }
+if ((Get-MeshLessJobCount $meshlessJob) -gt 1) { Set-MeshLessJobKill $meshlessJob $false }
 # Ended at once with the command's code. A normal exit waits for the watcher's pipeline, which
 # cannot be stopped while it reads, so it never came (and [Environment]::Exit took 2.2 s).
 [Console]::Out.Flush()
-[void][MeshLife.Native]::TerminateProcess([MeshLife.Native]::GetCurrentProcess(), [uint32]$meshCode)
+[void][MeshLess.Native]::TerminateProcess([MeshLess.Native]::GetCurrentProcess(), [uint32]$meshlessCode)

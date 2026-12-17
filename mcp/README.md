@@ -4,18 +4,22 @@ An MCP server that runs PowerShell and moves files on MeshLess PCs. Each call re
 over SSH, through a direct connection that `MeshLess-pipe forward` opens; the hub only
 introduces the two ends.
 
-Libraries: [mcp](https://pypi.org/project/mcp/) (FastMCP), [asyncssh](https://pypi.org/project/asyncssh/)
+Libraries: [mcp](https://pypi.org/project/mcp/) 2 (`MCPServer`), [asyncssh](https://pypi.org/project/asyncssh/)
 (SSH and SFTP), [httpx](https://pypi.org/project/httpx/) (the hub's API).
 
 ## Tools
 
-- `list_devices`: every PC and whether it is online.
+- `list_devices`: every PC, whether it is online, and whether it is being uninstalled.
 - `run_command`: PowerShell on one or many PCs at once, with a real timeout, as SYSTEM.
 - `run_command_as_user`: the same, as the person signed in at the screen.
 - `device_toast`: a notification on that person's screen.
 - `upload_file`, `download_file`: a file or a whole folder (32 files in flight at once, see
   `tree.py`), folders made as needed.
-- `probe_devices`, `device_info`, `device_power` (refuses without `confirm=True`).
+- `probe_devices`, `device_info` (with the PC's MeshLess-pipe version), `device_power` (refuses
+  without `confirm=True`).
+
+A failure the model can act on (a PC out of reach, a missing file, the hub) reaches it with its
+message (`tool` in `app.py`); mcp 2 shows nothing of any other exception.
 
 ## Run
 
@@ -47,10 +51,14 @@ The SSH server inside MeshLess-pipe runs it as SYSTEM, the way Windows' own sshd
   cut connection, the MCP gone), it ends the job, which stops everything the command started.
   When the command ends normally, what it left running on purpose (`Start-Process`) is kept.
 
+A command for the person at the screen first checks that it is not running as SYSTEM: a pipe
+too old to run it as them would have, so it refuses instead (`as_user.ps1`).
+
 The command runs in the runner's own PowerShell (`invoke.ps1`), so `exit N` gives its code and
 every stream is merged in order. Its output is written as UTF-8, so Hebrew arrives intact.
 A command takes about 0.25 s on a warm connection.
 
 The SSH server reports every command's exit status, so a call that ends without one lost its
 connection first (the PC's service restarted, the path died): it returns `complete=False` with the
-output that arrived, since the command may or may not have finished, never an exception.
+output that arrived, since the command may or may not have finished, never an exception. A call
+its client cancels closes its channel, which stops the command on the PC like a timeout does.

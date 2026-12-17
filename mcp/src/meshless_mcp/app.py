@@ -1,9 +1,13 @@
-"""The FastMCP application and what it tells the model; tools register on it (tools/)."""
+"""The MCP server and what it tells the model; tools register on it with `tool` (tools/)."""
 
-from collections.abc import AsyncIterator
+import functools
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from mcp.server.fastmcp import FastMCP
+import asyncssh
+import httpx
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from .link import close_all
 
@@ -22,12 +26,29 @@ without confirm=True: always ask the user first, someone may be working at that 
 
 
 @asynccontextmanager
-async def _lifespan(_: FastMCP) -> AsyncIterator[None]:
+async def _lifespan(_: MCPServer) -> AsyncIterator[None]:
     try:
         yield
     finally:
         await close_all()
 
 
-mcp = FastMCP("MeshLess", instructions=INSTRUCTIONS, lifespan=_lifespan)
+mcp = MCPServer("MeshLess", instructions=INSTRUCTIONS, lifespan=_lifespan)
 
+
+# Failures a call can meet: a PC out of reach or a file missing (OSError, asyncssh), the hub
+# (httpx), this machine's setup (RuntimeError, config.py). Anything else is a bug.
+_EXPECTED = (OSError, asyncssh.Error, httpx.HTTPError, RuntimeError)
+
+
+def tool[**P, R](function: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:
+    """Registers `function` as a tool. The model sees an expected failure's message: from any
+    other exception, MCPServer passes on only that the tool failed."""
+    @functools.wraps(function)
+    async def call(*args: P.args, **kwargs: P.kwargs) -> R:
+        try:
+            return await function(*args, **kwargs)
+        except _EXPECTED as error:
+            raise ToolError(str(error) or type(error).__name__) from error
+    mcp.tool()(call)
+    return call

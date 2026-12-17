@@ -1,14 +1,14 @@
 """Running commands on PCs."""
 
-from ..app import mcp
-from ..run import run_many
+from ..app import tool
+from ..run import Reply, run_many
 
 DEFAULT_TIMEOUT_SECONDS = 90
 
 
-@mcp.tool()
+@tool
 async def run_command(devices: list[str], command: str,
-                      timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS) -> dict[str, dict]:
+                      timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS) -> dict[str, Reply]:
     """Run a PowerShell command on one or more PCs at once and wait for its output.
 
     Any script is safe to send, of any length, multi-line, with any quoting: it travels
@@ -33,9 +33,9 @@ async def run_command(devices: list[str], command: str,
     return await run_many(devices, command, timeout_seconds)
 
 
-@mcp.tool()
+@tool
 async def run_command_as_user(devices: list[str], command: str,
-                              timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS) -> dict[str, dict]:
+                              timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS) -> dict[str, Reply]:
     """Run a PowerShell command as the person signed in at each PC's screen, not as SYSTEM.
 
     Use it when the command needs that person's context: their HKCU registry, their files

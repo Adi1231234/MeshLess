@@ -6,7 +6,7 @@ from .config import config
 
 
 async def devices() -> list[dict]:
-    """Every enrolled PC: {"id", "name", "online"}."""
+    """Every enrolled PC, as the hub lists it (worker/README.md)."""
     cfg = config()
     async with httpx.AsyncClient(timeout=15) as client:
         reply = await client.get(f"{cfg.hub}/api/devices", headers={"Authorization": f"Bearer {cfg.token}"})
