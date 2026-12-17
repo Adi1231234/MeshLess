@@ -4,6 +4,7 @@ import (
 	"image"
 
 	"github.com/kbinani/screenshot"
+	"golang.org/x/sys/windows"
 )
 
 // desk follows the input desktop: the normal desktop, the UAC prompt or the sign-in screen,
@@ -16,7 +17,7 @@ type desk struct {
 
 // follow attaches this thread to the desktop now showing, and reports whether it changed.
 func (d *desk) follow() bool {
-	h, _, _ := procOpenInputDesktop.Call(0, 0, genericAll)
+	h, _, _ := procOpenInputDesktop.Call(0, 0, windows.GENERIC_ALL)
 	if h == 0 {
 		return false // e.g. mid-switch: try again with the next frame or input
 	}
