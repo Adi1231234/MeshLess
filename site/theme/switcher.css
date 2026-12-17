@@ -1,0 +1,63 @@
+/* The appearance dialog, on the palette's overlay surface; a sheet from the bottom on a phone. */
+.appearance {
+  width: min(100% - 32px, 600px); max-width: none; max-height: min(100dvh - 32px, 800px);
+  padding: 0; overflow: auto; overscroll-behavior: contain; color: var(--text);
+  border: 1px solid var(--color-overlay-line); border-radius: var(--radius);
+  background: var(--color-overlay); box-shadow: 0 24px 64px #0004;
+}
+.appearance::backdrop { background: color-mix(in oklab, var(--color-band) 38%, transparent); }
+.appearance .sheet {
+  display: grid; gap: 18px;
+  padding: 20px max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+.appearance header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.appearance h2 { margin: 0; font-size: 22px; }
+.appearance p { margin: 0; color: var(--muted); line-height: 1.5; }
+.appearance fieldset { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.modes { grid-template-columns: repeat(3, 1fr); }
+.palettes { grid-template-columns: repeat(2, 1fr); }
+
+/* One look for a pressed choice, shared by the mode buttons and the palette cards. */
+.choice {
+  font: inherit; color: var(--muted); background: transparent; cursor: pointer; touch-action: manipulation;
+  border: 1px solid var(--line); border-radius: 14px; transition: background .2s, color .2s, border-color .2s;
+}
+.choice:hover { color: var(--text); background: var(--bg); }
+.choice[aria-pressed="true"] {
+  color: var(--accent); background: var(--color-accent-soft);
+  border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+}
+.mode {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 6px;
+  font-weight: 500; white-space: nowrap;
+}
+.palette { display: flex; flex-direction: column; gap: 6px; padding: 6px; text-align: start; }
+.palette .name { display: flex; align-items: center; gap: 6px; padding-inline: 4px; font-weight: 700; color: var(--text); }
+.palette .name .i { width: 16px; height: 16px; color: var(--accent); visibility: hidden; }
+.palette[aria-pressed="true"] .name .i { visibility: visible; }
+.palette .about { padding: 0 4px 4px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+
+/* The drawing reads the --color-* tokens straight: its own data-theme re-points them on it. */
+.preview {
+  display: flex; flex-direction: column; gap: 5px; aspect-ratio: 16 / 10; padding: 7px; overflow: hidden;
+  border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface);
+}
+.p-top { display: flex; align-items: center; justify-content: space-between; height: 12px; }
+.p-btn { width: 22%; height: 9px; border-radius: 4px; background: var(--color-accent); }
+.p-card {
+  display: flex; align-items: center; gap: 6px; flex: 1; padding: 0 6px;
+  border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card);
+}
+.p-tile { width: 14px; height: 14px; border-radius: 4px; background: var(--color-accent); }
+.p-ink { flex: 0 1 40%; height: 5px; border-radius: 9px; background: color-mix(in oklab, var(--color-ink) 80%, transparent); }
+.p-top .p-ink { flex-basis: 32%; }
+.p-dot { width: 6px; height: 6px; margin-inline-start: auto; border-radius: 50%; background: var(--color-success); }
+.off .p-tile, .off .p-dot { background: var(--color-faint); }
+
+@media (min-width: 600px) { .palettes { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 560px) {
+  .appearance {
+    width: 100%; max-height: 88dvh; margin: auto 0 0;
+    border-width: 1px 0 0; border-radius: var(--radius) var(--radius) 0 0;
+  }
+}

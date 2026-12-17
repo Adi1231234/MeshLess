@@ -1,0 +1,8 @@
+/* Every palette, navy first: it is also :root's, and a palette that comes later wins over it at
+   the same specificity. */
+@import "./navy.css";
+@import "./graphite.css";
+@import "./paper.css";
+@import "./sage.css";
+@import "./clay.css";
+@import "./gruvbox.css";

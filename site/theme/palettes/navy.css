@@ -1,0 +1,49 @@
+/* כחול כהה, the default: slate greys under a navy accent. `:root` carries it too, so a page
+   with no choice yet, or a palette name this page no longer has, is drawn in it. */
+:root,
+[data-theme="navy"] {
+	--color-bg: #ffffff;
+	--color-surface: #f8fafc;
+	--color-card: #ffffff;
+	--color-sidebar: #ffffff;
+	--color-border: #e2e8f0;
+	--color-ink: #0b1220;
+	--color-muted: #475569;
+	--color-faint: #606c7d;
+	--color-faint-2: #cbd5e1;
+	--color-accent: #0f4c81;
+	--color-accent-soft: #ebf0f5;
+	--color-on-accent: #ffffff;
+	--color-overlay: #ffffff;
+	--color-overlay-line: #cbd5e1;
+	--color-danger: #d42e51;
+	--color-success: #007b48;
+	--color-warning: #a35800;
+	--color-band: #0b223d;
+	--color-band-ink: #f1f5f9;
+	--color-band-accent: #82c4ff;
+}
+
+:root.dark,
+:root.dark [data-theme="navy"] {
+	--color-bg: #0f172a;
+	--color-surface: #0b1220;
+	--color-card: #1e293b;
+	--color-sidebar: #1e293b;
+	--color-border: #1e293b;
+	--color-ink: #f8fafc;
+	--color-muted: #d2e0f3;
+	--color-faint: #b8c7dd;
+	--color-faint-2: #334155;
+	--color-accent: #97c8ff;
+	--color-accent-soft: #304159;
+	--color-on-accent: #0b1220;
+	--color-overlay: #2f3d55;
+	--color-overlay-line: #64748b;
+	--color-danger: #ffaeb4;
+	--color-success: #6fdaa0;
+	--color-warning: #ffb76a;
+	--color-band: #050b18;
+	--color-band-ink: #f1f5f9;
+	--color-band-accent: #79bcff;
+}
