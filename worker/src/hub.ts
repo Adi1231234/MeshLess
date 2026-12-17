@@ -2,11 +2,12 @@
 // they need a device, and the hub only passes signaling messages between them.
 import { DurableObject } from "cloudflare:workers";
 import { bearer, sameDigest, sha256 } from "./auth";
-import type { Env, Peer, Signal } from "./env";
+import type { Env } from "./env";
 import { type Body, enroll, rename } from "./manage/manage";
 import { Registry } from "./registry";
 import { Removal } from "./removal/removal";
 import { reply } from "./reply";
+import { type Peer, relay, sendJson } from "./signal";
 
 const body = (request: Request): Promise<Body> => request.json<Body>().catch(() => ({}));
 
@@ -18,7 +19,7 @@ export class Hub extends DurableObject<Env> {
     super(ctx, env);
     this.devices = new Registry(ctx.storage.sql);
     this.removal = new Removal(this.devices, {
-      send: (id, message) => this.sockets(id).forEach((ws) => ws.send(JSON.stringify(message))),
+      send: (id, message) => this.sockets(id).forEach((ws) => sendJson(ws, message)),
       close: (id, reason) => this.disconnect(id, reason),
     });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); // keepalives never wake it
@@ -39,7 +40,7 @@ export class Hub extends DurableObject<Env> {
       case "POST /api/uninstalled":
         return (await this.isDevice(request, id)) ? this.removal.uninstalled(id) : reply.unauthorized();
     }
-    return new Response("not found", { status: 404 });
+    return reply.noRoute();
   }
 
   private async isDevice(request: Request, id: string): Promise<boolean> {
@@ -71,19 +72,7 @@ export class Hub extends DurableObject<Env> {
   }
 
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    const from = (ws.deserializeAttachment() as Peer).id;
-    let signal: Signal;
-    try {
-      signal = JSON.parse(typeof message === "string" ? message : new TextDecoder().decode(message));
-    } catch {
-      return ws.send(JSON.stringify({ type: "error", error: "not JSON" }));
-    }
-    const allowed = from.startsWith("device:") ? "client:" : "device:"; // clients talk to devices only, and back
-    const targets = signal.to?.startsWith(allowed) ? this.ctx.getWebSockets(signal.to) : [];
-    if (targets.length === 0) {
-      return ws.send(JSON.stringify({ type: "error", error: "unreachable", to: signal.to, session: signal.session }));
-    }
-    for (const target of targets) target.send(JSON.stringify({ ...signal, from }));
+    relay(ws, message, (tag) => this.ctx.getWebSockets(tag));
   }
 
   async webSocketClose(ws: WebSocket, code: number): Promise<void> {

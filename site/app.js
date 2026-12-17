@@ -1,15 +1,15 @@
 // The page: the list of PCs, and one PC's screen in a view of its own. Opening a screen adds a
 // history entry, so the phone's Back button returns to the list as well.
-import { listDevices } from "./devices.js";
-import { $, showView } from "./dom.js";
-import { leaveFullscreen, setupFullscreen } from "./fullscreen.js";
 import { setupPicker } from "./i18n/picker.js";
 import { setupLanguage } from "./i18n/setup.js";
 import { setText } from "./i18n/text.js";
 import { setupKeyCapture } from "./keyboard/capture.js";
+import { $, showView } from "./lib/dom.js";
+import { listDevices } from "./list/devices.js";
 import { setupAddPc } from "./manage/add-pc.js";
 import { DEVICES_CHANGED } from "./manage/changed.js";
-import { ctrlAltDel, currentRfb, endScreen, focusScreen, retryScreen, showScreen } from "./screen.js";
+import { leaveFullscreen, setupFullscreen } from "./screen/fullscreen.js";
+import { ctrlAltDel, currentRfb, endScreen, focusScreen, retryScreen, showScreen } from "./screen/screen.js";
 import { setupSwitcher } from "./theme/switcher.js";
 import { setupTouch } from "./touch/setup.js";
 import { setupTyping } from "./typing/setup.js";

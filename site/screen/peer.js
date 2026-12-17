@@ -1,12 +1,13 @@
 // One direct WebRTC connection from this browser to a PC, introduced by the hub, carrying one
 // data channel to a target on that PC ("screen", "tcp:<port>"). The same messages as
 // pipe/internal/forward.
-import { TextError } from "./i18n/text.js";
+import { TextError } from "../i18n/text.js";
+import { api } from "../lib/api.js";
 
 const CONNECT_MS = 20000;
 
-function hubSocket(hub) {
-  const ws = new WebSocket(`${hub.replace(/^http/, "ws")}/ws/client`);
+function hubSocket() {
+  const ws = new WebSocket(new URL("/ws/client", location.origin.replace(/^http/, "ws")));
   return new Promise((resolve, reject) => {
     ws.onopen = () => resolve(ws);
     ws.onerror = () => reject(new TextError("error.hubRefused"));
@@ -14,9 +15,9 @@ function hubSocket(hub) {
 }
 
 // Resolves with {channel, close} once the channel to `target` on `device` is open.
-export async function openChannel(hub, device, target, onEnd) {
-  const ice = await (await fetch(`${hub}/api/ice`)).json();
-  const ws = await hubSocket(hub);
+export async function openChannel(device, target, onEnd) {
+  const ice = await api("/api/ice");
+  const ws = await hubSocket();
   const to = `device:${device}`;
   const session = crypto.randomUUID();
   const send = (message) => ws.send(JSON.stringify({ to, session, ...message }));
@@ -40,7 +41,6 @@ export async function openChannel(hub, device, target, onEnd) {
       setTimeout(() => reject(new TextError("error.noPath")), CONNECT_MS);
       channel.onopen = resolve;
       ws.onmessage = async ({ data }) => {
-        if (data === "pong") return;
         const m = JSON.parse(data);
         if (m.type === "answer") await pc.setRemoteDescription(m.sdp);
         else if (m.type === "candidate" && m.candidate) await pc.addIceCandidate(m.candidate);

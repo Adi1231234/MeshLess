@@ -3,19 +3,15 @@
 
 /** "removing": the site asked for MeshLess to be uninstalled from it, not yet done;
  *  "uninstalled": it was uninstalled on the PC itself, at `state_at`. */
-export type State = "removing" | "uninstalled";
+type State = "removing" | "uninstalled";
 export type Device = { id: string; name: string; token_hash: string; state: State | null; state_at: number | null };
-
-// Added after the first release: a hub made before them gets them on its next start.
-const NEW_COLUMNS = { state: "TEXT", state_at: "INTEGER" };
 
 export class Registry {
   constructor(private sql: SqlStorage) {
-    sql.exec("CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, name TEXT NOT NULL, token_hash TEXT NOT NULL)");
-    const have = sql.exec<{ name: string }>("PRAGMA table_info(devices)").toArray().map((c) => c.name);
-    for (const [column, type] of Object.entries(NEW_COLUMNS)) {
-      if (!have.includes(column)) sql.exec(`ALTER TABLE devices ADD COLUMN ${column} ${type}`);
-    }
+    sql.exec(
+      "CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, name TEXT NOT NULL, token_hash TEXT NOT NULL, " +
+        "state TEXT, state_at INTEGER)",
+    );
   }
 
   all(): Device[] {

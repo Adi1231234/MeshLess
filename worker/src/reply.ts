@@ -5,6 +5,7 @@ export const reply = {
   badRequest: text(400),
   unauthorized: () => text(401)("unauthorized"),
   notFound: () => text(404)("no such device"),
+  noRoute: () => text(404)("not found"),
   conflict: text(409),
   unavailable: text(503),
 };

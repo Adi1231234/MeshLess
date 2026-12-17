@@ -1,7 +1,8 @@
 // Typing on the PC from a phone. The keyboard button opens the keys row and the phone's own
 // keyboard; a key at the start of the row opens or closes the phone's keyboard alone. Both
 // close when the screen stops being live.
-import { $ } from "../dom.js";
+import { $, setPressed } from "../lib/dom.js";
+import { onScreenState } from "../screen/screen.js";
 import { readKeys } from "./hardware-keys.js";
 import { pressKey, releaseModifiers, toggleModifier } from "./modifiers.js";
 import { readTyping } from "./phone-keyboard.js";
@@ -17,7 +18,7 @@ export function setupTyping(currentRfb) {
   // so nothing is awaited before it.
   const open = (on) => {
     row.hidden = !on;
-    $("keyboard").setAttribute("aria-pressed", String(on));
+    setPressed($("keyboard"), on);
     if (on) return field.focus();
     field.blur();
     releaseModifiers(currentRfb());
@@ -34,7 +35,7 @@ export function setupTyping(currentRfb) {
     releaseModifiers(currentRfb());
   });
   const followFocus = (on) => {
-    $("phone-keyboard").setAttribute("aria-pressed", String(on));
+    setPressed($("phone-keyboard"), on);
     const rfb = currentRfb();
     if (rfb) rfb.focusOnClick = !on; // a tap on the picture must not take the focus and close it
   };
@@ -42,6 +43,6 @@ export function setupTyping(currentRfb) {
   field.addEventListener("blur", () => followFocus(false));
   // Nor may a tap on a button: the field keeps the focus while the phone's keyboard is open.
   document.addEventListener("mousedown", (event) => typing() && event.preventDefault(), true);
-  $("viewer").addEventListener("screenstate", ({ detail }) => detail !== "live" && open(false));
+  onScreenState((state) => state !== "live" && open(false));
   followVisibleArea();
 }

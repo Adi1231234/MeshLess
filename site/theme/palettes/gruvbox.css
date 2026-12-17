@@ -1,48 +1,40 @@
-/* גרובוקס: the retro cream and brown palette (Pavel Pertsev, MIT/X11,
+/* Gruvbox: the retro cream and brown palette (Pavel Pertsev, MIT/X11,
    github.com/morhetz/gruvbox), its orange set at the lightness the contrast rules ask for. */
 [data-theme="gruvbox"] {
-	--color-bg: #f9f5d7;
-	--color-surface: #f2e5bc;
-	--color-card: #fbf1c7;
-	--color-sidebar: #f2e5bc;
-	--color-border: #d5c4a1;
-	--color-ink: #101112;
-	--color-muted: #423830;
-	--color-faint: #6c5d50;
-	--color-faint-2: #bdae93;
-	--color-accent: #a72d00;
-	--color-accent-soft: #f6e2b8;
-	--color-on-accent: #fbf1c7;
-	--color-overlay: #fbf1c7;
-	--color-overlay-line: #bdae93;
-	--color-danger: #c51f1c;
-	--color-success: #006d3f;
-	--color-warning: #944a00;
-	--color-band: #282828;
-	--color-band-ink: #fbf1c7;
-	--color-band-accent: #ffaf67;
+  --color-surface: #f2e5bc;
+  --color-card: #fbf1c7;
+  --color-border: #d5c4a1;
+  --color-ink: #101112;
+  --color-muted: #423830;
+  --color-faint: #6c5d50;
+  --color-accent: #a72d00;
+  --color-accent-soft: #f6e2b8;
+  --color-on-accent: #fbf1c7;
+  --color-overlay: #fbf1c7;
+  --color-overlay-line: #bdae93;
+  --color-danger: #c51f1c;
+  --color-success: #006d3f;
+  --color-band: #282828;
+  --color-band-ink: #fbf1c7;
+  --color-band-accent: #ffaf67;
 }
 
 :root.dark[data-theme="gruvbox"],
 :root.dark [data-theme="gruvbox"] {
-	--color-bg: #1d2021;
-	--color-surface: #1d2021;
-	--color-card: #282828;
-	--color-sidebar: #32302f;
-	--color-border: #3c3836;
-	--color-ink: #fbf1c7;
-	--color-muted: #e6dac6;
-	--color-faint: #d0c0ae;
-	--color-faint-2: #504945;
-	--color-accent: #ffb164;
-	--color-accent-soft: #403831;
-	--color-on-accent: #1d2021;
-	--color-overlay: #3c3836;
-	--color-overlay-line: #7c6f64;
-	--color-danger: #ffada1;
-	--color-success: #6bd69c;
-	--color-warning: #ffb25f;
-	--color-band: #141617;
-	--color-band-ink: #fbf1c7;
-	--color-band-accent: #ffa44e;
+  --color-surface: #1d2021;
+  --color-card: #282828;
+  --color-border: #3c3836;
+  --color-ink: #fbf1c7;
+  --color-muted: #e6dac6;
+  --color-faint: #d0c0ae;
+  --color-accent: #ffb164;
+  --color-accent-soft: #403831;
+  --color-on-accent: #1d2021;
+  --color-overlay: #3c3836;
+  --color-overlay-line: #7c6f64;
+  --color-danger: #ffada1;
+  --color-success: #6bd69c;
+  --color-band: #141617;
+  --color-band-ink: #fbf1c7;
+  --color-band-accent: #ffa44e;
 }

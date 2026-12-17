@@ -1,8 +1,8 @@
 // One dialog for every question the page asks: a name to type, or a yes or no. Enter confirms and
 // Esc cancels (the browser's own <dialog>); a failed action keeps it open with the reason.
 // Every text is a page text as [key, values], so it follows a change of language.
-import { $ } from "../dom.js";
 import { clearText, setText } from "../i18n/text.js";
+import { $ } from "../lib/dom.js";
 import { explain } from "./explain.js";
 
 $("ask-cancel").onclick = () => $("ask").close();

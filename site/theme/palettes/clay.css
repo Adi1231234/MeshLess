@@ -1,47 +1,39 @@
-/* חרס: warm sand greys (Radix Colors sand, MIT) and a terracotta accent. */
+/* Clay: warm sand greys (Radix Colors sand, MIT) and a terracotta accent. */
 [data-theme="clay"] {
-	--color-bg: #fefbf7;
-	--color-surface: #f9f0e8;
-	--color-card: #fffefb;
-	--color-sidebar: #f5e5d9;
-	--color-border: #e4d8cf;
-	--color-ink: #120803;
-	--color-muted: #52463d;
-	--color-faint: #70645a;
-	--color-faint-2: #d2c4b9;
-	--color-accent: #a74b2a;
-	--color-accent-soft: #f6e8e1;
-	--color-on-accent: #ffffff;
-	--color-overlay: #fffefb;
-	--color-overlay-line: #cfc1b6;
-	--color-danger: #ca3042;
-	--color-success: #007646;
-	--color-warning: #9e5300;
-	--color-band: #2a1f18;
-	--color-band-ink: #f6f1eb;
-	--color-band-accent: #f7ac8a;
+  --color-surface: #f9f0e8;
+  --color-card: #fffefb;
+  --color-border: #e4d8cf;
+  --color-ink: #120803;
+  --color-muted: #52463d;
+  --color-faint: #70645a;
+  --color-accent: #a74b2a;
+  --color-accent-soft: #f6e8e1;
+  --color-on-accent: #ffffff;
+  --color-overlay: #fffefb;
+  --color-overlay-line: #cfc1b6;
+  --color-danger: #ca3042;
+  --color-success: #007646;
+  --color-band: #2a1f18;
+  --color-band-ink: #f6f1eb;
+  --color-band-accent: #f7ac8a;
 }
 
 :root.dark[data-theme="clay"],
 :root.dark [data-theme="clay"] {
-	--color-bg: #1e1813;
-	--color-surface: #1a130f;
-	--color-card: #28201a;
-	--color-sidebar: #221a13;
-	--color-border: #372e27;
-	--color-ink: #fbf5ed;
-	--color-muted: #e2d8d0;
-	--color-faint: #cabeb6;
-	--color-faint-2: #50453d;
-	--color-accent: #fba984;
-	--color-accent-soft: #433228;
-	--color-on-accent: #1a130f;
-	--color-overlay: #352c25;
-	--color-overlay-line: #786c63;
-	--color-danger: #ffa4a1;
-	--color-success: #69d49b;
-	--color-warning: #ffaf58;
-	--color-band: #080402;
-	--color-band-ink: #f3ede7;
-	--color-band-accent: #eea482;
+  --color-surface: #1a130f;
+  --color-card: #28201a;
+  --color-border: #372e27;
+  --color-ink: #fbf5ed;
+  --color-muted: #e2d8d0;
+  --color-faint: #cabeb6;
+  --color-accent: #fba984;
+  --color-accent-soft: #433228;
+  --color-on-accent: #1a130f;
+  --color-overlay: #352c25;
+  --color-overlay-line: #786c63;
+  --color-danger: #ffa4a1;
+  --color-success: #69d49b;
+  --color-band: #080402;
+  --color-band-ink: #f3ede7;
+  --color-band-accent: #eea482;
 }

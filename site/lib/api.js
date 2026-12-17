@@ -1,13 +1,11 @@
 // Requests to the hub, which serves this page.
-import { TextError } from "./i18n/text.js";
-
-export const hub = location.origin;
+import { TextError } from "../i18n/text.js";
 
 // The page is signed in by Cloudflare Access (Google), which also signs every request it makes.
 // When that sign-in has run out, loading the page again leads through the sign-in.
 // A refusal becomes an error with the hub's `status`, for the page to explain.
 async function request(path, init) {
-  const reply = await fetch(hub + path, init);
+  const reply = await fetch(path, init);
   if (reply.status === 401 || reply.redirected) {
     location.reload();
     throw new TextError("error.reconnecting");

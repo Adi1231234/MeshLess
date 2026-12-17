@@ -3,11 +3,13 @@
 A page served by the hub (`worker/wrangler.jsonc`, `assets`) that lists the PCs and shows one
 PC's screen. The browser connects to the PC directly over WebRTC; the hub only introduces them.
 
-- `peer.js`: the direct connection, with the same messages as `MeshLess-pipe forward`, and one
-  data channel labelled `screen`: the PC starts a screen helper for it (`pipe/internal/screen`).
-- `screen.js`: one PC's screen through [noVNC](https://github.com/novnc/noVNC) (1.7.0, loaded as
-  an ES module from jsDelivr; the import map in `index.html` pins the version for every
-  `novnc/...` import), which takes the data channel in place of a WebSocket.
+- `screen/`: one PC's screen. `peer.js`: the direct connection, with the same messages as
+  `MeshLess-pipe forward`, and one data channel labelled `screen`: the PC starts a screen helper
+  for it (`pipe/internal/screen`). `screen.js`: the screen through
+  [noVNC](https://github.com/novnc/noVNC) (1.7.0, loaded as an ES module from jsDelivr; the
+  import map in `index.html` pins the version for every `novnc/...` import), which takes the data
+  channel in place of a WebSocket. `fullscreen.js`: the full-screen button (hidden where the
+  browser has no Fullscreen API, as on iPhone). `screen.css`: the view's look.
 - `touch/`: using a screen with a finger (shown only for `pointer: coarse`): a button between
   the picture fitted whole (the default: the whole desktop in view, and every gesture, one-finger
   drag included, goes to the PC, as the common remote-desktop apps start) and real size, where
@@ -30,10 +32,11 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   names its keys (Bluetooth) is read by noVNC's own `Keyboard` on the same field, as noVNC's
   client does (`hardware-keys.js`): it sends each key it names, arrows and F-keys too, and stops
   the event, so the text path sees no change and never sends that key again.
-- `devices.js`: the PC list, one card per PC, the connected ones first.
+- `list/`: the PC list, one card per PC, the connected ones first (`devices.js`, `list.css`).
 - `app.js`: wires the two views together; opening a screen adds a history entry, so a phone's
-  Back button returns to the list. `fullscreen.js`: the full-screen button (hidden where the
-  browser has no Fullscreen API, as on iPhone). `api.js`: requests to the hub. `dom.js`: helpers.
+  Back button returns to the list.
+- `lib/`: the shared plumbing. `api.js`: requests to the hub (a lapsed sign-in reloads the page);
+  `dom.js`: elements, the view on show, and a two-state button's `aria-pressed`.
 - `manage/`: managing PCs. `add-pc.js`: the "add a PC" button: a name, then the hub's one-file
   installer is downloaded (`worker/README.md`) and a dialog shows the one Win+R line that runs it.
   `actions.js`: each card's "more" button: rename, remove (uninstalls MeshLess from the PC), keep
@@ -47,8 +50,8 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   site's address, which ends the Access session.
 - `theme/`: the six palettes, light and dark, and the switcher in the list's header
   (`theme/README.md`). Every colour on the page, the new parts' included, comes from the palette.
-- `style.css` (the palette's colors named for the page, buttons), `list.css`, `screen.css`,
-  `dialog.css` (the one sheet every dialog uses): plain CSS, no build.
+- `style.css` (the palette's colors named for the page, buttons) and `dialog.css` (the one sheet
+  every dialog uses), with each folder's own CSS: plain CSS, no build.
   Text is set in [Rubik](https://fonts.google.com/specimen/Rubik) (Google Fonts, OFL), which has
   Hebrew, Arabic and Cyrillic; the icons are an SVG sprite, `icons.svg`, and `icon.svg` is
   the logo. The CSS works both right-to-left and left-to-right; the remote screen stays `ltr`.
@@ -62,18 +65,14 @@ as ES modules from jsDelivr. The texts are `i18n/locales/<language>/<part>.json`
 feature (`page`, `theme`, `control` for the screen's keys and touch, `manage`); a key is looked
 up in every part, so code names it the same wherever it lives. English is the fallback.
 
-- The language is the one chosen in the picker (stored in `localStorage`), else the Google
-  account's, else the browser's, else English. Only the picker stores a choice.
+- The language is the one chosen in the picker (stored in `localStorage`), else the browser's,
+  else English. Only the picker stores a choice. It does not come from the Google account:
+  Google's ID token carries no `locale`, so Access has none to pass (`docs/findings.md`).
 - Every text lives on its element as `data-i18n` (and `data-i18n-label` for an `aria-label`), so a
   change of language rewrites the page in place and sets `<html lang dir>` (`i18n/text.js`).
   No text of the page is written in code: only key names (Esc, Tab, Ctrl, F1) stay as they are.
   Each value put into a text is bidi-isolated (U+2068/U+2069), so in "מתחבר ל-PC-1..." the dots
   stay after the Latin name.
-- The Google account's language comes from `/cdn-cgi/access/get-identity` as `oidc_fields.locale`
-  (`i18n/google.js`). Access adds it only when the Google login method lists `locale` under
-  "OIDC Claims". Measured in December 2026: with `locale` listed, the method's Test still shows
-  `"oidc_fields": {}`, because Google's ID token carries no `locale` claim. So today the browser's
-  language decides; the detector stays for the day Google sends it again.
 - A new language: its name in `i18n/languages.js` and a `locales/<code>/` folder with every part
   and every key.
 
@@ -98,5 +97,4 @@ The screen helper speaks first, so noVNC must take the channel in the same task 
 a message that arrives before anyone listens is lost, and the screen then stays blank.
 
 To look at the layout without a hub, serve `site/` with any static server and answer
-`GET /api/devices` with `[{"id": "a1", "name": "pc-1", "online": true, "state": null}]`. To try
-the Google language, answer `GET /cdn-cgi/access/get-identity` with `{"oidc_fields": {"locale": "ru"}}`.
+`GET /api/devices` with `[{"id": "a1", "name": "pc-1", "online": true, "state": null}]`.
