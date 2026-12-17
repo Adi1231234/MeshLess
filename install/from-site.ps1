@@ -34,5 +34,5 @@ try {
     Remove-Item -LiteralPath $PSCommandPath -Force
     Write-Host "Done. The installer file deleted itself: $PSCommandPath"
 } catch {
-    Write-Warning "Done, but the installer file could not delete itself ($_). Delete $PSCommandPath: it is of no more use."
+    Write-Warning "Done, but the installer file could not delete itself ($_). Delete it, it is of no more use: $PSCommandPath"
 }
