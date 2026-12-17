@@ -16,6 +16,8 @@
 - **Every source file is at most 150 lines. Hard limit, no exceptions.** Aim for under 100.
   When a file is about to pass 150, split it into focused modules before adding more.
 - Clear names over comments. A comment explains why, never what.
+- What crosses between parts (routes, messages, channel labels, config fields, shared names) is
+  written once, in `docs/protocol.md`; change it there in the same change as the code.
 
 ## This repo is public
 - Never commit secrets, keys, tokens, account ids, passwords, or `.env` files.

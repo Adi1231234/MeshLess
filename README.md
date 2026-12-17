@@ -38,7 +38,8 @@ no such machine.
 - `install/` - the script that sets up or updates a PC: the pipe as one SYSTEM service, and the
   policy that lets it press Ctrl+Alt+Del.
 - `tools/rollout/` - updates PCs that already run MeshLess, through MeshLess itself.
-- `docs/` - what was measured and why the design is what it is (`findings.md`).
+- `docs/` - how the parts talk (`protocol.md`), and what was measured and why the design is what
+  it is (`findings.md`).
 
 ## Run it
 1. Deploy the hub to your Cloudflare account, with the site behind Google sign-in:

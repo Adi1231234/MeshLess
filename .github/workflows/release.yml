@@ -1,6 +1,6 @@
-# A tag v* builds MeshLess-pipe.exe and attaches it to that tag's release, where install/pipe.ps1
-# downloads it from (releases/latest/download/MeshLess-pipe.exe). GitHub publishes each asset's
-# SHA-256 with it, which tools/rollout checks PCs against.
+# A tag v* builds MeshLess-pipe.exe, with the tag as its version, and attaches it to that tag's
+# release, where install/pipe.ps1 downloads it from (releases/download/<tag>/ or latest/download/).
+# GitHub publishes each asset's SHA-256 with it, which tools/rollout checks PCs against.
 name: release
 on:
   push:
