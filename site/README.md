@@ -85,8 +85,8 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   channel; an answer that comes after the dialog closed changes nothing).
   `terminal/`: the PC's PowerShell in a view of its own (`#term=<id>`), with
   [xterm.js](https://xtermjs.org) 6.0.0 and its fit addon 0.11.0 (MIT), served from `xterm/` (the
-  npm packages' ES module builds, byte for byte) and imported only when a terminal opens. Every
-  size change of the view is sent to the PC (`frames.js`, ttyd's framing, tested in node). Copy
+  npm packages' ES module builds less their source map line) and imported only when a terminal
+  opens. Every size change of the view is sent to the PC (`frames.js`, ttyd's framing). Copy
   and paste as in Windows Terminal (`clipboard.js`), a row of Esc, Tab, Ctrl+C and arrows on a
   touch screen (`keys.js`). A channel that ended is not opened again by itself: a new one is a
   new PowerShell, so the view offers it. xterm.js has no bidi, so a Hebrew or Arabic line shows

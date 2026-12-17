@@ -1,5 +1,5 @@
-// The terminal on the page: xterm.js 6.0.0 and its fit add-on (their files in ../xterm/, byte for
-// byte as npm has them), loaded with this module, so only once a terminal first opens. It fills
+// The terminal on the page: xterm.js 6.0.0 and its fit add-on (their files in ../xterm/, as npm
+// has them less the source map line), loaded with this module, so only once a terminal first opens. It fills
 // its box and follows the box's size; each new size is told through `onResize`.
 import { FitAddon } from "../xterm/addon-fit.mjs";
 import { Terminal } from "../xterm/xterm.mjs";
