@@ -59,7 +59,7 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   with `SendInput`. It asks noVNC for the QEMU Extended Key Event (`qemukeys.go`), so each key
   comes with its physical scan code and is typed by it: the PC's own layout makes the character
   and every shortcut is the PC's (Ctrl+=, Win+.). A key without one (a phone's keyboard) is
-  typed by its keysym as before. For a character in noVNC's keysym table (Cyrillic, Greek,
+  typed by its keysym. For a character in noVNC's keysym table (Cyrillic, Greek,
   Arabic, Hebrew...) noVNC sends the old X11 keysym, not the Unicode one; `input/keysyms.txt`
   maps each back to its character. It is made by `go generate` (`input/gen_keysyms.go`) from
   noVNC's own `core/input/keysymdef.js` at the version the site pins. When the viewer leaves,
