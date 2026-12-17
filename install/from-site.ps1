@@ -2,20 +2,30 @@
 # in that file set $Hub, $DeviceId, $ClaimCode, $AdminKey, and $InstallFiles: this folder's
 # scripts by name. It asks for administrator rights, trades the one-time code for the PC's token
 # (worker/src/claim), runs install.ps1 with those values, and deletes itself once the install
-# succeeded.
+# succeeded. Run as administrator it is given where the file itself is, when it runs a copy.
 $ErrorActionPreference = 'Stop'
 # 32-bit Windows PowerShell on 64-bit Windows hands over to the 64-bit one (install.ps1 refuses
 # it), through Sysnative: from a 32-bit program System32 leads to the 32-bit copy.
 if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
-    & "$env:SystemRoot\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath
+    & "$env:SystemRoot\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath @args
     exit $LASTEXITCODE
 }
 $me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    # The administrator's process is of another logon, which does not have the drives mapped in
+    # this one (measured in docs/findings.md): a file on M:\ is not there for it. So it runs a copy
+    # in this user's own temporary folder, and is told the file's path, a mapped drive's by the
+    # share's own name, to delete the file once the install succeeded.
+    $copy = Join-Path ([IO.Path]::GetTempPath()) "MeshLess-$DeviceId-$PID.ps1"
+    Copy-Item -LiteralPath $PSCommandPath $copy
+    $share = (Get-Item -LiteralPath $PSCommandPath).PSDrive.DisplayRoot
+    $original = if ($share) { $share + $PSCommandPath.Substring(2) } else { $PSCommandPath }
     # -NoExit keeps the new window open, so what happened can be read there.
-    Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -NoExit -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    try { Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -NoExit -ExecutionPolicy Bypass -File `"$copy`" `"$original`"" }
+    catch { Remove-Item -LiteralPath $copy; throw }  # the user said no to administrator rights
     exit
 }
+$original = if ($args) { $args[0] } else { $PSCommandPath }
 # The PC's token for this file's code. The token is never in this file: Windows PowerShell writes a
 # script like this one, whole, into its event log, which every person signed in here can read. So
 # the hub gives the token for the code once, and never again to whoever reads the code there. When
@@ -43,13 +53,14 @@ try {
     & (Join-Path $folder 'install.ps1') -Hub $Hub -DeviceId $DeviceId -DeviceToken $DeviceToken -AdminKey $AdminKey
 } finally {
     Remove-Item $folder -Recurse -Force
+    if ($original -ne $PSCommandPath) { Remove-Item -LiteralPath $PSCommandPath -Force }  # the copy
 }
 # Reached only when the install succeeded: after a failure the file stays, to be run again, which
 # installs with the token kept in pipe.json once the first run got that far.
 # PowerShell read the whole file before running it, so deleting it now is safe.
 try {
-    Remove-Item -LiteralPath $PSCommandPath -Force
-    Write-Host "Done. The installer file deleted itself: $PSCommandPath"
+    Remove-Item -LiteralPath $original -Force
+    Write-Host "Done. The installer file deleted itself: $original"
 } catch {
-    Write-Warning "Done, but the installer file could not delete itself ($_). Delete it, it is of no more use: $PSCommandPath"
+    Write-Warning "Done, but the installer file could not delete itself ($_). Delete it, it is of no more use: $original"
 }

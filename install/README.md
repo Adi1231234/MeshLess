@@ -18,7 +18,9 @@ editing that file). `-Version v0.8.4` installs that release instead of the lates
 
 The site's "add a PC" button downloads `MeshLess-<id>.ps1`, made by the hub: the PC's values,
 these scripts as the hub was deployed with them, then `from-site.ps1`, which asks for
-administrator rights (`Start-Process -Verb RunAs`, its window stays open), trades the file's
+administrator rights (`Start-Process -Verb RunAs`, its window stays open; the administrator's
+process runs a copy of the file in the user's temporary folder, as it may not see the drive the
+file is on, such as a mapped network drive), trades the file's
 one-time code for the PC's token (`worker/README.md`; the hub gives it once) and runs
 `install.ps1` from a temporary folder. It installs the latest release. Chrome holds the download back as a dangerous file type
 until the person chooses to keep it (`docs/findings.md`); the dialog says so. On the new PC, Win+R
@@ -34,7 +36,8 @@ on Windows client is `Restricted`, `RemoteSigned` refuses unsigned scripts from 
 ([about_Execution_Policies](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies),
 [about_Run_With_PowerShell](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_run_with_powershell)).
 A Group Policy "Turn on Script Execution" still wins over it. The file deletes itself once the
-install succeeded (`$PSCommandPath`; PowerShell has read the whole file by then). After a
+install succeeded (by the path it was started from, a mapped drive's by the share's name;
+PowerShell has read the whole file by then), and the copy is deleted either way. After a
 failure it stays, to be run again: the install keeps the token in `pipe.json` first, which a
 second run uses. When the code was used and this PC kept no token, the file says so; delete the
 PC on the site and add it again for a new file.
@@ -49,12 +52,15 @@ read. The program is not code-signed.
   screen can open the sign-in box on the lock screen.
 - `release.ps1`: the release's `MeshLess-pipe.exe`, checked against GitHub's digest of it.
 - `swap.ps1`: an update renames the running `MeshLess-pipe.exe` aside (Windows allows that, not
-  overwriting it), puts the new one in its name and restarts the service, which stays
-  registered as it was. When the old one cannot be renamed or the new one does not start, the
-  old one runs again and the install fails with the reason: the PC never drops off MeshLess.
-  The renamed one is deleted then, or, while a process still runs it, by the next install.
-  A change to the service's registration (`pipe/internal/svc`) therefore reaches a PC only on a
-  fresh install.
+  overwriting it), puts the new one in its name, has it give the service that is there its own
+  registration (`service configure`: start type, recovery, description, dependencies, in place,
+  the service is never deleted) and restarts the service. A change to the registration
+  (`pipe/internal/svc`) so reaches every PC on its next update. When the old one cannot be
+  renamed or the new one cannot configure the service or does not start, the old one runs again
+  and the install fails with the reason: the PC never drops off MeshLess. The renamed one is
+  deleted then, or, while a process still runs it, by the next install. Releases before v0.8.8
+  have no `service configure`: to go back to one, run that release's own installer
+  (`tools/rollout/` with `--ref`).
 - `service.ps1`: registers the service on a first install and removes it on uninstall. A service
   Windows has marked for deletion (deleted while a program such as the Services window has it
   open) cannot be started or made again: the installer stops it so Windows can finish, and when
