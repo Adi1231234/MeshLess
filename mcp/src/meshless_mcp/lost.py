@@ -14,7 +14,7 @@ def told(device: str, work: str) -> str:
 @contextlib.contextmanager
 def telling(conn: asyncssh.SSHClientConnection, device: str, work: str, where: str) -> Iterator[None]:
     """Turns a failure that came because `conn` closed into a ConnectionError that says so, and
-    that no file `where` is half-written (replace.py). The error itself is only how the cut
+    that no file `where` is half-written (transfer/__init__.py). The error itself is only how the cut
     reached this call ([WinError 64], a lost SFTP session); a failure while `conn` is still open
     (a full local disk, a refused path) passes on as it is."""
     try:
@@ -24,4 +24,5 @@ def telling(conn: asyncssh.SSHClientConnection, device: str, work: str, where: s
             raise
         raise ConnectionError(f"{told(device, work)}. No file {where} was left half-written: each is "
                               "replaced only once all of it arrived, so one cut midway is as it was "
-                              "before.") from error
+                              "before. What arrived of a file of 1 MiB or more is kept, and the next "
+                              "try goes on from there.") from error

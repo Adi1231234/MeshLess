@@ -15,17 +15,24 @@ Libraries: [mcp](https://pypi.org/project/mcp/) 2 (`MCPServer`), [asyncssh](http
   also shows it to them in a console window that closes when it ends.
 - `device_toast`: a notification on that person's screen.
 - `upload_file`, `download_file`: a file or a whole folder (32 files in flight at once, see
-  `tree.py`), folders made as needed. Each file is written beside its target under a temporary
-  name and renamed over it only once all of it arrived (`replace.py`), so a cut transfer leaves
-  the old file whole. A cut upload's temporary files are removed in a new session, since Windows
-  deletes no file the cut session still holds open; only a PC out of reach keeps them
-  (`*.meshless-part`). A file that replaces another takes its folder's permissions, not the old
-  file's. A cancelled call cancels the transfer once, so it can close its files and clean up
-  (`cancel.py`). A path on the PC must be absolute (`paths.py`): pkg/sftp resolves any other from
-  a drive's root. The reply names where the file landed (inside a folder it was given), and a
-  transfer cut because the connection was lost says so, as `run_command` does (`lost.py`).
-- `probe_devices`, `device_info` (with the PC's MeshLess-pipe version), `device_power` (refuses
-  without `confirm=True`).
+  `transfer/tree.py`), folders made as needed. Each file is written beside its target as
+  `<target>.meshless-part` and renamed over it only once all of it arrived
+  (`transfer/replace.py`), so a cut transfer leaves the old file whole. A file of 1 MiB or more
+  is left alone when the target already holds it (same size and SHA-256, hashed on the PC), is
+  sent gzip-packed when samples say that saves a fifth of it and 1 MiB, and keeps its part when
+  cut, so the next try goes on from there (`transfer/__init__.py`). A smaller cut upload's parts
+  are removed in a new session, since Windows deletes no file the cut session still holds open;
+  only a PC out of reach keeps them. A file that replaces another takes its folder's
+  permissions, not the old file's. A cancelled call cancels the transfer once, so it can close
+  its files and clean up (`cancel.py`). A path on the PC must be absolute (`paths.py`): pkg/sftp
+  resolves any other from a drive's root. The reply names where the file landed (inside a folder
+  it was given), and a transfer cut because the connection was lost says so, as `run_command`
+  does (`lost.py`).
+- `probe_devices`, `device_info` (with the PC's MeshLess-pipe version).
+- `device_power`: reboot, shut down or sleep, 5 s from now, and refuses without `confirm=True`.
+  Sleep is powrprof's `SetSuspendState` with hibernation off (`power/sleep.ps1`), after enabling
+  the shutdown privilege SYSTEM holds disabled; `rundll32 powrprof.dll,SetSuspendState` would
+  hibernate wherever hibernation is on. Nothing wakes a PC again.
 
 A failure the model can act on (a PC out of reach, a missing file, the hub) reaches it with its
 message (`tool` in `app.py`); mcp 2 shows nothing of any other exception.

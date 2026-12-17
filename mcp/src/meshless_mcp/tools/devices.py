@@ -1,8 +1,7 @@
-"""Finding PCs, checking them, and powering them off or on again."""
+"""Finding PCs, checking them, and powering them off, on again or to sleep."""
 
 import json
 import re
-from typing import Literal
 
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -10,6 +9,7 @@ from .. import hub
 from ..app import tool
 from ..link import server_version
 from ..outcome import succeeded, summary
+from ..power import COMMANDS, Action
 from ..run import QUICK_SECONDS, run, run_many
 
 _INFO = """\
@@ -26,7 +26,6 @@ $os = Get-CimInstance Win32_OperatingSystem
 """
 # The SSH server inside MeshLess-pipe names its version from 0.8.4 on: SSH-2.0-MeshLess-pipe_<version>.
 _PIPE_VERSION = re.compile(r"MeshLess-pipe_(\S+)")
-_POWER = {"reboot": "shutdown.exe /r /t 5 /f", "shutdown": "shutdown.exe /s /t 5 /f"}
 
 
 @tool
@@ -58,14 +57,15 @@ async def device_info(device: str) -> dict:
 
 
 @tool
-async def device_power(devices: list[str], action: Literal["reboot", "shutdown"],
-                       confirm: bool = False) -> str:
-    """Reboot or shut down PCs, 5 seconds from now, closing open programs.
+async def device_power(devices: list[str], action: Action, confirm: bool = False) -> str:
+    """Reboot, shut down or put PCs to sleep, 5 seconds from now.
 
+    Reboot and shutdown close open programs. Sleep keeps them open and is real sleep, never
+    hibernation; nothing here wakes a PC again, and asleep it is offline until someone wakes it.
     Refuses unless confirm=True. Someone may be working at that PC: get the user's
     explicit agreement in the conversation before ever passing confirm=True.
     """
     if not confirm:
-        return "Refused: pass confirm=True to really reboot or shut down these PCs."
-    replies = await run_many(devices, _POWER[action], QUICK_SECONDS)
+        return f"Refused: pass confirm=True to really {action} these PCs."
+    replies = await run_many(devices, COMMANDS[action], QUICK_SECONDS)
     return summary(replies, f"{action} in 5 s on", "failed")
