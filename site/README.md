@@ -76,11 +76,31 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   (`GET /api/events`, 50 at a time with "Show older"). `log.js`: the view; an entry the hub
   pushes goes on top at once. `entry.js`: one row. `what.js`: each entry type's words (tested
   in node, `what.test.js`). `events.css`: rows in a column grid, stacked on a phone.
-- `app.js`: wires the three views together. The address names the view on show (`lib/route.js`:
-  `#pc=<id>` for a screen, `#log=` for every PC's log and `#log=<id>` for one PC's, nothing for
-  the list), and only it: opening a screen or the log adds a history entry, so Back returns to
+- `tools/`, `terminal/`, `details/`, `message/`, `power/`: a connected PC's tools, first in its
+  menu (the card's "more" button, and the same button on its screen's and terminal's bars,
+  `tools/menu.js`), over the PC's `shell` and `control` channels (`docs/protocol.md`).
+  `rpc/`: JSON-RPC 2.0 over a data channel, one JSON per line (`client.js`, tested in node);
+  `control.js` opens the `control` channel for as long as a dialog is open.
+  `tools/sheet.js`: what the three dialogs share (the PC's name in the title, a status line, the
+  channel; an answer that comes after the dialog closed changes nothing).
+  `terminal/`: the PC's PowerShell in a view of its own (`#term=<id>`), with
+  [xterm.js](https://xtermjs.org) 6.0.0 and its fit addon 0.11.0 (MIT), served from `xterm/` (the
+  npm packages' ES module builds, byte for byte) and imported only when a terminal opens. Every
+  size change of the view is sent to the PC (`frames.js`, ttyd's framing, tested in node). Copy
+  and paste as in Windows Terminal (`clipboard.js`), a row of Esc, Tab, Ctrl+C and arrows on a
+  touch screen (`keys.js`). A channel that ended is not opened again by itself: a new one is a
+  new PowerShell, so the view offers it. xterm.js has no bidi, so a Hebrew or Arabic line shows
+  its letters in typing order, as the Windows console does.
+  `details/`: the PC's `info` (sizes and uptime formatted by i18next in the page's language,
+  `format.js` and `rows.js`, tested in node) and the MeshLess version from the list.
+  `message/`: a message box on the PC's screen. `power/`: restart, shut down or sleep, in two
+  steps: the PC's plan (who is signed in, in how many seconds) is shown first, and only Confirm
+  sends it again with `"confirm": true`.
+- `app.js`: wires the views together. The address names the view on show (`lib/route.js`:
+  `#pc=<id>` for a screen, `#term=<id>` for a terminal, `#log=` for every PC's log and
+  `#log=<id>` for one PC's, nothing for the list), and only it: opening a view adds a history entry, so Back returns to
   the list, Forward opens it again, and a reload shows it again (a screen reconnects). A PC that is not listed or cannot be opened leaves the list in its place. It imports `screen/view.js` only once the list is on show.
-  Leaving the page (a closed tab) ends the screen, so the PC's helper stops at once instead of
+  Leaving the page (a closed tab) ends the screen and the terminal, so the PC's helper stops at once instead of
   when the path times out.
 - `lib/`: the shared plumbing. `api.js`: requests to the hub (a lapsed sign-in reloads the page;
   no network, or an error page from Cloudflare rather than the hub's own words, is told in the
@@ -124,7 +144,7 @@ later visit from 1.1 s to 0.4 s (1.6 s to 0.9 s on Fast 4G), with no layout shif
 
 - The screen's code, noVNC's fifty modules above all, is not imported by the list: `app.js`
   imports `screen/view.js` once the list is on show (and at the latest when a screen opens), so
-  opening a screen finds it loaded.
+  opening a screen finds it loaded. The terminal's (xterm.js) loads only when a terminal opens.
 - Every file is kept by the browser for a year under the deploy's version (`/v/<version>/...`,
   `worker/src/site/files.ts`); a later visit asks only for `index.html` and the list. Addresses in
   the code stay relative (the texts' too, `i18n/setup.js`), so they keep that version.
@@ -142,7 +162,7 @@ Hebrew, English, Arabic and Russian, with [i18next](https://www.i18next.com) (MI
 JavaScript i18n library, plural rules from the browser's `Intl.PluralRules`),
 i18next-browser-languagedetector and i18next-http-backend, pinned in `i18n/i18next.js` and loaded
 as ES modules from jsDelivr. The texts are `i18n/locales/<language>/<part>.json`, one part per
-feature (`page`, `theme`, `control` for the screen's keys and touch, `manage`, `events`); a key is looked
+feature (`page`, `theme`, `control` for the screen's keys and touch, `manage`, `events`, `tools`); a key is looked
 up in every part, so code names it the same wherever it lives. English is the fallback.
 A sentence with two numbers puts together two texts, each with the plural forms of its own count
 (the list's "3 computers, 2 connected now"; Hebrew has a form for two, Arabic six, Russian

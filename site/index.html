@@ -26,6 +26,8 @@
   <link rel="stylesheet" href="typing/typing.css">
   <link rel="stylesheet" href="manage/manage.css">
   <link rel="stylesheet" href="events/events.css">
+  <link rel="stylesheet" href="terminal/terminal.css">
+  <link rel="stylesheet" href="tools/tools.css">
   <script src="theme/browser-bar.js"></script>
   <script type="importmap">{ "imports": { "novnc/": "https://cdn.jsdelivr.net/npm/@novnc/novnc@1.7.0/" } }</script>
   <script type="module" src="i18n/setup.js"></script>
@@ -57,6 +59,8 @@
     <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/></symbol>
     <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5M12 7v5l4 2"/></symbol>
     <symbol id="i-more" viewBox="0 0 24 24"><path d="M12 6h.01M12 12h.01M12 18h.01" stroke-width="3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+    <symbol id="i-paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
   </svg>
   <section id="list">
     <header class="top">
@@ -99,6 +103,7 @@
         <button id="cad" class="btn" data-live disabled><svg class="i"><use href="#i-keys"/></svg>Ctrl+Alt+Del</button>
         <button id="keys" class="btn icon toggle" data-i18n-label="keys.capture" aria-pressed="false" hidden><svg class="i"><use href="#i-command"/></svg></button>
         <button id="fullscreen" class="btn icon" data-i18n-label="screen.fullscreen" aria-pressed="false"><svg class="i enter"><use href="#i-expand"/></svg><svg class="i leave"><use href="#i-shrink"/></svg></button>
+        <button id="screen-more" class="btn icon" data-i18n-label="tools.more"><svg class="i"><use href="#i-more"/></svg></button>
         <button id="fold-bar" class="btn icon touch-only" data-i18n-label="touch.foldBar"><svg class="i"><use href="#i-up"/></svg></button>
       </div>
     </nav>
@@ -117,6 +122,29 @@
       <button id="paste" class="btn key" type="button" data-i18n="clipboard.paste"></button>
     </div>
     <textarea id="typing" aria-hidden="true" tabindex="-1" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+  </section>
+
+  <section id="terminal" data-state="connecting">
+    <nav class="bar">
+      <div class="bar-title">
+        <button id="term-back" class="btn compact" data-i18n-label="terminal.backLabel"><svg class="i mirror"><use href="#i-back"/></svg><span class="label" data-i18n="terminal.back"></span></button>
+        <p class="who"><span class="dot"></span><strong id="term-title"></strong></p>
+      </div>
+      <div class="bar-buttons">
+        <button id="term-copy" class="btn icon" data-i18n-label="terminal.copy"><svg class="i"><use href="#i-copy"/></svg></button>
+        <button id="term-paste" class="btn icon" data-i18n-label="terminal.paste"><svg class="i"><use href="#i-paste"/></svg></button>
+        <button id="term-more" class="btn icon" data-i18n-label="tools.more"><svg class="i"><use href="#i-more"/></svg></button>
+      </div>
+    </nav>
+    <div class="stage">
+      <div id="term-screen" dir="ltr"></div>
+      <div class="overlay">
+        <span class="spinner"></span>
+        <p id="term-status" role="status"></p>
+        <button id="term-again" class="btn primary"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="terminal.again"></span></button>
+      </div>
+    </div>
+    <div id="term-keys" class="softkeys" dir="ltr" role="toolbar" data-i18n-label="terminal.keys"></div>
   </section>
 
   <template id="card">
@@ -166,6 +194,47 @@
     <p data-i18n="manage.added.offline"></p>
     <p class="warn" data-i18n="manage.added.secret"></p>
     <form method="dialog" class="actions"><button class="btn primary" data-i18n="common.ok"></button></form>
+  </dialog>
+  <dialog id="details" class="sheet wide" aria-labelledby="details-title" closedby="any">
+    <h2 id="details-title"></h2>
+    <p role="status"></p>
+    <dl id="details-list"></dl>
+    <form method="dialog" class="actions">
+      <button id="details-refresh" class="btn" type="button"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="details.refresh"></span></button>
+      <button class="btn primary" data-i18n="common.close"></button>
+    </form>
+  </dialog>
+
+  <dialog id="message" class="sheet" aria-labelledby="message-title">
+    <form>
+      <h2 id="message-title"></h2>
+      <label><span data-i18n="message.text"></span><textarea id="message-text" rows="3" maxlength="4000" required></textarea></label>
+      <label><span data-i18n="message.seconds"></span><input id="message-seconds" type="number" inputmode="numeric" min="0" max="86400" value="0"></label>
+      <label class="check"><input id="message-wait" type="checkbox"><span data-i18n="message.wait"></span></label>
+      <p role="status"></p>
+      <div class="actions">
+        <button id="message-send" class="btn primary" data-i18n="message.send"></button>
+        <button id="message-close" class="btn" type="button" data-i18n="common.close"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="power" class="sheet" aria-labelledby="power-title">
+    <h2 id="power-title"></h2>
+    <div id="power-choose" class="stack">
+      <button class="btn" type="button" data-action="restart" data-i18n="power.restart"></button>
+      <button class="btn" type="button" data-action="shutdown" data-i18n="power.shutdown"></button>
+      <button class="btn" type="button" data-action="sleep" data-i18n="power.sleep"></button>
+    </div>
+    <div id="power-plan" hidden>
+      <p id="power-text"></p>
+      <p id="power-user"></p>
+    </div>
+    <p role="status"></p>
+    <div class="actions">
+      <button id="power-confirm" class="btn danger" type="button" hidden></button>
+      <button id="power-cancel" class="btn" type="button" data-i18n="common.cancel"></button>
+    </div>
   </dialog>
 </body>
 </html>

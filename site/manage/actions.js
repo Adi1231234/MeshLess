@@ -1,10 +1,12 @@
-// Each card's "more" button opens a sheet with what can be done to that PC, by where it stands:
-// rename it or remove it (which uninstalls MeshLess from it); keep one whose removal still waits
+// Each card's "more" button (and the one on a PC's screen or terminal) opens a sheet with what can
+// be done to that PC, by where it stands: its tools (tools/menu.js) when connected; rename it or
+// remove it (which uninstalls MeshLess from it); keep one whose removal still waits
 // for it to connect; or take it off the list, which a PC that is not connected (gone, perhaps)
 // always offers, and one that never connected offers instead of removing it.
 import { clearText, setLabel, setText } from "../i18n/text.js";
 import { send } from "../lib/api.js";
 import { $ } from "../lib/dom.js";
+import { TOOLS } from "../tools/menu.js";
 import { ask } from "./ask.js";
 import { deviceStatus, standing } from "./state.js";
 
@@ -42,7 +44,7 @@ const FORGET_ONLY = ["manage.menu.forgetOnly", forget, "danger"];
 const FORGET = ["manage.menu.forget", forget, "danger"];
 
 const ACTIONS = {
-  online: [RENAME, REMOVE],
+  online: [...TOOLS, RENAME, REMOVE],
   offline: [RENAME, REMOVE, FORGET_ONLY],
   never: [RENAME, FORGET],
   removing: [["manage.menu.keep", keep], FORGET_ONLY],
@@ -67,7 +69,7 @@ function showVersion(line, version) {
   else clearText(line);
 }
 
-function openMenu(device) {
+export function openMenu(device) {
   $("pc-menu-title").textContent = device.name;
   setText($("pc-menu-state"), ...deviceStatus(device));
   showVersion($("pc-menu-version"), device.version);

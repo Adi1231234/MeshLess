@@ -1,5 +1,5 @@
-// The page: the list of PCs, one PC's screen and the event log, each in a view of its own. The
-// address names the view (lib/route.js): opening a screen or the log adds a history entry, so the
+// The page: the list of PCs, one PC's screen or terminal and the event log, each in a view of its
+// own. The address names the view (lib/route.js): opening one adds a history entry, so the
 // phone's Back button returns to the list, Forward opens it again, and a reload shows it again.
 // The hub pushes the list each time it changes (list/live.js), so it is never asked for again.
 import { setupLog, showLog } from "./events/log.js";
@@ -8,10 +8,11 @@ import { languageReady } from "./i18n/setup.js";
 import { setText } from "./i18n/text.js";
 import { $, showView } from "./lib/dom.js";
 import { revealPage } from "./lib/reveal.js";
-import { openedFromList, pushLog, pushScreen, replaceWithList, routedLog, routedPc } from "./lib/route.js";
+import { openedFromList, pushLog, pushScreen, replaceWithList, routedLog, routedPc, routedTerminal } from "./lib/route.js";
 import { listDevices, openablePc } from "./list/devices.js";
 import { watchDevices } from "./list/live.js";
 import { drawSkeleton } from "./list/skeleton.js";
+import { openMenu } from "./manage/actions.js";
 import { setupAddPc } from "./manage/add-pc.js";
 import { leaveFullscreen } from "./screen/fullscreen.js";
 import { setupSwitcher } from "./theme/switcher.js";
@@ -19,6 +20,9 @@ import { setupSwitcher } from "./theme/switcher.js";
 // The screen view's module (noVNC and the rest, screen/view.js) once it has loaded.
 let screen = null;
 const loadScreen = async () => (screen ??= await import("./screen/view.js"));
+// The terminal view's (xterm.js and the rest, terminal/view.js), loaded when a terminal first opens.
+let terminal = null;
+const loadTerminal = async () => (terminal ??= await import("./terminal/view.js"));
 
 function greet() {
   const hour = new Date().getHours();
@@ -33,20 +37,33 @@ function leaveScreen() {
   screen?.endScreen();
 }
 
+// Leaves whichever of a screen and a terminal is open; `keep` is the one about to show.
+function leavePc(keep) {
+  if (keep !== screen) leaveScreen();
+  if (keep !== terminal) terminal?.endTerminal();
+}
+
 // Shows the view the address names. A PC that is not listed, or cannot be opened now, leaves the
 // list in its place, so history never says a screen is open while the list shows.
 async function showRoute() {
   const log = routedLog();
   if (log !== null) {
-    leaveScreen();
+    leavePc();
     return showLog(log);
   }
-  const id = routedPc();
+  const id = routedPc() ?? routedTerminal();
   const device = id && openablePc(id);
-  if (device) return (await loadScreen()).showScreen(device);
+  if (device && routedTerminal()) {
+    leavePc(await loadTerminal());
+    return terminal.showTerminal(device);
+  }
+  if (device) {
+    leavePc(await loadScreen());
+    return screen.showScreen(device);
+  }
   if (id) replaceWithList();
   if (document.body.dataset.view === "list") return;
-  leaveScreen();
+  leavePc();
   showView("list");
 }
 
@@ -55,7 +72,7 @@ function open(device) {
   showRoute();
 }
 
-// Back to the list from a screen or the log.
+// Back from a screen, a terminal or the log: to the view it was opened from, else the list.
 function backToList() {
   if (openedFromList()) return history.back(); // popstate then shows the list
   replaceWithList();
@@ -67,14 +84,22 @@ await languageReady; // before any text is written
 setupPicker($("language"));
 $("refresh").onclick = refresh;
 $("disconnect").onclick = backToList;
+$("term-back").onclick = backToList;
 $("log-back").onclick = backToList;
+// The menu of the PC on show, as its card's "more" button opens it.
+for (const more of ["screen-more", "term-more"]) {
+  $(more).onclick = () => {
+    const device = openablePc(routedPc() ?? routedTerminal());
+    if (device) openMenu(device);
+  };
+}
 $("show-log").onclick = () => {
   pushLog();
   showRoute();
 };
 addEventListener("popstate", showRoute);
 // A closed tab tells the PC nothing: its screen helper ran on until the path timed out (26 s).
-addEventListener("pagehide", () => screen?.endScreen());
+addEventListener("pagehide", () => leavePc());
 setupAddPc();
 setupLog();
 setupSwitcher();

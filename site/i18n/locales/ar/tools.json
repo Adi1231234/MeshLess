@@ -1,0 +1,80 @@
+{
+  "tools": {
+    "more": "المزيد لهذا الحاسوب",
+    "closed": "انتهى الاتصال بالحاسوب",
+    "failed": "لم ينجح ذلك: {{reason}}",
+    "menu": {
+      "terminal": "الطرفية (PowerShell)",
+      "details": "تفاصيل الحاسوب",
+      "message": "رسالة على شاشته",
+      "power": "إعادة التشغيل أو الإيقاف أو السكون"
+    }
+  },
+  "terminal": {
+    "back": "رجوع",
+    "backLabel": "إغلاق الطرفية والرجوع",
+    "copy": "نسخ النص المحدد",
+    "paste": "لصق",
+    "keys": "مفاتيح إضافية",
+    "again": "فتح طرفية جديدة",
+    "connecting": "جارٍ فتح PowerShell على {{name}}...",
+    "live": "متصل بـ {{name}}",
+    "ended": "انتهت الطرفية على {{name}}",
+    "failed": "تعذّر فتح الطرفية على {{name}}: {{reason}}"
+  },
+  "details": {
+    "title": "تفاصيل {{name}}",
+    "asking": "جارٍ سؤال {{name}}...",
+    "refresh": "تحديث",
+    "computer": "اسم الحاسوب",
+    "windows": "Windows",
+    "user": "المستخدم المسجّل",
+    "nobody": "لا أحد",
+    "uptime": "يعمل منذ",
+    "duration": "{{value, duration}}",
+    "cpu": "المعالج",
+    "cores": "الأنوية",
+    "load": "حِمل المعالج",
+    "percent": "{{value, number(style: percent; maximumFractionDigits: 0)}}",
+    "memory": "الذاكرة",
+    "freeOf": "{{free, bytes}} متاحة من {{total, bytes}}",
+    "disk": "القرص {{path}}",
+    "version": "إصدار MeshLess",
+    "unknown": "غير معروف"
+  },
+  "message": {
+    "title": "رسالة على شاشة {{name}}",
+    "text": "الرسالة",
+    "seconds": "تُغلق وحدها بعد كم ثانية (0: تبقى حتى تُغلق)",
+    "wait": "الانتظار حتى تُغلق",
+    "send": "إرسال",
+    "sending": "جارٍ الإرسال...",
+    "waiting": "أُرسلت. بانتظار إغلاقها...",
+    "sent": "الرسالة معروضة على شاشة {{name}}",
+    "closed": "أُغلقت الرسالة"
+  },
+  "power": {
+    "title": "تشغيل {{name}} وإيقافه",
+    "restart": "إعادة التشغيل",
+    "shutdown": "إيقاف التشغيل",
+    "sleep": "السكون",
+    "asking": "جارٍ سؤال {{name}}...",
+    "plan": {
+      "restart": "سيُعاد تشغيل {{name}} بعد {{seconds, number(style: unit; unit: second; unitDisplay: long)}} من التأكيد. تُغلق البرامج المفتوحة قسرًا، ويضيع العمل غير المحفوظ.",
+      "shutdown": "سيُوقف تشغيل {{name}} بعد {{seconds, number(style: unit; unit: second; unitDisplay: long)}} من التأكيد. تُغلق البرامج المفتوحة قسرًا، ويضيع العمل غير المحفوظ. ولا يمكن تشغيله مجددًا إلا في مكانه.",
+      "sleep": "سيدخل {{name}} في السكون بعد {{seconds, number(style: unit; unit: second; unitDisplay: long)}} من التأكيد، ولا يمكن الوصول إليه حتى يستيقظ."
+    },
+    "signedIn": "{{user}} مسجّل الدخول عليه الآن.",
+    "nobody": "لا أحد مسجّل الدخول عليه الآن.",
+    "confirm": {
+      "restart": "إعادة التشغيل الآن",
+      "shutdown": "إيقاف التشغيل الآن",
+      "sleep": "السكون الآن"
+    },
+    "done": {
+      "restart": "إعادة التشغيل بعد {{seconds, number(style: unit; unit: second; unitDisplay: long)}}",
+      "shutdown": "إيقاف التشغيل بعد {{seconds, number(style: unit; unit: second; unitDisplay: long)}}",
+      "sleep": "الدخول في السكون بعد {{seconds, number(style: unit; unit: second; unitDisplay: long)}}"
+    }
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "tools": {
+    "more": "עוד אפשרויות למחשב הזה",
+    "closed": "החיבור למחשב נסגר",
+    "failed": "זה לא הצליח: {{reason}}",
+    "menu": {
+      "terminal": "טרמינל (PowerShell)",
+      "details": "פרטי המחשב",
+      "message": "הודעה על המסך שלו",
+      "power": "הפעלה מחדש, כיבוי או שינה"
+    }
+  },
+  "terminal": {
+    "back": "חזרה",
+    "backLabel": "לסגור את הטרמינל ולחזור",
+    "copy": "להעתיק את הטקסט המסומן",
+    "paste": "הדבקה",
+    "keys": "מקשים נוספים",
+    "again": "לפתוח טרמינל חדש",
+    "connecting": "פותח PowerShell ב-{{name}}...",
+    "live": "מחובר ל-{{name}}",
+    "ended": "הטרמינל ב-{{name}} נסגר",
+    "failed": "לא הצלחתי לפתוח טרמינל ב-{{name}}: {{reason}}"
+  },
+  "details": {
+    "title": "הפרטים של {{name}}",
+    "asking": "שואל את {{name}}...",
+    "refresh": "רענון",
+    "computer": "שם המחשב",
+    "windows": "Windows",
+    "user": "מחובר עכשיו",
+    "nobody": "אף אחד",
+    "uptime": "דלוק כבר",
+    "duration": "{{value, duration}}",
+    "cpu": "מעבד",
+    "cores": "ליבות",
+    "load": "עומס על המעבד",
+    "percent": "{{value, number(style: percent; maximumFractionDigits: 0)}}",
+    "memory": "זיכרון",
+    "freeOf": "{{free, bytes}} פנויים מתוך {{total, bytes}}",
+    "disk": "כונן {{path}}",
+    "version": "גרסת MeshLess",
+    "unknown": "לא ידועה"
+  },
+  "message": {
+    "title": "הודעה על המסך של {{name}}",
+    "text": "ההודעה",
+    "seconds": "להיסגר לבד אחרי כמה שניות (0: נשארת עד שסוגרים)",
+    "wait": "לחכות עד שהיא נסגרת",
+    "send": "שליחה",
+    "sending": "שולח...",
+    "waiting": "נשלחה. מחכה שתיסגר...",
+    "sent": "ההודעה מוצגת על המסך של {{name}}",
+    "closed": "ההודעה נסגרה"
+  },
+  "power": {
+    "title": "הפעלה וכיבוי של {{name}}",
+    "restart": "הפעלה מחדש",
+    "shutdown": "כיבוי",
+    "sleep": "שינה",
+    "asking": "שואל את {{name}}...",
+    "plan": {
+      "restart": "{{name}} יופעל מחדש {{seconds, number(style: unit; unit: second; unitDisplay: long)}} אחרי האישור. תוכנות פתוחות ייסגרו בכוח, ועבודה שלא נשמרה תאבד.",
+      "shutdown": "{{name}} ייכבה {{seconds, number(style: unit; unit: second; unitDisplay: long)}} אחרי האישור. תוכנות פתוחות ייסגרו בכוח, ועבודה שלא נשמרה תאבד. אפשר להדליק אותו שוב רק במקום שבו הוא נמצא.",
+      "sleep": "{{name}} ייכנס לשינה {{seconds, number(style: unit; unit: second; unitDisplay: long)}} אחרי האישור, ולא יהיה אפשר להגיע אליו עד שיתעורר."
+    },
+    "signedIn": "{{user}} מחובר אליו עכשיו.",
+    "nobody": "אף אחד לא מחובר אליו עכשיו.",
+    "confirm": {
+      "restart": "להפעיל מחדש עכשיו",
+      "shutdown": "לכבות עכשיו",
+      "sleep": "להכניס לשינה עכשיו"
+    },
+    "done": {
+      "restart": "מופעל מחדש בעוד {{seconds, number(style: unit; unit: second; unitDisplay: long)}}",
+      "shutdown": "נכבה בעוד {{seconds, number(style: unit; unit: second; unitDisplay: long)}}",
+      "sleep": "נכנס לשינה בעוד {{seconds, number(style: unit; unit: second; unitDisplay: long)}}"
+    }
+  }
+}
