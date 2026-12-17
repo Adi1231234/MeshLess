@@ -1,0 +1,31 @@
+// The site's files: index.html names each under this deploy's version, and only that version's
+// files are kept by the browser.
+import { env } from "cloudflare:test";
+import { expect, it } from "vitest";
+import { siteFile } from "../src/site/files";
+
+const SITE = "https://site.example.com";
+const get = (path: string) => siteFile(new Request(`${SITE}${path}`), env);
+
+it("names the page's own files under the version, and nothing else", async () => {
+  const page = await get("/");
+  const html = await page.text();
+  const version = env.VERSION.id;
+  expect(html).toContain(`<script type="module" src="/v/${version}/app.js">`);
+  expect(html).toContain(`href="/v/${version}/style.css"`);
+  expect(html).toContain('href="/api/devices"');
+  expect(html).toContain('href="https://cdn.jsdelivr.net"');
+  expect(html).toContain('<use href="#i-');
+  expect(page.headers.get("ETag")).toBeNull();
+});
+
+it("keeps this version's files for a year, and no other version's", async () => {
+  const current = await get(`/v/${env.VERSION.id}/app.js`);
+  expect(current.status).toBe(200);
+  expect(current.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+  expect(await current.text()).toContain("listDevices");
+
+  const older = await get("/v/an-older-version/app.js");
+  expect(older.status).toBe(200);
+  expect(older.headers.get("Cache-Control")).not.toContain("immutable");
+});

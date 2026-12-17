@@ -1,7 +1,7 @@
 // The page's language: the one chosen in the picker, else the browser's, else English. Each
 // change sets the page's language and direction and every text. index.html also loads this file as
 // a module script of its own, so the texts start loading at once, not after the rest of the page's
-// code (the screen's noVNC above all); app.js waits for `languageReady` before writing any text.
+// code; app.js waits for `languageReady` before writing any text.
 import { HttpBackend, i18next, LanguageDetector } from "./i18next.js";
 import { languages } from "./languages.js";
 import { renderTexts } from "./text.js";
@@ -27,7 +27,8 @@ async function setupLanguage() {
     ns: ["page", "theme", "control", "manage"],
     defaultNS: "page",
     fallbackNS: ["theme", "control", "manage"],
-    backend: { loadPath: "i18n/locales/{{lng}}/{{ns}}.json" },
+    // Beside this file, so they come from the same deploy as the code (the hub's versioned paths).
+    backend: { loadPath: `${new URL("locales/", import.meta.url)}{{lng}}/{{ns}}.json` },
     // Only a choice made in the picker is stored (picker.js), so the browser's language keeps
     // deciding until someone picks one.
     detection: { order: ["localStorage", "navigator"], caches: [], lookupLocalStorage: "meshless.language" },

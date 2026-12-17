@@ -1,0 +1,22 @@
+// The screen view's code, noVNC with it (about fifty modules): app.js imports this only when a
+// screen first opens, or once the list is on show, so the list never waits for it. Importing it
+// wires the view's controls, once.
+import { setupKeyCapture } from "../keyboard/capture.js";
+import { $ } from "../lib/dom.js";
+import { setupTouch } from "../touch/setup.js";
+import { setupTyping } from "../typing/setup.js";
+import { keepLocalWinKey } from "../win-key/local-win.js";
+import { setupWinKey } from "../win-key/menu.js";
+import { setupFullscreen } from "./fullscreen.js";
+import { ctrlAltDel, currentRfb, focusScreen, retryScreen } from "./screen.js";
+
+export { endScreen, showScreen } from "./screen.js";
+
+$("cad").onclick = ctrlAltDel;
+$("retry").onclick = retryScreen;
+setupFullscreen();
+setupKeyCapture(focusScreen);
+setupWinKey(currentRfb, focusScreen);
+keepLocalWinKey();
+setupTouch(currentRfb);
+setupTyping(currentRfb);

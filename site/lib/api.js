@@ -14,7 +14,7 @@ async function request(path, init) {
   return reply;
 }
 
-export const api = async (path) => (await request(path)).json();
+export const api = async (path, init) => (await request(path, init)).json();
 
 /** A change for the hub (POST, PATCH, DELETE), with an optional JSON body; resolves with its reply. */
 export const send = (path, method, body) =>
