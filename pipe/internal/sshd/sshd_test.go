@@ -43,7 +43,7 @@ func connect(t *testing.T) *ssh.Client {
 	_, private, _ := ed25519.GenerateKey(rand.Reader)
 	signer, _ := ssh.NewSignerFromKey(private)
 	server, err := New(filepath.Join(t.TempDir(), "host_key"),
-		[]string{string(ssh.MarshalAuthorizedKey(signer.PublicKey()))})
+		[]string{string(ssh.MarshalAuthorizedKey(signer.PublicKey()))}, "v0.0.1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,6 +57,12 @@ func connect(t *testing.T) *ssh.Client {
 	client := ssh.NewClient(conn, chans, reqs)
 	t.Cleanup(func() { client.Close() })
 	return client
+}
+
+func TestServerTellsItsVersion(t *testing.T) {
+	if got := string(connect(t).ServerVersion()); got != "SSH-2.0-MeshLess-pipe_v0.0.1" {
+		t.Fatalf("server version %q", got)
+	}
 }
 
 func TestCommandOutputAndExitCode(t *testing.T) {
@@ -88,7 +94,7 @@ func TestRefusesOtherKeys(t *testing.T) {
 	_, other, _ := ed25519.GenerateKey(rand.Reader)
 	otherSigner, _ := ssh.NewSignerFromKey(other)
 	server, _ := New(filepath.Join(t.TempDir(), "host_key"),
-		[]string{string(ssh.MarshalAuthorizedKey(adminSigner.PublicKey()))})
+		[]string{string(ssh.MarshalAuthorizedKey(adminSigner.PublicKey()))}, "v0.0.1")
 	theirs := link(t, server)
 	config := &ssh.ClientConfig{User: "x", Auth: []ssh.AuthMethod{ssh.PublicKeys(otherSigner)},
 		HostKeyCallback: ssh.InsecureIgnoreHostKey()}

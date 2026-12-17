@@ -19,8 +19,9 @@ type Server struct {
 }
 
 // New accepts the given authorized_keys lines and identifies itself with the key at hostKeyPath,
-// creating that key on first use.
-func New(hostKeyPath string, adminKeys []string) (*Server, error) {
+// creating that key on first use, and as "SSH-2.0-MeshLess-pipe_<version>", so a client can tell
+// which pipe it reached.
+func New(hostKeyPath string, adminKeys []string, version string) (*Server, error) {
 	allowed, err := parseKeys(adminKeys)
 	if err != nil {
 		return nil, err
@@ -33,6 +34,7 @@ func New(hostKeyPath string, adminKeys []string) (*Server, error) {
 		return nil, err
 	}
 	config := &ssh.ServerConfig{
+		ServerVersion: "SSH-2.0-MeshLess-pipe_" + version,
 		PublicKeyCallback: func(_ ssh.ConnMetadata, key ssh.PublicKey) (*ssh.Permissions, error) {
 			if allowed[string(key.Marshal())] {
 				return nil, nil

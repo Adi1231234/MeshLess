@@ -8,13 +8,15 @@ import (
 )
 
 // Config is what a device needs: where the hub is, who it is, and which administrator keys may
-// run commands. Its own SSH key lives beside the config file.
+// run commands. Its own SSH key lives beside the config file. Version is the program's, which
+// the hub and SSH clients are told.
 type Config struct {
 	Hub         string   `json:"hub"`
 	ID          string   `json:"id"`
 	Token       string   `json:"token"`
 	AdminKeys   []string `json:"admin_keys"`
 	HostKeyFile string   `json:"-"`
+	Version     string   `json:"-"`
 }
 
 // LoadConfig reads the JSON config at path.
