@@ -27,14 +27,18 @@ def _token() -> str:
     return os.environ.get("MESHLESS_TOKEN") or (HOME / "client-token").read_text().strip()
 
 
+def _needed(value: str | None, missing: str) -> str:
+    if not value:
+        raise RuntimeError(missing)
+    return value
+
+
 @cache
 def config() -> Config:
-    pipe = os.environ.get("MESHLESS_PIPE") or shutil.which("MeshLess-pipe")
-    if not pipe:
-        raise RuntimeError("MeshLess-pipe was not found: put it on PATH or set MESHLESS_PIPE")
     return Config(
-        hub=os.environ["MESHLESS_HUB"].rstrip("/"),
+        hub=_needed(os.environ.get("MESHLESS_HUB"), "MESHLESS_HUB is not set: set it to the hub's URL").rstrip("/"),
         token=_token(),
-        key=Path(os.environ.get("MESHLESS_KEY", HOME / "id_ed25519")),
-        pipe=pipe,
+        key=Path(os.environ.get("MESHLESS_KEY") or HOME / "id_ed25519"),
+        pipe=_needed(os.environ.get("MESHLESS_PIPE") or shutil.which("MeshLess-pipe"),
+                     "MeshLess-pipe was not found: put it on PATH or set MESHLESS_PIPE"),
     )

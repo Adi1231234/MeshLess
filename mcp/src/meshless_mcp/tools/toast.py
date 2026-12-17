@@ -1,6 +1,6 @@
 """A notification on the screen of whoever is at a PC."""
 
-from ..app import mcp
+from ..app import tool
 from ..outcome import summary
 from ..remote import b64
 from ..run import QUICK_SECONDS, run_many
@@ -22,7 +22,7 @@ $toast = [Windows.UI.Notifications.ToastNotification]::new($xml)
 """
 
 
-@mcp.tool()
+@tool
 async def device_toast(devices: list[str], message: str, title: str = "MeshLess") -> str:
     """Show a notification on the screen of whoever is signed in at each PC.
 

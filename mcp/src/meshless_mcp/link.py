@@ -8,7 +8,7 @@ forward or SSH ends; the next call makes a new one.
 import asyncio
 import os
 from collections import deque
-from collections.abc import Coroutine
+from collections.abc import Awaitable, Callable, Coroutine
 
 import asyncssh
 
@@ -42,19 +42,21 @@ class Link:
             stderr=asyncio.subprocess.PIPE, env=env)
         log: deque[str] = deque(maxlen=20)
         drained = self._keep(_drain(proc.stderr, log))
-        line = (await proc.stdout.readline()).decode(errors="replace").split()
-        if line[:1] != ["ready"]:
-            await asyncio.gather(proc.wait(), drained)
-            raise ConnectionError(log[-1] if log else f"the pipe to {self.device} ended")
-        host, port = line[1].rsplit(":", 1)
         try:
+            line = (await proc.stdout.readline()).decode(errors="replace").split()
+            if line[:1] != ["ready"]:
+                await drained
+                raise ConnectionError(log[-1] if log else f"the pipe to {self.device} ended")
+            host, port = line[1].rsplit(":", 1)
             # The pipe already proved it reached this PC (the hub vouches for both ends), so the
             # SSH host key adds nothing and PCs need no known_hosts entry.
             conn = await asyncssh.connect(host, int(port), username=SSH_USER, known_hosts=None,
                                           client_keys=[str(cfg.key)], keepalive_interval=30)
         except BaseException:
-            proc.kill()
-            await proc.wait()
+            # Also when this call is cancelled or times out: the forward must not outlive it.
+            if proc.returncode is None:
+                proc.kill()
+            self._keep(proc.wait())
             raise
         self._keep(self._end_together(conn, proc))
         return conn
@@ -99,15 +101,33 @@ async def _drain(stream: asyncio.StreamReader, log: deque[str]) -> None:
 _links: dict[str, Link] = {}
 
 
-async def connect(device: str) -> asyncssh.SSHClientConnection:
-    """The SSH connection to `device`, made now if there is none."""
-    return await _links.setdefault(device, Link(device)).connection()
+def _link(device: str) -> Link:
+    if device not in _links:
+        _links[device] = Link(device)
+    return _links[device]
 
 
-def forget(device: str, conn: asyncssh.SSHClientConnection) -> None:
-    """The next connect(device) makes a new connection instead of handing out `conn`."""
-    if device in _links:
-        _links[device].forget(conn)
+async def channel[T](device: str, opening: Callable[[asyncssh.SSHClientConnection], Awaitable[T]]) -> T:
+    """`opening` (a command's process, an SFTP session) on the connection to `device`.
+
+    A PC that lost power or its network could not say it was going, so its connection looks
+    alive until the path has been silent for a while. When that connection turns out closed
+    while the channel opens, nothing ran on the PC: a new connection gets one more try."""
+    link = _link(device)
+    conn = await link.connection()
+    try:
+        return await opening(conn)
+    except (asyncssh.ChannelOpenError, asyncssh.ConnectionLost):
+        if not conn.is_closed():
+            raise
+        link.forget(conn)
+    return await opening(await link.connection())
+
+
+async def server_version(device: str) -> str:
+    """The version line the SSH server on `device` sent, such as "SSH-2.0-MeshLess-pipe_0.8.4"."""
+    conn = await _link(device).connection()
+    return conn.get_extra_info("server_version")
 
 
 async def close_all() -> None:

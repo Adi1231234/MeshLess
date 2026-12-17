@@ -3,11 +3,13 @@ name = "MeshLess-mcp"
 version = "0.1.0"
 description = "MCP server that runs commands and moves files on MeshLess PCs over direct SSH"
 license = "MIT"
-requires-python = ">=3.11"
+requires-python = ">=3.12"  # pydantic reads a typing.TypedDict (run.Reply) only from 3.12
 dependencies = [
-    "mcp>=1.0.0,<2",   # FastMCP; mcp 2 renamed it
+    # MCPServer. 2.x is the maintained line; 1.x gets only critical and security fixes
+    # (VERSIONING.md in the SDK's repo). Measured with 2.3.
+    "mcp>=2.3,<3",
     "asyncssh>=2.17",  # SSH and SFTP over the pipe
-    "httpx>=0.27",     # the hub's HTTP API (mcp already depends on it)
+    "httpx>=0.27",     # the hub's HTTP API (also tools/rollout); mcp 2 itself uses httpx2
 ]
 
 [project.scripts]
@@ -30,7 +32,7 @@ filterwarnings = ["ignore:DSA is deprecated"]
 
 [tool.ruff]
 line-length = 120
-target-version = "py311"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["F", "E", "W", "I", "B", "SIM", "UP", "PL", "ARG", "RET", "ASYNC", "PERF", "RUF"]
