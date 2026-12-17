@@ -248,6 +248,10 @@ message 251); there is no message of MeshLess's own. All numbers are big-endian.
   and peeking `4 + 16 * n` bytes with `rfb._sock.rQpeekBytes` before calling it). Keep noVNC's
   `resizeSession` off: with it on, noVNC asks for the browser window's size, which is answered
   with status 3.
+- noVNC sends a non-incremental FramebufferUpdateRequest only once, before the view is known,
+  so to the site every later reason 0 message is All (even one that looks like the monitor on
+  show, when the PC is down to that one), except one showing a monitor it asked for while a
+  request is still open.
 
 ## The site's channels
 
