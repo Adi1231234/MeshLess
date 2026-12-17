@@ -56,6 +56,8 @@ body {
   border: 0; color: var(--on-brand); background: var(--brand);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent);
 }
+.btn.danger { border: 0; color: var(--on-danger); background: var(--danger); box-shadow: none; }
+a.btn { text-decoration: none; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 [aria-busy="true"] .i { animation: spin .8s linear infinite; }
 

@@ -1,18 +1,17 @@
 // One PC's screen: noVNC over a direct data channel, in a view of its own.
 import RFB from "novnc/core/rfb.js"; // noVNC 1.7.0, pinned by the import map in index.html
-import { hub } from "./api.js";
-import { $, showView } from "./dom.js";
-import { reasonOf, setText } from "./i18n/text.js";
+import { reasonOf, setText } from "../i18n/text.js";
+import { $, showView } from "../lib/dom.js";
+import { scalePointer } from "../pointer/pointer.js";
+import { sizePicture } from "../touch/zoom.js";
 import { openChannel } from "./peer.js";
-import { scalePointer } from "./pointer/pointer.js";
-import { sizePicture } from "./touch/zoom.js";
 
 // The screen on show: {device, rfb, close}. Events of a screen that is no longer current are
 // ignored, so a closing one cannot overwrite the state of the next.
 let current = null;
 
 // The viewer's state (connecting, live, ended) is also told as a "screenstate" event, for the
-// parts that act only on a live screen.
+// parts that act only on a live screen (onScreenState).
 function show(session, state, key, values) {
   if (current !== session) return;
   $("viewer").dataset.state = state;
@@ -22,6 +21,8 @@ function show(session, state, key, values) {
 }
 
 export const currentRfb = () => current?.rfb;
+
+export const onScreenState = (handler) => $("viewer").addEventListener("screenstate", ({ detail }) => handler(detail));
 
 export function endScreen() {
   if (current) show(current, "ended", "screen.screenClosed"); // the parts that follow a live screen close too
@@ -38,7 +39,7 @@ export async function showScreen(device) {
   showView("screen");
   show(session, "connecting", "screen.connecting");
   try {
-    const link = await openChannel(hub, device.id, "screen", () => show(session, "ended", "screen.linkClosed"));
+    const link = await openChannel(device.id, "screen", () => show(session, "ended", "screen.linkClosed"));
     if (current !== session) return link.close(); // left while it was connecting
     // No await between the channel opening and noVNC taking it: the server speaks first, and a
     // message that comes before noVNC listens is lost.

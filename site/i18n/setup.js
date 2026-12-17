@@ -1,6 +1,5 @@
-// The page's language: the one chosen in the picker, else the Google account's, else the
-// browser's, else English. Each change sets the page's language and direction and every text.
-import { googleAccountDetector } from "./google.js";
+// The page's language: the one chosen in the picker, else the browser's, else English. Each
+// change sets the page's language and direction and every text.
 import { HttpBackend, i18next, LanguageDetector } from "./i18next.js";
 import { languages } from "./languages.js";
 import { renderTexts } from "./text.js";
@@ -13,9 +12,8 @@ function applyLanguage() {
 }
 
 export async function setupLanguage() {
-  const detector = new LanguageDetector().addDetector(await googleAccountDetector());
   i18next.on("languageChanged", applyLanguage);
-  await i18next.use(detector).use(HttpBackend).init({
+  await i18next.use(LanguageDetector).use(HttpBackend).init({
     supportedLngs: Object.keys(languages),
     fallbackLng: "en",
     load: "languageOnly",
@@ -28,8 +26,8 @@ export async function setupLanguage() {
     defaultNS: "page",
     fallbackNS: ["theme", "control", "manage"],
     backend: { loadPath: "i18n/locales/{{lng}}/{{ns}}.json" },
-    // Only a choice made in the picker is stored (picker.js), so a detected language never
-    // hides the Google account's language when Access starts to pass it.
-    detection: { order: ["localStorage", "googleAccount", "navigator"], caches: [] },
+    // Only a choice made in the picker is stored (picker.js), so the browser's language keeps
+    // deciding until someone picks one.
+    detection: { order: ["localStorage", "navigator"], caches: [] },
   });
 }

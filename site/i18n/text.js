@@ -21,27 +21,24 @@ function translate(key, values = {}) {
   return i18next.t(key, Object.fromEntries(resolved));
 }
 
-const valuesOf = (json) => JSON.parse(json || "{}");
+// Where a text goes, and the two data attributes that keep its key and values.
+const TEXT = { key: "i18n", values: "i18nValues", write: (element, text) => (element.textContent = text) };
+const LABEL = {
+  key: "i18nLabel", values: "i18nLabelValues", write: (element, text) => element.setAttribute("aria-label", text),
+};
 
-function render(element) {
-  element.textContent = translate(element.dataset.i18n, valuesOf(element.dataset.i18nValues));
+const render = (slot) => (element) =>
+  slot.write(element, translate(element.dataset[slot.key], JSON.parse(element.dataset[slot.values] || "{}")));
+
+function set(slot, element, key, values) {
+  element.dataset[slot.key] = key;
+  element.dataset[slot.values] = JSON.stringify(values);
+  render(slot)(element);
 }
 
-function renderLabel(element) {
-  element.setAttribute("aria-label", translate(element.dataset.i18nLabel, valuesOf(element.dataset.i18nLabelValues)));
-}
+export const setText = (element, key, values = {}) => set(TEXT, element, key, values);
 
-export function setText(element, key, values = {}) {
-  element.dataset.i18n = key;
-  element.dataset.i18nValues = JSON.stringify(values);
-  render(element);
-}
-
-export function setLabel(element, key, values = {}) {
-  element.dataset.i18nLabel = key;
-  element.dataset.i18nLabelValues = JSON.stringify(values);
-  renderLabel(element);
-}
+export const setLabel = (element, key, values = {}) => set(LABEL, element, key, values);
 
 // An element that shows no text for now, and keeps none to write again in another language.
 export function clearText(element) {
@@ -51,6 +48,6 @@ export function clearText(element) {
 
 // Writes every text in `root` (the whole page by default) in the current language.
 export function renderTexts(root = document) {
-  root.querySelectorAll("[data-i18n]").forEach(render);
-  root.querySelectorAll("[data-i18n-label]").forEach(renderLabel);
+  root.querySelectorAll("[data-i18n]").forEach(render(TEXT));
+  root.querySelectorAll("[data-i18n-label]").forEach(render(LABEL));
 }

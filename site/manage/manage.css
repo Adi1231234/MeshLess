@@ -1,6 +1,4 @@
 /* Managing PCs: each card's "more" button, a removal's look, and what the dialogs hold. */
-a.btn { text-decoration: none; }
-.btn.danger { border: 0; color: var(--on-danger); background: var(--danger); box-shadow: none; }
 
 #devices > li { position: relative; }
 #devices .card { padding-inline-end: 64px; }

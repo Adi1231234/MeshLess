@@ -1,9 +1,9 @@
 // Each card's "more" button opens a sheet with what can be done to that PC, by its state:
 // rename it or remove it (which uninstalls MeshLess from it); keep one whose removal still waits
 // for it to connect; or take it off the list.
-import { send } from "../api.js";
-import { $ } from "../dom.js";
 import { setLabel, setText } from "../i18n/text.js";
+import { send } from "../lib/api.js";
+import { $ } from "../lib/dom.js";
 import { ask } from "./ask.js";
 import { changed } from "./changed.js";
 import { deviceStatus } from "./state.js";
