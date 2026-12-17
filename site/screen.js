@@ -4,6 +4,7 @@ import { hub } from "./api.js";
 import { $, showView } from "./dom.js";
 import { reasonOf, setText } from "./i18n/text.js";
 import { openChannel } from "./peer.js";
+import { scalePointer } from "./pointer/pointer.js";
 import { sizePicture } from "./touch/zoom.js";
 
 // The screen on show: {device, rfb, close}. Events of a screen that is no longer current are
@@ -43,8 +44,9 @@ export async function showScreen(device) {
     // message that comes before noVNC listens is lost.
     const rfb = new RFB($("screen"), link.channel);
     sizePicture(rfb);
-    // noVNC draws the PC's own pointer, whose shape the PC sends. The dot shows only while that
-    // pointer is hidden (no mouse at the PC, or before the first shape comes).
+    // noVNC draws the PC's own pointer, whose shape the PC sends, here at the picture's scale. The
+    // dot shows only while that pointer is hidden (no mouse at the PC, or before the first shape).
+    scalePointer(rfb);
     rfb.showDotCursor = true;
     rfb.addEventListener("connect", () => show(session, "live", "screen.live"));
     rfb.addEventListener("disconnect", () => show(session, "ended", "screen.screenClosed"));
