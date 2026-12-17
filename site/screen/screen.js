@@ -5,6 +5,7 @@ import { $, showView } from "../lib/dom.js";
 import { followMonitors } from "../monitors/menu.js";
 import { scalePointer } from "../pointer/pointer.js";
 import { sizePicture } from "../touch/zoom.js";
+import { onFirstPicture } from "./first-picture.js";
 import { openChannel } from "./peer.js";
 import { reconnect } from "./reconnect.js";
 
@@ -69,7 +70,9 @@ async function connect(session) {
   followMonitors(rfb); // the monitors button, for a PC with more than one
   Object.assign(session, { rfb, close: link.close });
   await new Promise((resolve, reject) => {
-    rfb.addEventListener("connect", () => {
+    // Live once the PC's picture is on show, not at noVNC's "connect", which comes before it.
+    onFirstPicture(rfb, () => {
+      if (attempt.over) return;
       attempt.live = true;
       // The keyboard goes to the PC at once, on a first open and after "Try again" alike; first,
       // so a dialog the live screen opens (touch/hint.js) hands it back here when it closes.
@@ -78,6 +81,7 @@ async function connect(session) {
       resolve();
     });
     rfb.addEventListener("disconnect", () => {
+      attempt.over = true;
       if (attempt.live) return ended("screen.screenClosed");
       link.close();
       reject(Object.assign(new Error("the screen closed before it showed"), { closed: true }));

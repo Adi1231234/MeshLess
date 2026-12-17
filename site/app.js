@@ -2,6 +2,11 @@
 // own. The address names the view (lib/route.js): opening one adds a history entry, so the
 // phone's Back button returns to the list, Forward opens it again, and a reload shows it again.
 // The hub pushes the list each time it changes (list/live.js), so it is never asked for again.
+// The parts of the page this file looks into itself (lib/markup.js): the icons, and the screen's
+// and terminal's views, whose Back and menu buttons it wires below.
+import "./icons/markup.js";
+import "./screen/markup.js";
+import "./terminal/markup.js";
 import { setupLog, showLog } from "./events/log.js";
 import { setupPicker } from "./i18n/picker.js";
 import { languageReady } from "./i18n/setup.js";

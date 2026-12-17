@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { comeBack } from "./come-back.js";
+import { AGAIN_MS, comeBack } from "./come-back.js";
 
 const pc = (fields) => ({ id: "pc", online: false, state: null, connectedAt: "2026-01-01T00:00:00.000Z", ...fields });
 const later = (minute, fields) => pc({ online: true, connectedAt: `2026-01-01T00:0${minute}:00.000Z`, ...fields });
 
-// A hub whose list shows `latest`, then pushes each of `pushes` ({record, fresh}) in turn.
+// A hub whose list shows `latest`, then pushes each of `pushes` ({record, fresh}) in turn, at
+// once. The waits it was asked for are kept.
 function hub(latest, ...pushes) {
-  const h = { asked: 0, latest: () => latest, next: async () => (h.asked++, pushes.shift()) };
+  const h = { asked: 0, waits: [], latest: () => latest };
+  h.next = async (wait) => (h.asked++, h.waits.push(wait), pushes.shift());
   return h;
 }
 
@@ -36,11 +38,29 @@ test("still listed through the socket it is leaving: it waits for a newer connec
   assert.equal(attempt.count, 2);
 });
 
-test("a change to another PC is no reason to try the same connection again", async () => {
+test("a change to another PC, pushed before the wait is over, is no reason to try again", async () => {
   const h = hub(pc({ online: true }), { record: pc({ online: true }) }, { record: later(3) });
   const attempt = tries(false, true);
   assert.equal(await comeBack(h, attempt, () => true), true);
   assert.equal(attempt.count, 2);
+  assert.equal(h.waits[0], AGAIN_MS[0]);
+  assert.ok(h.waits[1] > 0 && h.waits[1] <= AGAIN_MS[0]); // what is left of it
+});
+
+test("only the direct path dropped: the same connection is tried again, waiting longer each time", async () => {
+  const same = pc({ online: true });
+  const h = hub(same, ...Array(5).fill({ record: same, due: true }));
+  const attempt = tries(false, false, false, false, false, true);
+  assert.equal(await comeBack(h, attempt, () => true), true);
+  assert.equal(attempt.count, 6);
+  assert.deepEqual(h.waits, [...AGAIN_MS, AGAIN_MS.at(-1)]);
+});
+
+test("a PC that went offline is waited for without a timer, and its new connection starts over", async () => {
+  const h = hub(pc({ online: true }), { record: pc() }, { record: later(6) }, { record: later(6), due: true });
+  const attempt = tries(false, false, true);
+  assert.equal(await comeBack(h, attempt, () => true), true);
+  assert.deepEqual(h.waits, [AGAIN_MS[0], undefined, AGAIN_MS[0]]);
 });
 
 test("only this network dropped: the PC never left, so it tries at once", async () => {

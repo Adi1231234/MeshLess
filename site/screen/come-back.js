@@ -5,30 +5,40 @@
 // this screen. No browser needed, so it is tested in Node (come-back.test.js).
 import { standing } from "../manage/state.js";
 
-// hub.latest(): the PC's record on the list now. hub.next(): the news of the next list the hub
+// Waits between tries while the PC stays on the hub through the same connection: only the direct
+// path failed (a dropped peer connection, a pipe the PC is still restarting), which needs no news
+// from the hub to come back. The last one repeats.
+export const AGAIN_MS = [1000, 2000, 4000, 8000];
+
+// hub.latest(): the PC's record on the list now. hub.next(wait): the news of the next list the hub
 // pushes (or of the newest one pushed since the last call), {record, fresh}: the PC's record, null
 // when it is gone; fresh when the list came as the socket opened (this computer's network may have
-// just come back). Undefined once the time to wait is over. Resolves true once `attempt` has the
-// screen live again, false when it will not be (or is no longer wanted).
+// just come back). Given a wait in ms and nothing pushed by then: {record, due: true}, the record
+// as it is. Undefined once the time to wait is over. Resolves true once `attempt` has the screen
+// live again, false when it will not be (or is no longer wanted).
 export async function comeBack(hub, attempt, wanted) {
   let news = { record: hub.latest(), fresh: true };
-  let tried;
+  let tried; // the connection the last try went through
+  let failed = 0; // tries in a row that failed through it
+  let againAt = Infinity;
   while (news && wanted()) {
-    const { record, fresh } = news;
+    const { record, fresh, due } = news;
     const now = record ? standing(record) : "gone";
     if (now !== "online" && now !== "offline") return false; // removing, uninstalled, enrolled again
-    // A try that failed while the PC was listed through the same connection fails again, unless
-    // it was this side that could not reach it.
-    if (now === "online" && (fresh || record.connectedAt !== tried)) {
+    const same = now === "online" && record.connectedAt === tried;
+    if (now === "online" && (!same || fresh || due || Date.now() >= againAt)) {
+      if (!same) failed = 0;
       tried = record.connectedAt;
       try {
         await attempt();
         return true;
       } catch {
-        // Still listed through the socket it is leaving, or this network is still down.
+        // The direct path is still down, or the PC is still listed through the socket it is leaving.
       }
+      againAt = Date.now() + AGAIN_MS[Math.min(failed++, AGAIN_MS.length - 1)];
     }
-    news = wanted() ? await hub.next() : undefined;
+    const wait = now === "online" && record.connectedAt === tried ? Math.max(0, againAt - Date.now()) : undefined;
+    news = wanted() ? await hub.next(wait) : undefined;
   }
   return false;
 }

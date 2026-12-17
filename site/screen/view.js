@@ -1,6 +1,7 @@
 // The screen view's code, noVNC with it (about fifty modules): app.js imports this only when a
 // screen first opens, or once the list is on show, so the list never waits for it. Importing it
 // wires the view's controls, once.
+import "./markup.js"; // the view, which app.js has added already
 import { setupClipboard } from "../clipboard/setup.js";
 import { setupKeyCapture } from "../keyboard/capture.js";
 import { $ } from "../lib/dom.js";

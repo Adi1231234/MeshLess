@@ -12,8 +12,8 @@ export function monitorViews() {
   let view = null; // the view the viewer shows now
   let pending = 0; // requests the PC has not answered yet
 
-  // A reason 0 message showing one known monitor: the PC showing a request this viewer made
-  // before its latest one. Anything else new is All (its screens are every monitor).
+  // A reason 0 message showing one known monitor while a request is open: the PC showing a
+  // request this viewer made before its latest one. Any other is All (its screens are every monitor).
   const isAsked = (shown) => pending > 0 && shown.screens.length === 1 && all.screens.some((s) =>
     s.id === shown.screens[0].id && s.width === shown.width && s.height === shown.height);
 
@@ -29,14 +29,16 @@ export function monitorViews() {
         // A "no" carrying another view was overtaken by a monitors change, told next.
         return message.status !== 0 && pending === 0 && view && same(view, shown) ? "refused" : null;
       }
-      if (view && same(view, shown)) return null; // the PC repeating the view it shows
-      if (all && (same(all, shown) || isAsked(shown))) {
-        view = same(all, shown) ? all : shown;
+      if (isAsked(shown)) {
+        view = shown;
         return null;
       }
+      // Else it is All, even when it looks like the one monitor on show: the PC repeats a view
+      // only after a whole-picture request, which noVNC sends once, before its first message.
       const before = all;
       all = view = shown;
-      return before && (before.screens.length > 1 || shown.screens.length > 1) ? "changed" : null;
+      const changed = before && !same(before, shown);
+      return changed && (before.screens.length > 1 || shown.screens.length > 1) ? "changed" : null;
     },
     // The PC's monitors (in the All view's coordinates), primary first; none before it is known.
     monitors: () => (all ? all.screens : []),

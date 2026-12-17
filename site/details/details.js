@@ -1,6 +1,7 @@
 // A PC's details in a dialog: Windows, processor, memory, disks, network, uptime, who is signed
 // in, and the MeshLess version. Asked of the PC (`info` on its control channel) as it opens, and
 // again by Refresh (the processor's load changes).
+import "./markup.js"; // the sheet, before this looks for it
 import { i18next } from "../i18n/i18next.js";
 import { languageReady } from "../i18n/setup.js";
 import { setText } from "../i18n/text.js";

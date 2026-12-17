@@ -3,6 +3,7 @@
 // Every text is a page text as [key, values], so it follows a change of language. A name asked
 // for is a PC's unless the question says what it is (`label`, `maxLength`); a failure is a hub's
 // refusal unless the question says how to read it (`explain`).
+import "./markup.js"; // the sheets, before this looks for its own
 import { clearText, setText } from "../i18n/text.js";
 import { $ } from "../lib/dom.js";
 import { explain } from "./explain.js";

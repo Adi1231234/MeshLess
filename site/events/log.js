@@ -1,6 +1,7 @@
 // The log view: what the hub recorded, newest first, of every PC or of the one picked (GET
 // /api/events, docs/protocol.md). It shows a page of entries; "Show older" adds the page before
 // it. A new entry the hub pushes (list/live.js) goes on top the moment it is recorded.
+import "./markup.js"; // the view, before this looks for it
 import { clearText, reasonOf, setText } from "../i18n/text.js";
 import { api } from "../lib/api.js";
 import { $, showView } from "../lib/dom.js";
