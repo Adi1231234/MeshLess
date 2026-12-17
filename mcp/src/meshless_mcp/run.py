@@ -13,8 +13,10 @@ from .remote import LAUNCH, stdin_for
 
 QUICK_SECONDS = 30  # a short command of our own: a probe, device info, power, a toast
 STOP_SECONDS = 10  # for the PC to end a timed-out command once its stdin closes
-# Asks the SSH server inside MeshLess-pipe to run the command as the person at the screen.
+# Asks the SSH server inside MeshLess-pipe to run the command as the person at the screen,
+# and also to show it in a window on that screen (docs/protocol.md).
 _AS_USER = {"MESHLESS_AS": "user"}
+_SHOWN = {**_AS_USER, "MESHLESS_SHOW": "1"}
 # The runner's last line on stderr: the command's exit code, all 32 bits (remote/runner.ps1).
 _EXIT_LINE = re.compile(r"^MeshLess-exit (-?\d+)\r?\n?", re.MULTILINE)
 
@@ -51,10 +53,16 @@ async def _collect(stream: asyncssh.SSHReader, into: list[str]) -> None:
         into.append(chunk)
 
 
-async def _start(device: str, as_user: bool) -> asyncssh.SSHClientProcess:
+def _env(as_user: bool, show: bool) -> dict[str, str]:
+    if show:
+        return _SHOWN
+    return _AS_USER if as_user else {}
+
+
+async def _start(device: str, as_user: bool, show: bool = False) -> asyncssh.SSHClientProcess:
     """The command's process on `device`: its channel open, nothing sent to it yet."""
     return await channel(device, lambda conn: conn.create_process(
-        LAUNCH, env=_AS_USER if as_user else (), encoding="utf-8", errors="replace"))
+        LAUNCH, env=_env(as_user, show), encoding="utf-8", errors="replace"))
 
 
 async def _stop(proc: asyncssh.SSHClientProcess) -> None:
@@ -64,14 +72,16 @@ async def _stop(proc: asyncssh.SSHClientProcess) -> None:
         await asyncio.wait_for(proc.wait_closed(), STOP_SECONDS)
 
 
-async def run(device: str, command: str, timeout: float, as_user: bool = False) -> Reply:
+async def run(device: str, command: str, timeout: float, as_user: bool = False,
+              show: bool = False) -> Reply:
     """`command` run on `device`, as SYSTEM or, with `as_user`, as the person signed in at its screen.
+    `show` (as that person) also shows it in a window on their screen until it ends.
 
     The command's output, every stream, comes on stdout (remote/runner.ps1). stderr carries only
     the runner's own failures, shown when there is no output, and the exit code (`_exit_code`)."""
     try:
-        proc = await _start(device, as_user)
-        proc.stdin.write(stdin_for(command, as_user))  # stdin stays open: closing it stops the command
+        proc = await _start(device, as_user or show, show)
+        proc.stdin.write(stdin_for(command, as_user or show))  # stdin stays open: closing it stops the command
     except (TimeoutError, OSError, asyncssh.Error) as error:
         return _reply(f"could not reach {device}: {error}")
     output: list[str] = []
@@ -101,8 +111,8 @@ async def run(device: str, command: str, timeout: float, as_user: bool = False) 
 
 
 async def run_many(devices: list[str], command: str, timeout: float,
-                   as_user: bool = False) -> dict[str, Reply]:
+                   as_user: bool = False, show: bool = False) -> dict[str, Reply]:
     """`run` on every device at once, keyed by device: once each, however often it is named."""
     devices = list(dict.fromkeys(devices))
-    replies = await asyncio.gather(*(run(d, command, timeout, as_user) for d in devices))
+    replies = await asyncio.gather(*(run(d, command, timeout, as_user, show) for d in devices))
     return dict(zip(devices, replies, strict=True))

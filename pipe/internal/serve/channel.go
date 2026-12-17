@@ -7,19 +7,33 @@ import (
 	"net"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/bridge"
+	"github.com/Adi1231234/MeshLess/pipe/internal/control"
+	"github.com/Adi1231234/MeshLess/pipe/internal/files"
 	"github.com/Adi1231234/MeshLess/pipe/internal/session"
+	"github.com/Adi1231234/MeshLess/pipe/internal/shell"
 	"github.com/pion/webrtc/v4"
 )
 
 var errNoSSH = errors.New("ssh is off on this device: its config has no administrator keys")
 
-// serveChannel joins a data channel to what its label names: "ssh" is the SSH server inside
-// this program, "screen" a screen helper started for this viewer (an RFB server, see
-// internal/screen).
+// channels says, per label, what a data channel is joined to and how much it may queue: only a
+// screen is watched live. Other labels are not served (e.g. the client's "ready" channel).
+var channels = map[string]bridge.Window{
+	"ssh":     bridge.Bulk,
+	"screen":  bridge.Live,
+	"control": bridge.Bulk,
+	"files":   bridge.Bulk,
+	"shell":   bridge.Bulk,
+}
+
+// serveChannel joins a data channel to what its label names (docs/protocol.md): "ssh" is the
+// SSH server inside this program, "screen" a screen helper started for this viewer (an RFB
+// server, see internal/screen), "control", "files" and "shell" the site's other tools.
 func (d *device) serveChannel(dc *webrtc.DataChannel) {
 	label := dc.Label()
-	if label != "ssh" && label != "screen" {
-		return // e.g. the client's "ready" channel
+	window, ok := channels[label]
+	if !ok {
+		return
 	}
 	dc.OnOpen(func() {
 		raw, err := dc.Detach()
@@ -32,22 +46,37 @@ func (d *device) serveChannel(dc *webrtc.DataChannel) {
 			_ = raw.Close()
 			return
 		}
-		window := bridge.Bulk
-		if label == "screen" {
-			window = bridge.Live
-		}
 		go bridge.Run(dc, raw, conn, window)
 	})
 }
 
 func (d *device) open(label string) (io.ReadWriteCloser, error) {
-	if label == "screen" {
+	switch label {
+	case "screen":
 		return session.StartScreen()
+	case "shell":
+		return shell.Start()
+	case "control":
+		return served(func(c net.Conn) { control.Serve(c) }), nil
+	case "files":
+		return served(func(c net.Conn) {
+			if err := files.Serve(c); err != nil {
+				log.Printf("files: %v", err)
+			}
+		}), nil
 	}
 	if d.ssh == nil {
 		return nil, errNoSSH
 	}
+	return served(d.ssh.Serve), nil
+}
+
+// served runs serve on one end of a pipe and returns the other, for the data channel.
+func served(serve func(net.Conn)) io.ReadWriteCloser {
 	mine, theirs := net.Pipe()
-	go d.ssh.Serve(mine)
-	return theirs, nil
+	go func() {
+		serve(mine)
+		_ = mine.Close()
+	}()
+	return theirs
 }

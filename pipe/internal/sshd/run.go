@@ -3,11 +3,13 @@ package sshd
 import (
 	"fmt"
 	"io"
+	"os/exec"
 	"time"
 
 	"golang.org/x/crypto/ssh"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/session"
+	shown "github.com/Adi1231234/MeshLess/pipe/internal/show"
 )
 
 // linger is how long, once a command has ended, a program it left running may keep its output
@@ -15,14 +17,15 @@ import (
 const linger = 2 * time.Second
 
 // run starts command the way the system's own SSH server would (an empty one is a shell), as the
-// service's account or, with asUser, as the person signed in at the PC's screen. It joins
+// service's account or, with asUser, as the person signed in at the PC's screen (with show, in
+// a window on that screen as well, see internal/show). It joins
 // its standard streams to the channel, and returns its exit code once all output is sent.
 // When the client closes its side, the command's input closes too and the command decides
 // what that means; it is not killed here.
-func run(ch ssh.Channel, command string, asUser bool) int {
+func run(ch ssh.Channel, command string, asUser, show bool) int {
 	cmd := shellCommand(command)
 	if asUser {
-		release, err := session.AsUser(cmd)
+		release, err := asUserShown(cmd, show)
 		if err != nil {
 			fmt.Fprintf(ch.Stderr(), "MeshLess: cannot run as the signed-in user: %v\n", err)
 			return 127
@@ -65,6 +68,16 @@ func run(ch ssh.Channel, command string, asUser bool) int {
 	}
 	fmt.Fprintf(ch.Stderr(), "MeshLess: %v\n", err)
 	return 1
+}
+
+// asUserShown makes cmd run as the signed-in user, through show-command when show is set.
+func asUserShown(cmd *exec.Cmd, show bool) (release func(), err error) {
+	if show {
+		if err := shown.Wrap(cmd); err != nil {
+			return nil, err
+		}
+	}
+	return session.AsUser(cmd)
 }
 
 // outputs makes n output pipes, or none.
