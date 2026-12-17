@@ -57,8 +57,23 @@ here are placeholders.
 ## Installing and removing
 
 - After a service stops, Windows reports it stopped a moment before its process ends and lets
-  go of the exe; replacing the exe at once failed. The installer waits for the processes of that
-  exe.
+  go of the exe; replacing the exe at once failed. The uninstaller waits for the processes of that
+  exe before it deletes the folder.
+- Windows will not overwrite or delete an exe that a process runs, but lets it be renamed. An
+  update used to take the service out of Windows before putting the new exe in place, so an exe
+  it could not replace left the PC without MeshLess. Measured on a store PC with a process of the
+  exe that had not ended (started suspended): "Cannot create a file when that file already
+  exists", and no service. Updates now rename the old exe aside, put the new one in its name and
+  restart the service, which stays registered: with that process the update went through (the
+  renamed exe is deleted once it ends); with the exe held open without delete sharing, as a
+  scanner may, it failed and the old exe ran again; a new exe that did not start as a service
+  was swapped back for the old one.
+- A service deleted while another program has it open (as the Services window does) stays,
+  stopped, with `DeleteFlag` 1 in its registry key, until the last handle closes; it cannot be
+  started (error 1058), and kardianos/service's install says "service MeshLess-pipe already
+  exists". The old update failed so with such a handle open. One deleted while it runs goes the
+  moment it stops, when nothing else holds it. The installer stops it, and when it is still
+  there says what to close.
 - Windows PowerShell started with `DETACHED_PROCESS` (no console at all) exits at once with code
   0 and runs nothing; the uninstaller, which must outlive the service, is started with
   `CREATE_NO_WINDOW`.
@@ -94,7 +109,7 @@ default UAC, execution policy left at its default (`Restricted`).
 - Windows PowerShell 5.1 logs a script it deems suspicious, whole, as event 4104 (Warning) in
   `Microsoft-Windows-PowerShell/Operational` with no policy set, and that log is readable by every
   interactive user. The installer was logged so, with the PC's token in it. The file now carries a
-  one-time code instead, good until the PC first connects (`worker/README.md`).
+  code the hub trades for the token once (`worker/README.md`).
 - The list did not show the new PC as connected until it was reloaded; the page now waits for it
   on `GET /api/devices/connected`.
 - Removing from the site: the PC was uninstalled and off the list within 2 s;

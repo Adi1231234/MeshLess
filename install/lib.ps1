@@ -36,6 +36,14 @@ function Invoke-Checked([string] $Exe, [string[]] $Arguments) {
     if ($LASTEXITCODE) { throw "$Exe $($Arguments -join ' ') failed with exit code $LASTEXITCODE" }
 }
 
+# The innermost reason of an error: Windows' own words, which PowerShell's service cmdlets wrap
+# twice in messages of their own.
+function Get-ErrorReason([Management.Automation.ErrorRecord] $ErrorRecord) {
+    $e = $ErrorRecord.Exception
+    while ($e.InnerException) { $e = $e.InnerException }
+    $e.Message
+}
+
 # Stops in 32-bit Windows PowerShell on 64-bit Windows: it sees Program Files (x86) as
 # $env:ProgramFiles and a registry of its own, so the program and the Ctrl+Alt+Del policy would
 # land where the service's updates, its uninstaller and Windows do not look.

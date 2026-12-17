@@ -6,11 +6,13 @@ import lib from "../../../install/lib.ps1";
 import pipe from "../../../install/pipe.ps1";
 import release from "../../../install/release.ps1";
 import sas from "../../../install/sas.ps1";
+import service from "../../../install/service.ps1";
+import swap from "../../../install/swap.ps1";
 import uninstall from "../../../install/uninstall.ps1";
 
 const FILES = {
   "install.ps1": install, "lib.ps1": lib, "pipe.ps1": pipe, "release.ps1": release, "sas.ps1": sas,
-  "uninstall.ps1": uninstall,
+  "service.ps1": service, "swap.ps1": swap, "uninstall.ps1": uninstall,
 };
 
 export type Values = { hub: string; id: string; code: string; adminKey: string };
