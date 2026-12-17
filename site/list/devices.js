@@ -58,15 +58,21 @@ function showSummary(devices) {
   setText($("summary"), "list.summary", { online, count: devices.length });
 }
 
+// The list asked for last. Refreshes overlap (the button, the tab shown again, a PC that just
+// connected), and an older answer that came back after a newer one drew the list as it was before.
+let asking = null;
+
 export async function listDevices(onOpen) {
+  asking?.abort();
+  const ask = (asking = new AbortController());
   $("refresh").setAttribute("aria-busy", "true");
   try {
-    const devices = (await api("/api/devices")).sort(connectedFirst);
+    const devices = (await api("/api/devices", { signal: ask.signal })).sort(connectedFirst);
     showCards(devices, devices.map((device, index) => keptOrNew(device, index, onOpen)));
     showSummary(devices);
   } catch (error) {
-    setText($("summary"), "list.failed", { reason: reasonOf(error) });
+    if (!ask.signal.aborted) setText($("summary"), "list.failed", { reason: reasonOf(error) });
   } finally {
-    $("refresh").removeAttribute("aria-busy");
+    if (asking === ask) $("refresh").removeAttribute("aria-busy");
   }
 }

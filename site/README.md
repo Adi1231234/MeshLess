@@ -38,7 +38,8 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
 - `list/`: the PC list, one card per PC, the connected ones first (`devices.js`, `list.css`).
   The first cards take the place of the skeleton cards as they are; a refresh (the button, coming
   back to the tab or from a screen) keeps every card whose PC did not change, and only a PC added
-  later rises in, so the list never blinks.
+  later rises in, so the list never blinks. A refresh cancels the one still waiting, whose older
+  answer would otherwise draw the list as it was.
 - `app.js`: wires the two views together; opening a screen adds a history entry, so a phone's
   Back button returns to the list. It imports `screen/view.js` only once the list is on show.
   Leaving the page (a closed tab) ends the screen, so the PC's helper stops at once instead of
