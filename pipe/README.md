@@ -42,7 +42,7 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
 
 ## Layout
 
-- `internal/signal`: the WebSocket to the hub.
+- `internal/hub`: reaching the hub: the signaling WebSocket and its authenticated HTTP calls.
 - `internal/peer`: one WebRTC connection, its network filters and candidate timing.
 - `internal/bridge`: one data channel to one stream (a TCP connection or the screen helper),
   with backpressure. While a screen is watched, files and commands keep the upload line's queue
@@ -54,17 +54,18 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   configured keys get in.
 - `internal/session`: starts the screen helper in the signed-in user's session, and presses
   Ctrl+Alt+Del for it (only a service may).
-- `internal/screen`: the screen helper, `MeshLess-pipe screen-helper`: an RFB server on its stdin
-  and stdout that captures the screen and types and clicks with `SendInput`. It asks noVNC for
-  the QEMU Extended Key Event (`qemukeys.go`), so each key comes with its physical scan code and
-  is typed by it: the PC's own layout makes the character and every shortcut is the PC's
-  (Ctrl+=, Win+.). A key without one (a phone's keyboard) is typed by its keysym as before.
-  For a character in noVNC's keysym table (Cyrillic, Greek, Arabic, Hebrew...) noVNC sends the
-  old X11 keysym, not the Unicode one; `keysyms.txt` maps each back to its character. It is made
-  by `go generate` (`gen_keysyms.go`) from noVNC's own `core/input/keysymdef.js` at the version
-  the site pins. When the viewer leaves, every key and button it left down is let go.
-  Windows ignores Ctrl+Alt+Del and Win+L from `SendInput`, so the helper carries those out itself
-  (`shortcuts.go`): the service sends the first, `LockWorkStation` does the second.
+- `internal/screen`: the screen helper, `MeshLess-pipe screen-helper`: an RFB server on its
+  stdin and stdout that captures the screen; `internal/screen/input` types and clicks for it
+  with `SendInput`. It asks noVNC for the QEMU Extended Key Event (`qemukeys.go`), so each key
+  comes with its physical scan code and is typed by it: the PC's own layout makes the character
+  and every shortcut is the PC's (Ctrl+=, Win+.). A key without one (a phone's keyboard) is
+  typed by its keysym as before. For a character in noVNC's keysym table (Cyrillic, Greek,
+  Arabic, Hebrew...) noVNC sends the old X11 keysym, not the Unicode one; `input/keysyms.txt`
+  maps each back to its character. It is made by `go generate` (`input/gen_keysyms.go`) from
+  noVNC's own `core/input/keysymdef.js` at the version the site pins. When the viewer leaves,
+  every key and button it left down is let go. Windows ignores Ctrl+Alt+Del and Win+L from
+  `SendInput`, so the helper carries those out itself (`input/shortcuts.go`): the service sends
+  the first, `LockWorkStation` does the second.
 - `internal/svc`: the Windows service and its log.
 - `internal/leave`: MeshLess leaving a PC. `MeshLess-pipe report-uninstall --config FILE` tells
   the hub (with the device's token, 5 s at most); `install/uninstall.ps1` runs it first. When the
@@ -88,14 +89,14 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   the desktop image is in system memory.
 - noVNC turns on RFB's continuous updates once the server answers its pseudo-encoding with
   EndOfContinuousUpdates; from then on each change is pushed without waiting for a request.
-  Classic request and answer still work for viewers that do not ask. The helper asks for the next
-  look at the screen only after its last update was written, and the bridge reads the screen's
-  output only while under 32 KB waits in the data channel (`bridge.Live`; files and commands keep
-  a megabyte, or less while a screen is watched), so a slow link gets the newest screen and never a queue of old ones. On a fast
-  link the CPU is the limit instead, so the next look also waits until the helper's own CPU time
-  (`GetProcessTimes`) is back within half a core, and comes at most 30 times a second
-  (`pace.go`). A still moment saves up a little CPU time, so the first change after it goes out
-  at once.
+  Classic request and answer still work for viewers that do not ask. The helper asks for the
+  next look at the screen only after its last update was written, and the bridge reads the
+  screen's output only while under 32 KB waits in the data channel (`bridge.Live`; files and
+  commands keep a megabyte, or less while a screen is watched), so a slow link gets the newest
+  screen and never a queue of old ones. On a fast link the CPU is the limit instead, so the next
+  look also waits until the helper's own CPU time (`GetProcessTimes`) is back within half a
+  core, and comes at most 30 times a second (`pace.go`). A still moment saves up a little CPU
+  time, so the first change after it goes out at once.
 - Changed 64-pixel tiles become JPEG rectangles of up to 4 rows of tiles, encoded in parallel.
   While a large part of the screen keeps changing the quality drops to 40, and 300 ms after it
   stops those tiles are sent again at 80 (as KasmVNC does). Regions Windows reports as moved go
