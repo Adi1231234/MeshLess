@@ -31,22 +31,24 @@ On the Worker's own address everything but `/ws/device` and `/api/uninstalled` n
 address every request needs Cloudflare Access's signed token instead (`worker/src/access.ts`).
 
 - `GET /ws/device?id=<id>&v=<version>`: a device's socket.
-- `GET /ws/client`: a client's socket, for one connection attempt.
+- `GET /ws/client`: a client's socket (the site, `MeshLess-pipe forward`), for one connection
+  attempt.
 - `GET /api/ice`: the STUN servers, and TURN when configured, both sides use.
 - `GET /api/devices`: every device: `id`, `name`, `online`, `state` (`null`, `"removing"` or
   `"uninstalled"`), `stateAt` (ISO time or `null`), `connectedAt` (when it last connected;
   `null` when it never has with its current token) and `version` (the `v` it sent then, or
   `null`).
-- `POST /api/devices {"id"?, "name"}`: enroll a device and get its token. Without an `id` the hub
+- `POST /api/devices {"id"?, "name"}`: enroll a device and get its token. For an id that exists,
+  the old token stops working and a connection made with it closes. Without an `id` the hub
   makes a free one from the name (`Front desk` is `front-desk`, then `front-desk-2`; a name with
   no Latin letter gets `pc`, `pc-2`, ...).
 - `PATCH /api/devices?id=<id> {"name"}`: rename (trimmed, 1-64 characters, no control
   characters; `400` otherwise, `404` for an unknown id).
-- `DELETE /api/devices?id=<id>`: take it off the list. Its token stops working and its socket
-  closes; nothing is uninstalled.
-- `POST /api/devices/uninstall?id=<id>`: uninstall MeshLess from it: now when it is connected,
-  else it is `"removing"` until it next connects. `DELETE` on the same path cancels a pending one
-  (`409` when none is).
+- `DELETE /api/devices?id=<id>`: delete it from the list (the site's "delete from the list"). Its
+  token stops working and its socket closes; nothing is uninstalled.
+- `POST /api/devices/uninstall?id=<id>`: uninstall MeshLess from it (the site's "remove"): now
+  when it is connected, else it is `"removing"` until it next connects. `DELETE` on the same path
+  cancels a pending one (`409` when none is).
 - `POST /api/installer {"name"}`: enroll a PC and get its one-file installer
   (`install/README.md`); `503` without `DEVICE_HUB` and `ADMIN_KEY`.
 - `POST /api/uninstalled?id=<id>`: the device says MeshLess is leaving it. Asked for by the site,
@@ -69,8 +71,8 @@ it cannot pass on with `{"type": "error", "error": ...}`: `not JSON`, `bad messa
 The hub's own message to a device carries `"from": "hub"`: `uninstall`, which a device obeys
 from no one else. The pipe's sockets send `ping` every 25 s; Cloudflare answers `pong` without
 waking the hub. The hub closes a device's socket with `4000` when the same id connected again
-(the pipe tries again after a minute, then longer) and `4001` when the device was taken off the
-list, uninstalled or enrolled again (it tries again after an hour).
+(the pipe tries again after a minute, then longer) and `4001` when the device was deleted from
+the list, uninstalled or enrolled again (it tries again after an hour).
 
 ## Data channels
 

@@ -99,9 +99,6 @@ the lock picture do nothing.
 Keys from a computer keyboard reach the PC as physical keys (`pipe/README.md`), so the letters
 follow the PC's own layout: to type Hebrew, switch the PC's layout (Alt+Shift), not this one.
 
-The screen helper speaks first, so noVNC must take the channel in the same task it opens in:
-a message that arrives before anyone listens is lost, and the screen then stays blank.
-
 To look at the layout without a hub, serve `site/` with any static server and answer
 `GET /api/devices` with `[{"id": "a1", "name": "pc-1", "online": true, "state": null,
 "connectedAt": "2026-01-01T00:00:00Z", "version": "0.8.4"}]`.
