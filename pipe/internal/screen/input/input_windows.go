@@ -1,6 +1,7 @@
 package input
 
 import (
+	"time"
 	"unsafe"
 
 	"github.com/lxn/win"
@@ -11,10 +12,13 @@ type Injector struct {
 	pressed uint8     // the RFB buttons down now
 	held    modifiers // the keys down now
 	sendSAS func()    // Ctrl+Alt+Del: only a service may send it (see internal/session)
+	keys    pace      // key events go keyGap apart (pace.go)
 }
 
 // New makes an Injector that asks for Ctrl+Alt+Del with sendSAS.
-func New(sendSAS func()) *Injector { return &Injector{held: modifiers{}, sendSAS: sendSAS} }
+func New(sendSAS func()) *Injector {
+	return &Injector{held: modifiers{}, sendSAS: sendSAS, keys: pace{gap: keyGap, sleep: time.Sleep}}
+}
 
 // Each RFB button bit and the mouse flags for pressing and releasing it.
 var buttons = []struct {
@@ -59,7 +63,8 @@ func sendMouse(mi win.MOUSEINPUT) {
 	win.SendInput(1, unsafe.Pointer(&ev), int32(unsafe.Sizeof(ev)))
 }
 
-func sendKey(ki win.KEYBDINPUT) {
+func (in *Injector) sendKey(ki win.KEYBDINPUT) {
+	in.keys.wait(time.Now())
 	ev := win.KEYBD_INPUT{Type: win.INPUT_KEYBOARD, Ki: ki}
 	win.SendInput(1, unsafe.Pointer(&ev), int32(unsafe.Sizeof(ev)))
 }

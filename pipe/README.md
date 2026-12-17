@@ -65,7 +65,9 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   with `SendInput`. It asks noVNC for the QEMU Extended Key Event (`qemukeys.go`), so each key
   comes with its physical scan code and is typed by it: the PC's own layout makes the character
   and every shortcut is the PC's (Ctrl+=, Win+.). A key without one (a phone's keyboard) is
-  typed by its keysym. For a character in noVNC's keysym table (Cyrillic, Greek,
+  typed by its keysym. Key events go at least 8 ms apart, as a USB keyboard's do
+  (`input/pace.go`): injected all at once, Windows 11's Notepad typed two of six keys and held
+  the rest until more input came. For a character in noVNC's keysym table (Cyrillic, Greek,
   Arabic, Hebrew...) noVNC sends the old X11 keysym, not the Unicode one; `input/keysyms.txt`
   maps each back to its character. It is made by `go generate` (`input/gen_keysyms.go`) from
   noVNC's own `core/input/keysymdef.js` at the version the site's import map pins
@@ -119,4 +121,6 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   sent, so the other side never gets a candidate before the description it belongs to.
 - The SSH server is the Go team's `x/crypto/ssh` used directly: `gliderlabs/ssh`, the usual
   wrapper, had no release since 2024. When a command ends, a program it left running may still
-  hold its output open; `exec.Cmd.WaitDelay` (2 s) stops waiting for that program.
+  hold its output open: once the command has ended, the output may keep the server waiting 2 s in
+  all before it is cut (`sshd/output.go`). Time the client takes to read does not count, so a
+  slow link gets the last output too; `exec.Cmd.WaitDelay` counted it and lost that output.

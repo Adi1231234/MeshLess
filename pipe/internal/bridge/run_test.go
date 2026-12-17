@@ -11,8 +11,8 @@ import (
 )
 
 // connected returns the two ends of a data channel between two peer connections in this
-// process, both detached.
-func connected(t *testing.T) (dc *webrtc.DataChannel, near, far io.ReadWriteCloser) {
+// process, both detached, and the peer connections they are on.
+func connected(t *testing.T) (dc *webrtc.DataChannel, near, far io.ReadWriteCloser, pcs [2]*webrtc.PeerConnection) {
 	t.Helper()
 	var se webrtc.SettingEngine
 	se.DetachDataChannels()
@@ -42,7 +42,7 @@ func connected(t *testing.T) (dc *webrtc.DataChannel, near, far io.ReadWriteClos
 		t.Fatal("the data channel did not open")
 	}
 	near, _ = dc.Detach()
-	return dc, near, <-farEnd
+	return dc, near, <-farEnd, [2]*webrtc.PeerConnection{a, b}
 }
 
 // exchange gives each side the other's full description, candidates included.
@@ -92,7 +92,7 @@ func tcpPair(t *testing.T) (net.Conn, net.Conn) {
 
 // Run carries a stream both ways, a whole message of the largest size at a time.
 func TestRunCarriesBothWays(t *testing.T) {
-	dc, near, far := connected(t)
+	dc, near, far, _ := connected(t)
 	stream, conn := tcpPair(t)
 	go Run(dc, near, conn, Bulk)
 

@@ -74,7 +74,8 @@ OpenSSH Server. The screen is inside `MeshLess-pipe` too.
 From the site: "remove" on the PC's card (`worker/README.md`). The service then starts
 `uninstall.ps1`, which the installer keeps beside the program (`C:\Program Files\MeshLess`, with
 `lib.ps1`, `pipe.ps1` and `service.ps1`), in a process of its own; its output goes to
-`MeshLess-uninstall.log` in the system's temporary folder.
+`uninstall.log` in a new folder `MeshLess-uninstall-<random>` of the system's temporary folder
+(`C:\Windows\SystemTemp` on Windows 11), which only administrators may open.
 
 At the PC, in a terminal opened as administrator, not through a MeshLess command (the command
 would end with the service that runs it):

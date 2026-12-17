@@ -116,6 +116,11 @@ default UAC, execution policy left at its default (`Restricted`).
   on `GET /api/devices/connected`.
 - Removing from the site: the PC was uninstalled and off the list within 2 s;
   `MeshLess-uninstall.log` in `C:\Windows\SystemTemp` (SYSTEM's temporary folder on Windows 11).
+  Where Windows has no `GetTempPath2`, SYSTEM's temporary folder is `C:\Windows\Temp`, in which
+  every user may create files: a log under a fixed name there could be planted first as a link to
+  a file SYSTEM then overwrites. The log is now `uninstall.log` in a new
+  `MeshLess-uninstall-<random>` folder there that only administrators may open
+  (`pipe/internal/leave/logfile_windows.go`).
 - Uninstalling at the PC: `uninstall.ps1` run in an administrator terminal stops at "running
   scripts is disabled on this system"; with `powershell -ExecutionPolicy Bypass -File` it told the
   hub, removed everything, and the list showed the PC as uninstalled with the time.
