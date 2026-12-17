@@ -2,6 +2,7 @@ package screen
 
 import (
 	"image"
+	"unsafe"
 
 	"github.com/kbinani/screenshot"
 	"golang.org/x/sys/windows"
@@ -41,4 +42,33 @@ func (d *desk) follow() bool {
 func (d *desk) capture() (*image.RGBA, error) {
 	w, h := screenSize()
 	return screenshot.Capture(0, 0, w, h)
+}
+
+// userDesktop is the person's own desktop; the others in the window station are the sign-in
+// and UAC screens (the secure desktop, "Winlogon").
+const userDesktop = "Default"
+
+// attachUserDesktop puts the calling thread, which has no window yet, on the person's desktop
+// whichever desktop is showing.
+func attachUserDesktop() error {
+	name, _ := windows.UTF16PtrFromString(userDesktop)
+	h, _, err := procOpenDesktop.Call(uintptr(unsafe.Pointer(name)), 0, 0, windows.GENERIC_ALL)
+	if h == 0 {
+		return err
+	}
+	if ok, _, err := procSetThreadDesktop.Call(h); ok == 0 {
+		_, _, _ = procCloseDesktop.Call(h)
+		return err
+	}
+	return nil
+}
+
+// userDesktopShowing reports whether the person's desktop has the input, not the secure one.
+func userDesktopShowing() bool {
+	h, _, _ := procOpenInputDesktop.Call(0, 0, windows.GENERIC_ALL)
+	if h == 0 {
+		return false
+	}
+	defer func() { _, _, _ = procCloseDesktop.Call(h) }()
+	return objectName(h) == userDesktop
 }

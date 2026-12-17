@@ -1,6 +1,7 @@
 // The screen view's code, noVNC with it (about fifty modules): app.js imports this only when a
 // screen first opens, or once the list is on show, so the list never waits for it. Importing it
 // wires the view's controls, once.
+import { setupClipboard } from "../clipboard/setup.js";
 import { setupKeyCapture } from "../keyboard/capture.js";
 import { $ } from "../lib/dom.js";
 import { setupTouch } from "../touch/setup.js";
@@ -22,3 +23,4 @@ keepFocusOnScreen(focusScreen, [$("win-menu")]);
 keepLocalWinKey();
 setupTouch(currentRfb);
 setupTyping(currentRfb);
+setupClipboard(currentRfb);

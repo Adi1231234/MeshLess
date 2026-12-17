@@ -13,6 +13,7 @@ var (
 	procOpenWindowStation         = user32.NewProc("OpenWindowStationW")
 	procSetProcessWindowStation   = user32.NewProc("SetProcessWindowStation")
 	procOpenInputDesktop          = user32.NewProc("OpenInputDesktop")
+	procOpenDesktop               = user32.NewProc("OpenDesktopW")
 	procSetThreadDesktop          = user32.NewProc("SetThreadDesktop")
 	procCloseDesktop              = user32.NewProc("CloseDesktop")
 	procGetUserObjectInformation  = user32.NewProc("GetUserObjectInformationW")

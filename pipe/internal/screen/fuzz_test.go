@@ -20,6 +20,8 @@ func FuzzViewerMessages(f *testing.F) {
 		{clientQEMU, qemuExtendedKey, 0, 1, 0, 0, 0, 0x61, 0, 0, 0, 0x1e},
 		{clientEnableContinuous, 1, 0, 0, 0, 0, 0, 64, 0, 64},
 		{clientCutText, 0, 0, 0, 0xff, 0xff, 0xff, 0xff},
+		{clientCutText, 0, 0, 0, 0xff, 0xff, 0xff, 0xf8, 0x1f, 0, 0, 1, 0, 0, 0, 0}, // noVNC's caps
+		{clientCutText, 0, 0, 0, 0xff, 0xff, 0xff, 0xf6, 0x10, 0, 0, 1, 0x78, 0x9c}, // a cut Provide
 		{clientSetPixelFormat},
 	} {
 		f.Add(seed)

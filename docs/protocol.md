@@ -108,6 +108,18 @@ A client opens channels on the direct connection by label:
   and is renamed over it with `posix-rename@openssh.com` once complete, which pkg/sftp offers and
   serves with Go's `os.Rename` (it replaces an existing file; plain SFTP rename refuses to).
 - `screen`: RFB (VNC) from a screen helper started for that channel in the signed-in session.
+  Its clipboard is RFB's Extended Clipboard (pseudo-encoding `0xC0A1E5CE`,
+  [rfbproto](https://github.com/rfbproto/rfbproto/blob/master/rfbproto.rst#extended-clipboard-pseudo-encoding)),
+  plain text only: UTF-8, CR LF line ends, a terminating NUL, at most 1 MiB. The helper answers
+  every SetEncodings that lists it with *caps*: text, every action, 0 bytes sent unasked. A copy
+  at the PC: the helper sends *notify*, the viewer *request*, the helper *provide*. A paste from
+  the viewer: the viewer sends *notify* and then the paste keys, the helper *request*, the viewer
+  *provide*; the helper holds the key and pointer events that come after a *notify* until its
+  *provide* has reached the PC's clipboard (2 s at most), so the keys paste the new text. Not
+  announced: what the clipboard held when the viewer came, a clipboard left with no text, and
+  text the helper set itself. While the secure desktop shows (lock, sign-in, UAC) the clipboard
+  is neither read nor set. The original ClientCutText (ISO 8859-1) is taken too; a viewer
+  without the extension is never sent the PC's clipboard.
 - `ready`: `forward`'s own, so the offer has a data section and it knows when the path is up.
   The device ignores it and any other label.
 
