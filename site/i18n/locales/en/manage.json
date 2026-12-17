@@ -17,7 +17,7 @@
       "copied": "Copied",
       "allow": "Allow the Windows permission window. When the installation ends, the computer shows in the list as connected.",
       "downloads": "The line assumes the file is in the Downloads folder. If it is somewhere else, change the path in it.",
-      "offline": "Until the file runs, the computer shows in the list as not connected.",
+      "offline": "Until the file runs, the computer shows in the list as never connected.",
       "secret": "The file holds this computer's secret key. Delete it after the installation."
     },
     "rename": {
@@ -37,7 +37,8 @@
     "forget": {
       "title": "Delete {{name}} from the list?",
       "uninstalled": "MeshLess is already uninstalled from this computer.",
-      "installed": "MeshLess stays installed on the computer, but it can no longer connect.",
+      "never": "This computer never connected. The file that installs it stops working.",
+      "installed": "If MeshLess is still installed on the computer, it stays installed, and the computer can no longer be reached from here.",
       "confirm": "Delete from the list"
     },
     "menu": {
@@ -57,7 +58,8 @@
     "state": {
       "uninstalled": "Uninstalled at the computer on {{at, datetime(dateStyle: short; timeStyle: short)}}",
       "removingNow": "Uninstalling MeshLess...",
-      "removingLater": "Will be removed when it connects"
+      "removingLater": "Will be removed when it connects",
+      "never": "Never connected"
     }
   }
 }

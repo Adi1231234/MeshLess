@@ -40,9 +40,11 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
 - `manage/`: managing PCs. `add-pc.js`: the "add a PC" button: a name, then the hub's one-file
   installer is downloaded (`worker/README.md`) and a dialog shows the one Win+R line that runs it.
   `actions.js`: each card's "more" button: rename, remove (uninstalls MeshLess from the PC), keep
-  a PC whose removal is still waiting, or take it off the list. `ask.js`: the one dialog every
+  a PC whose removal is still waiting, or take it off the list (always offered for a PC that is
+  not connected, and the only way out for one that never connected). `ask.js`: the one dialog every
   question uses (a native `<dialog>`: Enter confirms, Esc cancels, a refusal shows in it).
-  `state.js`: a card's line for a PC: connected or not, being removed, or uninstalled at the PC
+  `state.js`: where a PC stands and its card's line: connected or not, never connected, being
+  removed, or uninstalled at the PC
   (date and time formatted by i18next in the page's language). `explain.js`: the hub's refusals
   in the page's words. `changed.js`: the event that reloads the list. `manage.css`: its look;
   dialogs open from the bottom on a phone.

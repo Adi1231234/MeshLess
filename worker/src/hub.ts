@@ -10,6 +10,7 @@ import { reply } from "./reply";
 import { type Peer, relay, sendJson } from "./signal";
 
 const body = (request: Request): Promise<Body> => request.json<Body>().catch(() => ({}));
+const isoTime = (time: number | null) => (time === null ? null : new Date(time).toISOString());
 
 export class Hub extends DurableObject<Env> {
   private devices: Registry;
@@ -60,6 +61,7 @@ export class Hub extends DurableObject<Env> {
     if (!(await this.isDevice(request, id))) return reply.unauthorized();
     for (const old of this.sockets(id)) old.close(4000, "replaced by a newer connection");
     const response = this.accept(`device:${id}`);
+    this.devices.connected(id);
     this.removal.connected(id);
     return response;
   }
@@ -82,7 +84,7 @@ export class Hub extends DurableObject<Env> {
   private list() {
     return this.devices.all().map((d) => ({
       id: d.id, name: d.name, online: this.sockets(d.id).length > 0,
-      state: d.state, stateAt: d.state_at === null ? null : new Date(d.state_at).toISOString(),
+      state: d.state, stateAt: isoTime(d.state_at), connectedAt: isoTime(d.connected_at),
     }));
   }
 

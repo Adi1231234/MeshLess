@@ -1,12 +1,13 @@
-// Each card's "more" button opens a sheet with what can be done to that PC, by its state:
+// Each card's "more" button opens a sheet with what can be done to that PC, by where it stands:
 // rename it or remove it (which uninstalls MeshLess from it); keep one whose removal still waits
-// for it to connect; or take it off the list.
+// for it to connect; or take it off the list, which a PC that is not connected (gone, perhaps)
+// always offers, and one that never connected offers instead of removing it.
 import { setLabel, setText } from "../i18n/text.js";
 import { send } from "../lib/api.js";
 import { $ } from "../lib/dom.js";
 import { ask } from "./ask.js";
 import { changed } from "./changed.js";
-import { deviceStatus } from "./state.js";
+import { deviceStatus, standing } from "./state.js";
 
 const at = (route, device) => `${route}?id=${encodeURIComponent(device.id)}`;
 const named = (key, device) => [key, { name: device.name }];
@@ -27,17 +28,26 @@ const keep = (device) => ask({
   action: () => send(at("/api/devices/uninstall", device), "DELETE"),
 });
 
+const FORGET_TEXTS = { uninstalled: "manage.forget.uninstalled", never: "manage.forget.never" };
+
 const forget = (device) => ask({
   title: named("manage.forget.title", device),
-  text: [device.state === "uninstalled" ? "manage.forget.uninstalled" : "manage.forget.installed"],
+  text: [FORGET_TEXTS[standing(device)] ?? "manage.forget.installed"],
   confirm: ["manage.forget.confirm"], danger: true,
   action: () => send(at("/api/devices", device), "DELETE"),
 });
 
+const RENAME = ["manage.menu.rename", rename];
+const REMOVE = ["manage.menu.remove", remove, "danger"];
+const FORGET_ONLY = ["manage.menu.forgetOnly", forget, "danger"];
+const FORGET = ["manage.menu.forget", forget, "danger"];
+
 const ACTIONS = {
-  none: [["manage.menu.rename", rename], ["manage.menu.remove", remove, "danger"]],
-  removing: [["manage.menu.keep", keep], ["manage.menu.forgetOnly", forget, "danger"]],
-  uninstalled: [["manage.menu.forget", forget, "danger"]],
+  online: [RENAME, REMOVE],
+  offline: [RENAME, REMOVE, FORGET_ONLY],
+  never: [RENAME, FORGET],
+  removing: [["manage.menu.keep", keep], FORGET_ONLY],
+  uninstalled: [FORGET],
 };
 
 function actionButton(device, [label, act, kind = ""]) {
@@ -53,7 +63,7 @@ function actionButton(device, [label, act, kind = ""]) {
 function openMenu(device) {
   $("pc-menu-title").textContent = device.name;
   setText($("pc-menu-state"), ...deviceStatus(device));
-  $("pc-menu-actions").replaceChildren(...ACTIONS[device.state ?? "none"].map((a) => actionButton(device, a)));
+  $("pc-menu-actions").replaceChildren(...ACTIONS[standing(device)].map((a) => actionButton(device, a)));
   $("pc-menu").showModal();
 }
 
