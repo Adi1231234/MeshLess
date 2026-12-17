@@ -2,6 +2,7 @@
 // keyboard; a key at the start of the row opens or closes the phone's keyboard alone. Both
 // close when the screen stops being live.
 import { $ } from "../dom.js";
+import { readKeys } from "./hardware-keys.js";
 import { pressKey, releaseModifiers, toggleModifier } from "./modifiers.js";
 import { readTyping } from "./phone-keyboard.js";
 import { renderSoftKeys } from "./softkeys.js";
@@ -24,6 +25,8 @@ export function setupTyping(currentRfb) {
   $("keyboard").onclick = () => open(row.hidden);
   $("phone-keyboard").onclick = () => (typing() ? field.blur() : field.focus());
   readTyping(field, press);
+  readKeys(field, (keysym, code, down) => currentRfb()?.sendKey(keysym, code, down),
+    () => releaseModifiers(currentRfb()));
   renderSoftKeys(row, (key, button) => {
     if (key.latch) return toggleModifier(currentRfb(), key.keysym, button);
     if (!key.ctrlAltDel) return press(key.keysym);

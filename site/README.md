@@ -17,7 +17,10 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   keyboard types into, read by how its text changes (on-screen keyboards do not report keys),
   each character sent as its keysym and a new line as Return; a row of keys a phone lacks (Esc,
   Tab, Ctrl/Alt/Win that latch for the next key, arrows, Del, Ctrl+Alt+Del, F1-F12); and the
-  view kept above the phone's keyboard (`visualViewport`, `interactive-widget`).
+  view kept above the phone's keyboard (`visualViewport`, `interactive-widget`). A keyboard that
+  names its keys (Bluetooth) is read by noVNC's own `Keyboard` on the same field, as noVNC's
+  client does (`hardware-keys.js`): it sends each key it names, arrows and F-keys too, and stops
+  the event, so the text path sees no change and never sends that key again.
 - `devices.js`: the PC list, one card per PC, the connected ones first.
 - `app.js`: wires the two views together; opening a screen adds a history entry, so a phone's
   Back button returns to the list. `fullscreen.js`: the full-screen button (hidden where the
