@@ -54,7 +54,12 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
 - `internal/session`: starts the screen helper in the signed-in user's session, and presses
   Ctrl+Alt+Del for it (only a service may).
 - `internal/screen`: the screen helper, `MeshLess-pipe screen-helper`: an RFB server on its stdin
-  and stdout that captures the screen and types and clicks with `SendInput`.
+  and stdout that captures the screen and types and clicks with `SendInput`. It asks noVNC for
+  the QEMU Extended Key Event (`qemukeys.go`), so each key comes with its physical scan code and
+  is typed by it: the PC's own layout makes the character and every shortcut is the PC's
+  (Ctrl+=, Win+.). A key without one (a phone's keyboard) is typed by its keysym as before.
+  Windows ignores Ctrl+Alt+Del and Win+L from `SendInput`, so the helper carries those out itself
+  (`shortcuts.go`): the service sends the first, `LockWorkStation` does the second.
 - `internal/svc`: the Windows service and its log.
 
 ## Findings that shaped it

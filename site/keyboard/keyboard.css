@@ -1,0 +1,10 @@
+/* The "all shortcuts to the PC" button, lit while on, and the hint it shows when turned on. */
+#keys[aria-pressed="true"] { color: #fff; border-color: transparent; background: var(--brand); }
+
+.keys-hint {
+  position: absolute; inset-block-end: 24px; inset-inline: 16px; width: fit-content; margin: 0 auto;
+  padding: 10px 16px; border-radius: 14px; font-size: 15px; text-align: center;
+  color: #eef0ff; background: #0b0d18e6; box-shadow: var(--shadow); pointer-events: none; z-index: 1;
+  animation: keys-hint-out .4s 4s forwards; /* the delay holds even with reduced motion */
+}
+@keyframes keys-hint-out { to { opacity: 0; } }

@@ -6,7 +6,8 @@ import { leaveFullscreen, setupFullscreen } from "./fullscreen.js";
 import { setupPicker } from "./i18n/picker.js";
 import { setupLanguage } from "./i18n/setup.js";
 import { setText } from "./i18n/text.js";
-import { ctrlAltDel, endScreen, retryScreen, showScreen } from "./screen.js";
+import { setupKeyCapture } from "./keyboard/capture.js";
+import { ctrlAltDel, endScreen, focusScreen, retryScreen, showScreen } from "./screen.js";
 
 function greet() {
   const hour = new Date().getHours();
@@ -39,5 +40,6 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && document.body.dataset.view === "list") refresh();
 });
 setupFullscreen();
+setupKeyCapture(focusScreen);
 greet();
 refresh();

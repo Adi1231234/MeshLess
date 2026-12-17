@@ -20,12 +20,11 @@ var specialKeys = map[uint32]key{
 	0xff53: {vk: 0x27, extended: true}, 0xff54: {vk: 0x28, extended: true}, // Right Down
 	0xffe1: {vk: 0xa0}, 0xffe2: {vk: 0xa1}, 0xffe3: {vk: 0xa2}, 0xffe4: {vk: 0xa3, extended: true}, // Shift, Control
 	0xffe9: {vk: 0xa4}, 0xffea: {vk: 0xa5, extended: true}, 0xfe03: {vk: 0xa5, extended: true}, // Alt, AltGr
+	0xffe7: {vk: 0xa4}, 0xffe8: {vk: 0xa5, extended: true}, // Meta: noVNC's name for an Alt key the browser calls Meta
 	0xffeb: {vk: 0x5b, extended: true}, 0xffec: {vk: 0x5c, extended: true}, 0xff67: {vk: 0x5d, extended: true}, // Win Menu
 	0xff8d: {vk: 0x0d, extended: true}, 0xffaa: {vk: 0x6a}, 0xffab: {vk: 0x6b}, // keypad Enter * +
 	0xffad: {vk: 0x6d}, 0xffae: {vk: 0x6e}, 0xffaf: {vk: 0x6f, extended: true}, // keypad - . /
 }
-
-const keysymDelete = 0xffff
 
 // keyFor turns a keysym into a key. Letters and digits are virtual keys when a shortcut needs
 // them (and digits always, for PIN boxes); other characters are typed as themselves, whatever

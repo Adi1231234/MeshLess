@@ -43,8 +43,17 @@ sign-in reach it, and the hub checks Access's signed token on every request from
 (`worker/src/access.ts`). The page holds no key of its own. On the hub's other address it is not
 served at all.
 
+`keyboard/`: the "all shortcuts to the PC" button. It enters full screen and calls
+`navigator.keyboard.lock()` (the Keyboard Lock API, Chrome and Edge only; hidden elsewhere), so
+Win, Alt+Tab, Ctrl+W, F5 and Esc go to the PC. The lock holds only in full screen; holding Esc for
+two seconds leaves both. On a Windows computer, Ctrl+Alt+Del and Win+L stay with it whatever a
+page does (the Ctrl+Alt+Del button sends the first).
+
 The Ctrl+Alt+Del button is what opens the PIN box on a locked PC; plain keys and clicks on
 the lock picture do nothing.
+
+Keys from a computer keyboard reach the PC as physical keys (`pipe/README.md`), so the letters
+follow the PC's own layout: to type Hebrew, switch the PC's layout (Alt+Shift), not this one.
 
 The screen helper speaks first, so noVNC must take the channel in the same task it opens in:
 a message that arrives before anyone listens is lost, and the screen then stays blank.
