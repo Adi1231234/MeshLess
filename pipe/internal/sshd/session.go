@@ -9,16 +9,18 @@ import (
 
 // asUserEnv, set to "user" on a session before its command, runs that command as the person
 // signed in at the PC's screen instead of as the service's own account. SFTP is not affected.
-// showEnv, set to "1" as well, also shows the command in a window on that person's screen.
+// showEnv, set to "1" as well, also shows the command in a window on that person's screen,
+// titled with titleEnv when set (the command as the client wrote it), else the command line.
 const (
 	asUserEnv = "MESHLESS_AS"
 	showEnv   = "MESHLESS_SHOW"
+	titleEnv  = "MESHLESS_TITLE"
 )
 
 // serveSession waits for the one thing a session asks for: a command, a shell or SFTP.
 func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 	defer ch.Close()
-	asUser, show := false, false
+	var as runAs
 	for req := range reqs {
 		switch req.Type {
 		case "exec":
@@ -28,11 +30,11 @@ func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 				continue
 			}
 			_ = req.Reply(true, nil)
-			exit(ch, run(ch, reqs, payload.Command, asUser, show))
+			exit(ch, run(ch, reqs, payload.Command, as))
 			return
 		case "shell":
 			_ = req.Reply(true, nil)
-			exit(ch, run(ch, reqs, "", asUser, show))
+			exit(ch, run(ch, reqs, "", as))
 			return
 		case "subsystem":
 			var payload struct{ Name string }
@@ -43,15 +45,17 @@ func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 				return
 			}
 		case "env":
-			// Accepted; only asUserEnv and showEnv mean anything: commands get their account's
-			// environment.
+			// Accepted; only asUserEnv, showEnv and titleEnv mean anything: commands get their
+			// account's environment.
 			var payload struct{ Name, Value string }
 			if ssh.Unmarshal(req.Payload, &payload) == nil {
 				switch payload.Name {
 				case asUserEnv:
-					asUser = payload.Value == "user"
+					as.user = payload.Value == "user"
 				case showEnv:
-					show = payload.Value == "1"
+					as.show = payload.Value == "1"
+				case titleEnv:
+					as.title = payload.Value
 				}
 			}
 			_ = req.Reply(true, nil)

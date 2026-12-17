@@ -29,6 +29,7 @@ type source struct {
 	fresh bool // dup has not given a picture yet
 	noDup bool
 	gdiAt time.Time
+	told  string // the way of capturing last logged
 }
 
 // look waits up to wait for one change on the monitor; there is no picture if the time ran out.
@@ -44,6 +45,9 @@ func (s *source) look(wait time.Duration) (*image.RGBA, []dup.Move) {
 		return img, nil
 	}
 	img, moves, changed, err := s.dup.Next(wait)
+	if err == nil {
+		s.tell("Desktop Duplication", nil)
+	}
 	switch {
 	case err != nil && s.fresh: // it failed at once: no use opening another right away
 		s.useGDI(err)
@@ -74,7 +78,20 @@ func (s *source) open() {
 func (s *source) useGDI(err error) {
 	s.reset()
 	s.noDup = true
-	fmt.Fprintf(os.Stderr, "Desktop Duplication of %v: %v; using GDI\n", s.rect, err) // logged by the service
+	s.tell("GDI", err)
+}
+
+// tell logs the way the monitor is captured when it changes: as the capture starts, and on a
+// fallback to GDI or a return from it, not for each new duplication of the same way.
+func (s *source) tell(way string, why error) {
+	if way == s.told {
+		return
+	}
+	s.told = way
+	if why != nil {
+		way += fmt.Sprintf(" (Desktop Duplication: %v)", why)
+	}
+	fmt.Fprintf(os.Stderr, "capture of %v: %s\n", s.rect, way) // logged by the service
 }
 
 func (s *source) reset() {

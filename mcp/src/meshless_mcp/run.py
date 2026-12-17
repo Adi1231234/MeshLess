@@ -56,11 +56,12 @@ async def run(device: str, command: str, timeout: float, as_user: bool = False,
 
     The command's output, every stream, comes on stdout (remote/runner.ps1). stderr carries only
     the runner's own failures, shown when there is no output, and the exit code (`_exit_code`)."""
+    shown = command if show else None
     try:
-        proc, ahead = await spare.take(device, as_user or show, show)
+        proc, ahead = await spare.take(device, as_user or show, shown)
         reply = await _run_in(proc, device, command, timeout)
         if reply is None and ahead:  # started ahead for a session no longer at the screen
-            reply = await _run_in(await spare.fresh(device, as_user or show, show), device, command, timeout)
+            reply = await _run_in(await spare.fresh(device, as_user or show, shown), device, command, timeout)
     except (TimeoutError, OSError, asyncssh.Error) as error:
         return _reply(f"could not reach {device}: {error}")
     return reply or _reply(f"Not run: the session at {device}'s screen changed as it started. Run it again.")

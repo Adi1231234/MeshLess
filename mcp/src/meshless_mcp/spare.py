@@ -18,9 +18,12 @@ from .remote import LAUNCH, runner_line
 
 IDLE_SECONDS = 600
 # Asks the SSH server inside MeshLess-pipe to run the command as the person at the screen,
-# and also to show it in a window on that screen (docs/protocol.md).
+# and also to show it in a window on that screen, titled with the command (docs/protocol.md).
 _AS_USER = {"MESHLESS_AS": "user"}
 _SHOWN = {**_AS_USER, "MESHLESS_SHOW": "1"}
+# The pipe shows only the start of a title; more is not sent, so a long command's title stays far
+# inside one SSH packet.
+TITLE_CHARS = 1000
 
 
 class _Ahead(NamedTuple):
@@ -32,26 +35,27 @@ _ahead: dict[tuple[str, bool], _Ahead] = {}
 _held = Held()
 
 
-def _env(as_user: bool, show: bool) -> dict[str, str]:
-    if show:
-        return _SHOWN
+def _env(as_user: bool, show: str | None) -> dict[str, str]:
+    if show is not None:
+        return {**_SHOWN, "MESHLESS_TITLE": show[:TITLE_CHARS]}
     return _AS_USER if as_user else {}
 
 
-async def fresh(device: str, as_user: bool, show: bool = False) -> asyncssh.SSHClientProcess:
+async def fresh(device: str, as_user: bool, show: str | None = None) -> asyncssh.SSHClientProcess:
     """A new PowerShell on `device`, its runner sent: it gets ready, then waits for the command.
-    `show` (as the person at the screen) shows it in a window on their screen until it ends."""
+    `show`, the command, (as the person at the screen) shows it in a window on their screen titled
+    with it until it ends; None does not."""
     proc = await channel(device, lambda conn: conn.create_process(
         LAUNCH, env=_env(as_user, show), encoding="utf-8", errors="replace"))
-    proc.stdin.write(runner_line(as_user or show))
+    proc.stdin.write(runner_line(as_user or show is not None))
     return proc
 
 
-async def take(device: str, as_user: bool, show: bool = False) -> tuple[asyncssh.SSHClientProcess, bool]:
+async def take(device: str, as_user: bool, show: str | None = None) -> tuple[asyncssh.SSHClientProcess, bool]:
     """A PowerShell waiting for a command on `device`, and whether it was started ahead. One that
     could not start, or ended since (its connection was lost), is replaced by a new one. One to
     show is never started ahead: its window would be on the screen before its command."""
-    if show:
+    if show is not None:
         return await fresh(device, True, show), False
     key = (device, as_user)
     ahead = _ahead.pop(key, None)

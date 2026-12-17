@@ -46,10 +46,12 @@ func watchOutputs(l layout.Layout, shots chan<- shot) ([]chan<- bool, func()) {
 }
 
 // watchOutput answers each ask with one look at the monitor at rect. It never unlocks its
-// thread, so the thread, attached to a desktop, ends with it.
+// thread, so the thread, attached to a desktop, ends with it, and then that desktop's handle
+// is closed.
 func watchOutput(i int, rect image.Rectangle, asks <-chan bool, shots chan<- shot) {
 	runtime.LockOSThread()
 	s := source{rect: rect}
+	defer s.desk.closeWhenThreadEnds()
 	defer s.reset()
 	for now := range asks {
 		wait := dupWait

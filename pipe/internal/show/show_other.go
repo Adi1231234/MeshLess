@@ -11,7 +11,7 @@ import (
 )
 
 // Wrap is Windows only.
-func Wrap(*exec.Cmd) error { return errors.New("showing a command is served on Windows only") }
+func Wrap(*exec.Cmd, string) error { return errors.New("showing a command is served on Windows only") }
 
 // Main is Windows only.
 func Main([]string) int {

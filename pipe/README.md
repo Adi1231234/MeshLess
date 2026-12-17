@@ -64,7 +64,9 @@ message boundaries, so `shell` frames written back to back may arrive as one.
   configured keys get in. `MESHLESS_SHOW=1` also shows the command on that person's screen:
   `internal/show` runs it through `MeshLess-pipe show-command` (hidden, as the user), which
   starts `show-here` in a console window on `winsta0\default` (Go's exec cannot name the
-  desktop) that runs the command and copies its output to that window and back to SSH.
+  desktop) that runs the command and copies its output to that window and back to SSH. The
+  window is titled with `MESHLESS_TITLE` (the command the MCP was asked for, not its
+  PowerShell wrapper), else the command line.
   A channel closed before its command ends ends the command (`cut.go`).
 - `internal/job`: runs a command in a Windows job, to end it with everything it started, or to
   let go of them once it ended.
@@ -114,7 +116,9 @@ message boundaries, so `shell` frames written back to back may arrive as one.
   `kirides/go-d3d`, MIT, pure Go): it waits for a change instead of looking every 100 ms. Where
   it is not available (no graphics driver, a monitor on a second graphics adapter, the secure
   desktop for a helper that is not SYSTEM) that monitor falls back to `kbinani/screenshot` (GDI)
-  every 100 ms, and tries again when the desktop or the monitors change. go-d3d's own
+  every 100 ms, and tries again when the desktop or the monitors change. Each monitor's capture
+  logs the way it captures (with why Desktop Duplication was not used) as it starts and when
+  that way changes, not on each new duplication. go-d3d's own
   `OutputDuplicator` is not used: it hides the move rectangles, prints to stderr (the helper's
   channel to the service) and busy-loops when the desktop image is in system memory.
 - Each monitor has its own capture on its own thread (`watch_windows.go`), and `compose.go` puts
@@ -123,8 +127,10 @@ message boundaries, so `shell` frames written back to back may arrive as one.
   The pace below counts the whole process, so all monitors share half a core. A turned monitor
   (portrait) is turned back in `dup/rotate.go` and sends no moves; this, and more than one
   monitor, are tested only with fake monitors, since every PC at hand has one landscape monitor.
-  When the monitors change the captures are started again on new threads; each old thread keeps
-  its desktop handle until the helper ends.
+  When the monitors change the captures are started again on new threads. Windows does not
+  close a desktop a thread is on, so each old thread's desktop handle is closed once that
+  thread has ended (`desk_windows.go`); `watch_windows_test.go` counts the helper's desktop
+  handles across monitor changes.
 - noVNC turns on RFB's continuous updates once the server answers its pseudo-encoding with
   EndOfContinuousUpdates; from then on each change is pushed without waiting for a request.
   Classic request and answer still work for viewers that do not ask. The helper asks for the

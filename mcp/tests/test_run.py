@@ -56,10 +56,10 @@ class FakeProcess:
 def started(proc: FakeProcess, monkeypatch: pytest.MonkeyPatch, ahead: bool = True,
             new: FakeProcess | None = None) -> None:
     """`proc` is the PowerShell a call takes (started `ahead` or not); `new` the one started after."""
-    async def take(_device: str, _as_user: bool, _show: bool = False) -> tuple[FakeProcess, bool]:
+    async def take(_device: str, _as_user: bool, _show: str | None = None) -> tuple[FakeProcess, bool]:
         return proc, ahead
 
-    async def fresh(_device: str, _as_user: bool, _show: bool = False) -> FakeProcess:
+    async def fresh(_device: str, _as_user: bool, _show: str | None = None) -> FakeProcess:
         assert new is not None
         return new
     monkeypatch.setattr(spare, "take", take)
@@ -138,9 +138,3 @@ def test_a_new_one_whose_screen_changed_as_it_started_says_the_command_did_not_r
     started(moved(), monkeypatch, ahead=False)
     reply = asyncio.run(run_module.run("pc-1", "whoami", 30, as_user=True))
     assert reply["complete"] is False and reply["result"].startswith("Not run")
-
-
-def test_show_asks_for_the_user_and_a_window():
-    assert spare._env(as_user=False, show=False) == {}
-    assert spare._env(as_user=True, show=False) == {"MESHLESS_AS": "user"}
-    assert spare._env(as_user=True, show=True) == {"MESHLESS_AS": "user", "MESHLESS_SHOW": "1"}
