@@ -6,11 +6,12 @@ package serve
 import (
 	"context"
 	"log"
+	"net/url"
 	"sync"
 	"time"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/hub"
-	"github.com/Adi1231234/MeshLess/pipe/internal/peer"
+	"github.com/Adi1231234/MeshLess/pipe/internal/leave"
 	"github.com/Adi1231234/MeshLess/pipe/internal/sshd"
 	"github.com/pion/webrtc/v4"
 )
@@ -21,102 +22,57 @@ type device struct {
 	mu       sync.Mutex
 	hub      *hub.Conn
 	sessions map[string]*webrtc.PeerConnection
-	// uninstalling: the uninstaller is already running (uninstall.go)
-	uninstalling bool
+	// startUninstall starts the uninstaller (uninstall.go); uninstalling: it already runs.
+	startUninstall func() error
+	uninstalling   bool
 }
 
-// Run stays connected to the hub until ctx ends, reconnecting after a failure with a growing pause.
-// When ctx ends it closes every direct connection before it returns, so each client hears at once
-// that this end is gone (otherwise it notices only after the path has been silent for 25 s).
+// Run stays connected to the hub until ctx ends, reconnecting as retry.go says. When ctx ends it
+// closes every direct connection before it returns, so each client hears at once that this end
+// is gone (otherwise it notices only after the path has been silent for 25 s).
 func Run(ctx context.Context, cfg Config) {
-	d := &device{cfg: cfg, sessions: map[string]*webrtc.PeerConnection{}}
+	d := &device{cfg: cfg, sessions: map[string]*webrtc.PeerConnection{}, startUninstall: leave.Start}
 	defer d.closeSessions()
 	if len(cfg.AdminKeys) > 0 {
-		server, err := sshd.New(cfg.HostKeyFile, cfg.AdminKeys)
+		server, err := sshd.New(cfg.HostKeyFile, cfg.AdminKeys, cfg.Version)
 		if err != nil {
 			log.Printf("ssh is off: %v", err)
 		}
 		d.ssh = server
 	}
-	pause := time.Second
+	path := "/ws/device?" + url.Values{"id": {cfg.ID}, "v": {cfg.Version}}.Encode()
+	var pause time.Duration
 	for ctx.Err() == nil {
-		conn, err := hub.Dial(ctx, cfg.Hub, "/ws/device?id="+cfg.ID, cfg.Token)
-		if err != nil {
-			log.Printf("hub: %v (again in %s)", err, pause)
-			select {
-			case <-ctx.Done():
-			case <-time.After(pause):
-			}
-			pause = min(pause*2, time.Minute)
-			continue
+		conn, err := hub.Dial(ctx, cfg.Hub, path, cfg.Token)
+		if err == nil {
+			log.Printf("hub: connected as %s", cfg.ID)
+			d.setHub(conn)
+			d.listen(ctx, conn)
+			err = conn.Err()
 		}
-		log.Printf("hub: connected as %s", cfg.ID)
-		pause = time.Second
-		d.setHub(conn)
-		d.listen(ctx, conn)
+		up := conn != nil
+		if up {
+			log.Printf("hub: disconnected: %v", err)
+		}
+		next := nextPause(err, up, pause)
+		if next > 0 && next != pause { // the same wait again is not logged again
+			log.Printf("hub: %v (again in %s)", err, next)
+		}
+		pause = next
+		select {
+		case <-ctx.Done():
+		case <-time.After(pause):
+		}
 	}
 }
 
+// listen acts on the hub's messages until its socket ends.
 func (d *device) listen(ctx context.Context, conn *hub.Conn) {
-	go func() { <-ctx.Done(); conn.Close() }()
-	for m := range conn.In {
-		switch m.Type {
-		case "offer":
-			if err := d.answer(m); err != nil {
-				log.Printf("%s: %v", m.Session, err)
-				_ = conn.Send(hub.Message{To: m.From, Type: "error", Session: m.Session, Error: err.Error()})
-			}
-		case "candidate":
-			if pc := d.session(m.Session); pc != nil && m.Candidate != nil {
-				_ = pc.AddICECandidate(*m.Candidate)
-			}
-		case "uninstall":
-			d.uninstall(m)
+	stop := context.AfterFunc(ctx, conn.Close)
+	defer stop()
+	for m := range conn.In() {
+		if reply := d.handle(m); reply != nil {
+			_ = conn.Send(*reply)
 		}
 	}
-	log.Printf("hub: disconnected")
-}
-
-func (d *device) answer(m hub.Message) error {
-	pc, release, err := d.newSession(m)
-	if err != nil {
-		return err
-	}
-	if err := pc.SetRemoteDescription(*m.SDP); err != nil {
-		return err
-	}
-	answer, err := pc.CreateAnswer(nil)
-	if err != nil {
-		return err
-	}
-	if err := pc.SetLocalDescription(answer); err != nil {
-		return err
-	}
-	err = d.send(hub.Message{To: m.From, Type: "answer", Session: m.Session, SDP: pc.LocalDescription()})
-	release()
-	return err
-}
-
-func (d *device) newSession(m hub.Message) (*webrtc.PeerConnection, func(), error) {
-	trickle := func(c webrtc.ICECandidateInit) {
-		_ = d.send(hub.Message{To: m.From, Type: "candidate", Session: m.Session, Candidate: &c})
-	}
-	var pc *webrtc.PeerConnection
-	ended := func(s webrtc.PeerConnectionState) {
-		if s == webrtc.PeerConnectionStateFailed || s == webrtc.PeerConnectionStateClosed {
-			d.mu.Lock()
-			delete(d.sessions, m.Session)
-			d.mu.Unlock()
-			_ = pc.Close()
-		}
-	}
-	pc, release, err := peer.New(m.Session, m.ICE, trickle, ended)
-	if err != nil {
-		return nil, nil, err
-	}
-	pc.OnDataChannel(d.serveChannel)
-	d.mu.Lock()
-	d.sessions[m.Session] = pc
-	d.mu.Unlock()
-	return pc, release, nil
 }

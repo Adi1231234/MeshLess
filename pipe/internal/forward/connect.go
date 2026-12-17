@@ -77,7 +77,7 @@ func (a attempt) open(ctx context.Context, pc *webrtc.PeerConnection, release fu
 			return ctx.Err()
 		case <-timeout:
 			return errors.New("no direct path to the device was found in time")
-		case m, ok := <-a.hub.In:
+		case m, ok := <-a.hub.In():
 			if !ok {
 				return errors.New("the hub closed the connection")
 			}
@@ -103,6 +103,9 @@ func (a attempt) offer(pc *webrtc.PeerConnection) error {
 func apply(pc *webrtc.PeerConnection, m hub.Message) error {
 	switch m.Type {
 	case "answer":
+		if m.SDP == nil {
+			return errors.New("device: an answer without a session description")
+		}
 		return pc.SetRemoteDescription(*m.SDP)
 	case "candidate":
 		if m.Candidate != nil {

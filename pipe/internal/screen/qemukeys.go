@@ -15,7 +15,7 @@ import (
 const encodingQEMUKeys = -258
 
 const (
-	msgQEMU         = 255 // message type of the QEMU client messages
+	clientQEMU      = 255 // message type of the QEMU client messages
 	qemuExtendedKey = 0   // its submessage: a key with a keycode
 )
 

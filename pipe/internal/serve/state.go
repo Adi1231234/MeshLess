@@ -42,5 +42,3 @@ func (d *device) closeSessions() {
 		_ = pc.GracefulClose()
 	}
 }
-
-var errRefused = errors.New("not served on this device")

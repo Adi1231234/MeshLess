@@ -1,8 +1,5 @@
 package input
 
-// keycodePause is the keycode noVNC sends for Pause (see scanKey).
-const keycodePause = 0xc6
-
 // An xtKey is a key as a PC keyboard sends it: its set-1 scan code, after 0xE0 or not.
 type xtKey struct {
 	scan     uint16

@@ -2,9 +2,10 @@
 //
 //	MeshLess-pipe serve   --config FILE
 //	MeshLess-pipe service install|uninstall|start|stop|run --config FILE
-//	MeshLess-pipe forward --device ID [--target ssh|screen|tcp:PORT] [--listen 127.0.0.1:0] [--until-stdin-closes]
+//	MeshLess-pipe forward --device ID [--target ssh|screen] [--listen 127.0.0.1:0] [--until-stdin-closes]
 //	MeshLess-pipe screen-helper   (started by the service itself, see internal/session)
 //	MeshLess-pipe report-uninstall --config FILE   (tell the hub this PC is being uninstalled)
+//	MeshLess-pipe version
 //
 // forward reads the hub URL and the client token from MESHLESS_HUB and MESHLESS_TOKEN.
 package main
@@ -23,9 +24,12 @@ import (
 	"github.com/kardianos/service"
 )
 
+// version is the release tag, set at build time (-ldflags "-X main.version=v1.2.3").
+var version = "dev"
+
 func main() {
 	if len(os.Args) < 2 {
-		fail("usage: MeshLess-pipe serve|service|forward|screen-helper|report-uninstall ...")
+		fail("usage: MeshLess-pipe serve|service|forward|screen-helper|report-uninstall|version ...")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
@@ -43,6 +47,8 @@ func main() {
 		if err := screen.RunHelper(); err != nil {
 			fail(err.Error())
 		}
+	case "version":
+		fmt.Println(version)
 	default:
 		fail("unknown command " + os.Args[1])
 	}
@@ -72,7 +78,7 @@ func runService(args []string) {
 // it from any working folder.
 func loadConfig(args []string) (string, serve.Config) {
 	flags := flag.NewFlagSet("config", flag.ExitOnError)
-	path := flags.String("config", "", "config file (JSON: hub, id, token, admin_keys, ports)")
+	path := flags.String("config", "", "config file (JSON: hub, id, token, admin_keys)")
 	_ = flags.Parse(args)
 	abs, err := filepath.Abs(*path)
 	if err != nil {
@@ -82,6 +88,7 @@ func loadConfig(args []string) (string, serve.Config) {
 	if err != nil {
 		fail(err.Error())
 	}
+	cfg.Version = version
 	return abs, cfg
 }
 

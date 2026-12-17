@@ -33,7 +33,7 @@ func Run(dc *webrtc.DataChannel, raw io.ReadWriteCloser, conn io.ReadWriteCloser
 
 	done := make(chan struct{}, 2)
 	go func() { toChannel(dc, raw, conn, w.limit(), drained, closed); done <- struct{}{} }()
-	go func() { copyBuffer(conn, raw, inbox); done <- struct{}{} }()
+	go func() { fromChannel(conn, raw); done <- struct{}{} }()
 	<-done
 	_ = conn.Close()
 	_ = raw.Close()
@@ -83,19 +83,9 @@ func room(dc *webrtc.DataChannel, lim limit, sent uint64, drained, closed <-chan
 	}
 }
 
-// copyBuffer is io.Copy with a buffer that really is used: io.CopyBuffer would hand the read to
-// the stream's ReadFrom, whose smaller buffer cannot take a whole data channel message.
-func copyBuffer(dst io.Writer, src io.Reader, size int) {
-	buf := make([]byte, size)
-	for {
-		n, err := src.Read(buf)
-		if n > 0 {
-			if _, werr := dst.Write(buf[:n]); werr != nil {
-				return
-			}
-		}
-		if err != nil {
-			return
-		}
-	}
+// fromChannel copies the channel's messages to the stream. The stream is wrapped so that it is
+// only a Writer: io.CopyBuffer would otherwise hand the copy to its ReadFrom (a TCP
+// connection has one), whose smaller buffer cannot take a whole data channel message.
+func fromChannel(conn io.Writer, raw io.Reader) {
+	_, _ = io.CopyBuffer(struct{ io.Writer }{conn}, raw, make([]byte, inbox))
 }

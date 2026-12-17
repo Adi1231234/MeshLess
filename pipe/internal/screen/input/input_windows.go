@@ -26,7 +26,11 @@ var buttons = []struct {
 	{4, win.MOUSEEVENTF_RIGHTDOWN, win.MOUSEEVENTF_RIGHTUP},
 }
 
-const wheelStep = 120 // WHEEL_DELTA: one notch
+// The RFB button bits that turn the wheel one notch (WHEEL_DELTA) up and down.
+var wheel = []struct {
+	bit  uint8
+	step int32
+}{{8, 120}, {16, -120}}
 
 // Pointer moves the pointer to x, y on a screen of width by height and presses or lets go of
 // the buttons whose bit in mask changed; the bits 8 and 16 turn the wheel up and down.
@@ -42,9 +46,9 @@ func (in *Injector) Pointer(mask uint8, x, y, width, height int) {
 		}
 	}
 	sendMouse(ev)
-	for bit, step := range map[uint8]int32{8: wheelStep, 16: -wheelStep} {
-		if mask&bit != 0 && in.pressed&bit == 0 {
-			sendMouse(win.MOUSEINPUT{DwFlags: win.MOUSEEVENTF_WHEEL, MouseData: uint32(step)})
+	for _, w := range wheel {
+		if mask&w.bit != 0 && in.pressed&w.bit == 0 {
+			sendMouse(win.MOUSEINPUT{DwFlags: win.MOUSEEVENTF_WHEEL, MouseData: uint32(w.step)})
 		}
 	}
 	in.pressed = mask

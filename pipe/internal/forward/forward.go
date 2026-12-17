@@ -1,6 +1,6 @@
 // Package forward is the client side: open one direct connection to a device, then carry every
 // TCP connection made to a local port over its own data channel to a target on that device:
-// "ssh" for the device's SSH server, or "tcp:<port>" for one of its allowed ports.
+// "ssh" for the device's SSH server, or "screen" for its screen helper.
 package forward
 
 import (

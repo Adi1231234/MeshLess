@@ -17,7 +17,7 @@ jobs:
           cache-dependency-path: pipe/go.sum
       - name: build
         working-directory: pipe
-        run: go build -trimpath -ldflags "-s -w" -o MeshLess-pipe.exe ./cmd/MeshLess-pipe
+        run: go build -trimpath -ldflags "-s -w -X main.version=${{ github.ref_name }}" -o MeshLess-pipe.exe ./cmd/MeshLess-pipe
       - name: release
         env:
           GH_TOKEN: ${{ github.token }}

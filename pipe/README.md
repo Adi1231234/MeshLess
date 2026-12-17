@@ -5,8 +5,7 @@ introduces them.
 
 - On each managed PC it runs as a Windows service under SYSTEM (`serve`). A data channel
   labelled `ssh` reaches the SSH server inside it; one labelled `screen` reaches the screen
-  helper (below); one labelled `tcp:<port>` reaches that port on 127.0.0.1, for the ports named
-  in its config only (none by default).
+  helper (below). Nothing listens on the network.
 - On the operator's side `forward` opens a local port that leads to one of those targets.
 
 ## Use
@@ -24,9 +23,11 @@ MeshLess-pipe service start
 ```
 
 The service starts with Windows, restarts on failure and logs to `pipe.log` beside the config.
-Its SSH host key is made on first start, as `ssh_host_ed25519_key` beside the config (or at
-`host_key_file`). Without `admin_keys` the SSH server is off.
-`MeshLess-pipe serve --config ...` runs the same thing in the foreground.
+Its SSH host key is made on first start, as `ssh_host_ed25519_key` beside the config. Without
+`admin_keys` the SSH server is off.
+`MeshLess-pipe serve --config ...` runs the same thing in the foreground. `MeshLess-pipe version`
+prints the release it was built as (`dev` for a local build); the device tells the hub that
+version when it connects, and its SSH server names itself `SSH-2.0-MeshLess-pipe_<version>`.
 
 On the operator's machine:
 
@@ -47,13 +48,16 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
 - `internal/bridge`: one data channel to one stream (a TCP connection or the screen helper),
   with backpressure. While a screen is watched, files and commands keep the upload line's queue
   short, LEDBAT style (RFC 6817), so the screen does not wait behind them (`delay.go`).
-- `internal/serve`: the device side. `internal/forward`: the operator side.
+- `internal/serve`: the device side. It answers a malformed signaling message with an error,
+  and reconnects by the hub's reason (`retry.go`): at once after a drop, an hour later once the
+  hub no longer admits the device, and ever later while another PC with its id replaces it.
+  `internal/forward`: the operator side.
 - `internal/sshd`: the SSH server: commands run through `cmd.exe /c` as Windows' own OpenSSH
   does (as SYSTEM, or as the person signed in at the screen when the session sets
   `MESHLESS_AS=user`); files over SFTP with Windows paths written `/C:/...`. Only the
   configured keys get in.
-- `internal/session`: starts the screen helper in the signed-in user's session, and presses
-  Ctrl+Alt+Del for it (only a service may).
+- `internal/session`: starts the screen helper in the console session, presses Ctrl+Alt+Del
+  for it (only a service may), and runs a command as the person signed in there.
 - `internal/screen`: the screen helper, `MeshLess-pipe screen-helper`: an RFB server on its
   stdin and stdout that captures the screen; `internal/screen/input` types and clicks for it
   with `SendInput`. It asks noVNC for the QEMU Extended Key Event (`qemukeys.go`), so each key

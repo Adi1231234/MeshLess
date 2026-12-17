@@ -13,8 +13,8 @@ func TestURLs(t *testing.T) {
 		{"https://hub.example/", "https://hub.example/ws/client", "wss://hub.example/ws/client"},
 		{"http://127.0.0.1:8787", "http://127.0.0.1:8787/ws/client", "ws://127.0.0.1:8787/ws/client"},
 	} {
-		if got := URL(c.base, "/ws/client"); got != c.http {
-			t.Errorf("URL(%q) = %q, want %q", c.base, got, c.http)
+		if got := endpoint(c.base, "/ws/client"); got != c.http {
+			t.Errorf("endpoint(%q) = %q, want %q", c.base, got, c.http)
 		}
 		if got := socketURL(c.base, "/ws/client"); got != c.ws {
 			t.Errorf("socketURL(%q) = %q, want %q", c.base, got, c.ws)

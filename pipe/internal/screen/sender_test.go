@@ -14,7 +14,7 @@ import (
 // readServerMessage reads one message the helper sent and names it, e.g. "update copy jpeg".
 func readServerMessage(r *bufio.Reader) (string, error) {
 	kind, err := r.ReadByte()
-	if err != nil || kind == clientEnableContinuous {
+	if err != nil || kind == serverEndOfContinuous {
 		return "end-of-continuous", err
 	}
 	var head [3]byte
