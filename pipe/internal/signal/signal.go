@@ -68,9 +68,6 @@ func (c *Conn) Send(m Message) error {
 // Close ends the socket; In is closed by the reader once it notices.
 func (c *Conn) Close() { _ = c.ws.Close() }
 
-// Done is closed when the socket has ended.
-func (c *Conn) Done() <-chan struct{} { return c.done }
-
 func (c *Conn) read() {
 	defer close(c.done)
 	defer close(c.In)

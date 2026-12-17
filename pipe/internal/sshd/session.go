@@ -1,6 +1,7 @@
 package sshd
 
 import (
+	"errors"
 	"io"
 	"log"
 
@@ -59,7 +60,7 @@ func serveFiles(ch ssh.Channel) int {
 	if err == nil {
 		err = server.Serve()
 	}
-	if err != nil && err != io.EOF {
+	if err != nil && !errors.Is(err, io.EOF) {
 		log.Printf("sftp: %v", err)
 		return 1
 	}

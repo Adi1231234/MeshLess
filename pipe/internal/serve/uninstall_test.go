@@ -8,9 +8,9 @@ import (
 
 func TestUninstallOnlyOnTheHubsWordAndOnlyOnce(t *testing.T) {
 	started := 0
-	real := startUninstall
+	saved := startUninstall
 	startUninstall = func() error { started++; return nil }
-	defer func() { startUninstall = real }()
+	defer func() { startUninstall = saved }()
 	d := &device{}
 	d.uninstall(signal.Message{Type: "uninstall", From: "client:1234"})
 	if started != 0 {

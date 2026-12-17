@@ -35,7 +35,7 @@ func Run(ctx context.Context, cfg Config) error {
 			once.Do(func() { close(failed) })
 		}
 	}
-	pc, err := Connect(ctx, cfg.Hub, cfg.Token, cfg.Device, onState)
+	pc, err := connect(ctx, cfg.Hub, cfg.Token, cfg.Device, onState)
 	if err != nil {
 		return err
 	}
@@ -83,9 +83,9 @@ func carry(pc *webrtc.PeerConnection, conn net.Conn, target string) {
 	})
 }
 
-// Connect opens a direct connection to device, signalling through the hub, and returns it once
+// connect opens a direct connection to device, signalling through the hub, and returns it once
 // its first data channel is open. onState (may be nil) hears every later state change.
-func Connect(ctx context.Context, hub, token, device string,
+func connect(ctx context.Context, hub, token, device string,
 	onState func(webrtc.PeerConnectionState)) (*webrtc.PeerConnection, error) {
 	ice, err := fetchICE(ctx, hub, token)
 	if err != nil {
@@ -107,6 +107,7 @@ func Connect(ctx context.Context, hub, token, device string,
 	opened := make(chan struct{})
 	ready, err := pc.CreateDataChannel("ready", nil) // puts the data section in the offer
 	if err != nil {
+		_ = pc.Close()
 		return nil, err
 	}
 	ready.OnOpen(func() { close(opened) })

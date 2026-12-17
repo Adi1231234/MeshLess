@@ -13,7 +13,7 @@ import (
 	"gopkg.in/natefinch/lumberjack.v2"
 )
 
-const Name = "MeshLess-pipe"
+const name = "MeshLess-pipe"
 
 // stopWait bounds how long Stop waits for the device side to close its connections: Windows
 // expects a service to stop within a few seconds.
@@ -50,7 +50,7 @@ func (p *program) Stop(service.Service) error {
 // New describes the service that runs `service run --config <configPath>`.
 func New(configPath string, cfg serve.Config) (service.Service, error) {
 	return service.New(&program{cfg: cfg}, &service.Config{
-		Name:        Name,
+		Name:        name,
 		DisplayName: "MeshLess pipe",
 		Description: "Direct peer-to-peer access to this computer for its administrators (MeshLess).",
 		Arguments:   []string{"service", "run", "--config", configPath},

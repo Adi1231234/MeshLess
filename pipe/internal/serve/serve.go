@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Adi1231234/MeshLess/pipe/internal/peer"
 	"github.com/Adi1231234/MeshLess/pipe/internal/signal"
 	"github.com/Adi1231234/MeshLess/pipe/internal/sshd"
 	"github.com/pion/webrtc/v4"
@@ -120,7 +121,7 @@ func (d *device) newSession(m signal.Message) (*webrtc.PeerConnection, func(), e
 			_ = pc.Close()
 		}
 	}
-	pc, release, err := newPeer(m.Session, m.ICE, trickle, ended)
+	pc, release, err := peer.New(m.Session, m.ICE, trickle, ended)
 	if err != nil {
 		return nil, nil, err
 	}
