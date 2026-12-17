@@ -17,18 +17,15 @@ func writeConfig(t *testing.T, json string) string {
 }
 
 func TestLoadConfigKeepsTheHostKeyBesideIt(t *testing.T) {
-	path := writeConfig(t, `{"hub": "https://hub.example", "id": "pc-1", "token": "t", "ports": ["8080"]}`)
+	path := writeConfig(t, `{"hub": "https://hub.example", "id": "pc-1", "token": "t",
+		"admin_keys": ["ssh-ed25519 AAAA"]}`)
 	cfg, err := LoadConfig(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.ID != "pc-1" || len(cfg.Ports) != 1 ||
+	if cfg.ID != "pc-1" || len(cfg.AdminKeys) != 1 ||
 		cfg.HostKeyFile != filepath.Join(filepath.Dir(path), "ssh_host_ed25519_key") {
 		t.Fatalf("got %+v", cfg)
-	}
-	path = writeConfig(t, `{"hub": "h", "id": "pc-1", "token": "t", "host_key_file": "elsewhere"}`)
-	if cfg, _ := LoadConfig(path); cfg.HostKeyFile != "elsewhere" {
-		t.Fatalf("host key %q, want the one the config names", cfg.HostKeyFile)
 	}
 }
 

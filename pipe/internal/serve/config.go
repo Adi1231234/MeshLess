@@ -7,19 +7,17 @@ import (
 	"path/filepath"
 )
 
-// Config is what a device needs: where the hub is, who it is, which administrator keys may run
-// commands, where its own SSH key lives, and which local ports it serves.
+// Config is what a device needs: where the hub is, who it is, and which administrator keys may
+// run commands. Its own SSH key lives beside the config file.
 type Config struct {
 	Hub         string   `json:"hub"`
 	ID          string   `json:"id"`
 	Token       string   `json:"token"`
 	AdminKeys   []string `json:"admin_keys"`
-	HostKeyFile string   `json:"host_key_file"`
-	Ports       []string `json:"ports"`
+	HostKeyFile string   `json:"-"`
 }
 
-// LoadConfig reads the JSON config at path. The SSH host key lives beside it unless the config
-// names another file.
+// LoadConfig reads the JSON config at path.
 func LoadConfig(path string) (Config, error) {
 	var cfg Config
 	data, err := os.ReadFile(path)
@@ -29,8 +27,6 @@ func LoadConfig(path string) (Config, error) {
 	if err != nil || cfg.Hub == "" || cfg.ID == "" || cfg.Token == "" {
 		return cfg, fmt.Errorf("config %q: needs hub, id and token (%v)", path, err)
 	}
-	if cfg.HostKeyFile == "" {
-		cfg.HostKeyFile = filepath.Join(filepath.Dir(path), "ssh_host_ed25519_key")
-	}
+	cfg.HostKeyFile = filepath.Join(filepath.Dir(path), "ssh_host_ed25519_key")
 	return cfg, nil
 }

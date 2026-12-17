@@ -5,8 +5,7 @@ introduces them.
 
 - On each managed PC it runs as a Windows service under SYSTEM (`serve`). A data channel
   labelled `ssh` reaches the SSH server inside it; one labelled `screen` reaches the screen
-  helper (below); one labelled `tcp:<port>` reaches that port on 127.0.0.1, for the ports named
-  in its config only (none by default).
+  helper (below). Nothing listens on the network.
 - On the operator's side `forward` opens a local port that leads to one of those targets.
 
 ## Use
@@ -24,8 +23,8 @@ MeshLess-pipe service start
 ```
 
 The service starts with Windows, restarts on failure and logs to `pipe.log` beside the config.
-Its SSH host key is made on first start, as `ssh_host_ed25519_key` beside the config (or at
-`host_key_file`). Without `admin_keys` the SSH server is off.
+Its SSH host key is made on first start, as `ssh_host_ed25519_key` beside the config. Without
+`admin_keys` the SSH server is off.
 `MeshLess-pipe serve --config ...` runs the same thing in the foreground.
 
 On the operator's machine:

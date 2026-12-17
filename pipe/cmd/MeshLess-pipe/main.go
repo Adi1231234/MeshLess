@@ -2,7 +2,7 @@
 //
 //	MeshLess-pipe serve   --config FILE
 //	MeshLess-pipe service install|uninstall|start|stop|run --config FILE
-//	MeshLess-pipe forward --device ID [--target ssh|screen|tcp:PORT] [--listen 127.0.0.1:0] [--until-stdin-closes]
+//	MeshLess-pipe forward --device ID [--target ssh|screen] [--listen 127.0.0.1:0] [--until-stdin-closes]
 //	MeshLess-pipe screen-helper   (started by the service itself, see internal/session)
 //	MeshLess-pipe report-uninstall --config FILE   (tell the hub this PC is being uninstalled)
 //
@@ -72,7 +72,7 @@ func runService(args []string) {
 // it from any working folder.
 func loadConfig(args []string) (string, serve.Config) {
 	flags := flag.NewFlagSet("config", flag.ExitOnError)
-	path := flags.String("config", "", "config file (JSON: hub, id, token, admin_keys, ports)")
+	path := flags.String("config", "", "config file (JSON: hub, id, token, admin_keys)")
 	_ = flags.Parse(args)
 	abs, err := filepath.Abs(*path)
 	if err != nil {
