@@ -1,0 +1,40 @@
+{
+  "language": "שפה",
+  "greeting": {
+    "night": "לילה טוב",
+    "morning": "בוקר טוב",
+    "afternoon": "צהריים טובים",
+    "evening": "ערב טוב"
+  },
+  "list": {
+    "refresh": "רענון",
+    "loading": "טוען את המחשבים...",
+    "devices": "המחשבים",
+    "empty": "עוד אין כאן מחשבים",
+    "failed": "לא הצלחתי לטעון את הרשימה: {{reason}}",
+    "summary_one": "מחובר עכשיו: {{online}} מתוך מחשב אחד",
+    "summary_two": "מחוברים עכשיו: {{online}} מתוך שני מחשבים",
+    "summary_other": "מחוברים עכשיו: {{online}} מתוך {{count}} מחשבים"
+  },
+  "device": {
+    "online": "מחובר",
+    "offline": "לא מחובר"
+  },
+  "screen": {
+    "disconnect": "ניתוק",
+    "disconnectLabel": "ניתוק וחזרה לרשימה",
+    "fullscreen": "מסך מלא",
+    "retry": "לנסות שוב",
+    "connecting": "מתחבר ל-{{name}}...",
+    "live": "מחובר ל-{{name}}",
+    "linkClosed": "החיבור ל-{{name}} נסגר",
+    "screenClosed": "המסך של {{name}} נסגר",
+    "failed": "לא הצלחתי להתחבר ל-{{name}}. {{reason}}"
+  },
+  "error": {
+    "hubRefused": "השרת לא מאפשר להתחבר כרגע",
+    "noPath": "לא נמצאה דרך ישירה למחשב בזמן",
+    "unreachable": "המחשב לא מחובר כרגע",
+    "reconnecting": "מתחבר מחדש..."
+  }
+}

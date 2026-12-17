@@ -1,4 +1,6 @@
 // Requests to the hub, which serves this page.
+import { TextError } from "./i18n/text.js";
+
 export const hub = location.origin;
 
 // The page is signed in by Cloudflare Access (Google), which also signs every request it makes.
@@ -7,7 +9,7 @@ export async function api(path) {
   const reply = await fetch(hub + path);
   if (reply.status === 401 || reply.redirected) {
     location.reload();
-    throw new Error("מתחבר מחדש...");
+    throw new TextError("error.reconnecting");
   }
   return reply.json();
 }

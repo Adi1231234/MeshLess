@@ -13,7 +13,28 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   browser has no Fullscreen API, as on iPhone). `api.js`: requests to the hub. `dom.js`: helpers.
 - `style.css` (colors, buttons, light and dark), `list.css`, `screen.css`: plain CSS, no build.
   Text is set in [Rubik](https://fonts.google.com/specimen/Rubik) (Google Fonts, OFL), which has
-  Hebrew; the icons are a small SVG sprite in `index.html`, `icon.svg` is the logo.
+  Hebrew, Arabic and Cyrillic; the icons are a small SVG sprite in `index.html`, `icon.svg` is
+  the logo. The CSS works both right-to-left and left-to-right; the remote screen stays `ltr`.
+
+## Languages (`i18n/`)
+
+Hebrew, English, Arabic and Russian, with [i18next](https://www.i18next.com) (MIT, the most used
+JavaScript i18n library, plural rules from the browser's `Intl.PluralRules`),
+i18next-browser-languagedetector and i18next-http-backend, pinned in `i18n/i18next.js` and loaded
+as ES modules from jsDelivr. The texts are `i18n/locales/<language>.json`; English is the fallback.
+
+- The language is the one chosen in the picker (stored in `localStorage`), else the Google
+  account's, else the browser's, else English. Only the picker stores a choice.
+- Every text lives on its element as `data-i18n` (and `data-i18n-label` for an `aria-label`), so a
+  change of language rewrites the page in place and sets `<html lang dir>` (`i18n/text.js`).
+  Each value put into a text is bidi-isolated (U+2068/U+2069), so in "מתחבר ל-PC-1..." the dots
+  stay after the Latin name.
+- The Google account's language comes from `/cdn-cgi/access/get-identity` as `oidc_fields.locale`
+  (`i18n/google.js`). Access adds it only when the Google login method lists `locale` under
+  "OIDC Claims". Measured in December 2026: with `locale` listed, the method's Test still shows
+  `"oidc_fields": {}`, because Google's ID token carries no `locale` claim. So today the browser's
+  language decides; the detector stays for the day Google sends it again.
+- A new language: its name in `i18n/languages.js` and a `locales/<code>.json` with every key.
 
 The page lives on its own address, behind Cloudflare Access: only people allowed in by Google
 sign-in reach it, and the hub checks Access's signed token on every request from it
@@ -27,4 +48,5 @@ The screen helper speaks first, so noVNC must take the channel in the same task 
 a message that arrives before anyone listens is lost, and the screen then stays blank.
 
 To look at the layout without a hub, serve `site/` with any static server and answer
-`GET /api/devices` with `[{"id": "a1", "name": "pc-1", "online": true}]`.
+`GET /api/devices` with `[{"id": "a1", "name": "pc-1", "online": true}]`. To try the Google
+language, answer `GET /cdn-cgi/access/get-identity` with `{"oidc_fields": {"locale": "ru"}}`.
