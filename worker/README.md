@@ -9,7 +9,8 @@ directly.
 - `GET /ws/device?id=<id>`: a device's WebSocket, authorised by its own device token.
 - `GET /ws/client`: a client's WebSocket (the MCP, the site, `MeshLess-pipe forward`).
 - `GET /api/devices`: the enrolled devices, each with `online`, `state` (`null`, `"removing"` or
-  `"uninstalled"`) and `stateAt` (when that state began, ISO time, or `null`).
+  `"uninstalled"`), `stateAt` (when that state began, ISO time, or `null`) and `connectedAt` (when
+  it last connected, or `null` when it has not connected since it was enrolled).
 - `POST /api/devices {"id", "name"}`: enroll a device and get its token (shown once). Without an
   `id` the hub makes a free one from the name (`Front desk` is `front-desk`, then `front-desk-2`;
   a name with no Latin letter gets `pc`, `pc-2`, ...).
