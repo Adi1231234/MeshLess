@@ -66,3 +66,45 @@ def test_a_forward_that_never_gets_ready_is_ended_when_connecting_times_out(monk
 
     asyncio.run(connect_then_close())
     assert started[0].returncode is not None
+
+
+def attempts(monkeypatch: pytest.MonkeyPatch, outcome) -> list[int]:
+    """Link._open made to take a moment and then return or raise `outcome`; counts its calls."""
+    made = []
+
+    async def open_(_self):
+        made.append(1)
+        await asyncio.sleep(0.2)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+    monkeypatch.setattr(link.Link, "_open", open_)
+    return made
+
+
+def test_calls_that_come_while_connecting_share_that_one_attempt_and_its_failure(monkeypatch):
+    made = attempts(monkeypatch, ConnectionError("pc-1 is not connected to the hub"))
+
+    async def ten_calls():
+        pc = link.Link("pc-1")
+        return await asyncio.gather(*(pc.connection() for _ in range(10)), return_exceptions=True)
+
+    failures = asyncio.run(asyncio.wait_for(ten_calls(), 1))  # one after another took 2 s
+    assert len(made) == 1
+    assert all(isinstance(f, ConnectionError) for f in failures)
+
+
+def test_a_call_that_gives_up_leaves_the_attempt_to_the_others(monkeypatch):
+    conn = FakeConnection(closed=False)
+    made = attempts(monkeypatch, conn)
+
+    async def one_gives_up():
+        pc = link.Link("pc-1")
+        quitter, stayer = asyncio.create_task(pc.connection()), asyncio.create_task(pc.connection())
+        await asyncio.sleep(0.05)
+        quitter.cancel()
+        assert await stayer is conn
+        assert await pc.connection() is conn  # kept for the calls after it
+
+    asyncio.run(one_gives_up())
+    assert len(made) == 1

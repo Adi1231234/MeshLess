@@ -46,7 +46,7 @@ def test_an_error_that_stops_the_command_is_written_out_with_code_1(command):
 
 
 def test_what_goes_straight_to_stderr_joins_the_output_in_order():
-    code, out, stderr = ran("[Console]::Error.WriteLine('one'); "
+    _, out, stderr = ran("[Console]::Error.WriteLine('one'); "
                             "Start-Process cmd.exe -ArgumentList '/c echo two 1>&2' -NoNewWindow -Wait; 'three'")
     assert [line.strip() for line in out.splitlines()][:1] == ["one"]
     assert "two" in out and out.endswith("three\r\n")
