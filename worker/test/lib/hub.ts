@@ -34,3 +34,34 @@ export async function listDevice(id: string): Promise<{ online: boolean } | unde
   const list = await (await SELF.fetch(`${HUB}/api/devices`, { headers: asClient })).json<{ id: string; online: boolean }[]>();
   return list.find((device) => device.id === id);
 }
+
+export type Entry = { id: number; at: string; device: string; name: string | null; type: string;
+  actor: string | null; session: string | null; detail: Record<string, unknown> | null };
+
+/** The log's entries for device `id`, newest first. */
+export async function eventsOf(id: string): Promise<Entry[]> {
+  return (await SELF.fetch(`${HUB}/api/events?id=${id}`, { headers: asClient })).json<Entry[]>();
+}
+
+const opened: WebSocket[] = [];
+
+/** A client socket, accepted, with the messages it gets; closed by `closeSockets`. */
+export async function openSocket(path: string): Promise<{ ws: WebSocket; got: string[] }> {
+  const reply = await SELF.fetch(`${HUB}${path}`, { headers: { ...asClient, Upgrade: "websocket" } });
+  if (!reply.webSocket) throw new Error(`socket refused: ${reply.status}`);
+  opened.push(reply.webSocket);
+  return { ws: reply.webSocket, got: listen(reply.webSocket) };
+}
+
+/** Closes the sockets `openSocket` opened, so the hub does not keep sending to a finished test. */
+export function closeSockets(): void {
+  for (const ws of opened.splice(0)) ws.close();
+}
+
+/** The first message `ws` gets from now on that `match` takes, parsed. */
+export function nextMessage<T>(ws: WebSocket, match: (message: T) => boolean): Promise<T> {
+  return new Promise((resolve) => ws.addEventListener("message", (event) => {
+    const message = JSON.parse(String(event.data)) as T;
+    if (match(message)) resolve(message);
+  }));
+}

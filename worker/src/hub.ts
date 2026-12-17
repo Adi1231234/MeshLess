@@ -1,39 +1,52 @@
 // The one Durable Object: every device keeps a hibernating WebSocket here, clients connect when
-// they need a device, and the hub only passes signaling messages between them. A socket's tag
-// ("device:<id>" or "client:<uuid>") is who it is; it lasts through hibernation with the socket.
+// they need a device, and the hub only passes signaling messages between them. It also keeps the
+// event log (events/) and tells the site's open pages of every change (watch/).
 import { DurableObject } from "cloudflare:workers";
+import { actorOf } from "./actor";
 import { Arrivals } from "./arrivals/arrivals";
 import { bearer, sameDigest, sha256 } from "./auth";
 import { claim, enrollWithCode } from "./claim/claim";
+import { describe } from "./describe";
 import type { Env } from "./env";
-import type { DeviceLinks } from "./links";
+import { changeEntry } from "./events/changes";
+import { listEvents } from "./events/list";
+import { EventLog } from "./events/log";
+import { Sessions } from "./events/sessions";
 import { enroll, rename } from "./manage/manage";
 import { type Device, Registry } from "./registry";
+import { Presence } from "./presence";
 import { reply } from "./reply";
 import { readBody } from "./request";
-import { CloseCode } from "./signal/protocol";
-import { relay, sendJson } from "./signal/relay";
+import { readDeviceEvent } from "./signal/device-event";
+import { relay } from "./signal/relay";
+import { CLIENT, DEVICE, Sockets } from "./sockets";
 import { Uninstall } from "./uninstall/uninstall";
+import { Watchers } from "./watch/watch";
 
-const DEVICE = "device:";
-const isoTime = (time: number | null) => (time === null ? null : new Date(time).toISOString());
 // The version a device says it runs (`/ws/device?v=0.8.4`); anything else is not kept.
 const versionOf = (url: URL) => url.searchParams.get("v")?.match(/^[\w.+-]{1,32}$/)?.[0] ?? null;
 
 export class Hub extends DurableObject<Env> {
   private devices: Registry;
-  private links: DeviceLinks = {
-    send: (id, message) => this.sockets(id).forEach((ws) => sendJson(ws, message)),
-    close: (id, reason) => this.sockets(id).forEach((ws) => ws.close(CloseCode.ended, reason)),
-  };
+  private sockets: Sockets;
+  private log: EventLog;
+  private watchers: Watchers;
+  private sessions: Sessions;
+  private presence: Presence;
   private uninstall: Uninstall;
   private arrivals: Arrivals;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.devices = new Registry(ctx.storage.sql);
-    this.uninstall = new Uninstall(this.devices, this.links);
-    this.arrivals = new Arrivals(this.devices, (d) => this.describe(d));
+    this.sockets = new Sockets(ctx);
+    this.log = new EventLog(ctx.storage.sql, (id) => this.devices.get(id)?.name);
+    this.watchers = new Watchers(this.sockets, () => this.devices.all().map(this.describe));
+    this.log.onRecord = (entry) => this.watchers.event(entry);
+    this.sessions = new Sessions(this.log);
+    this.presence = new Presence(this.sockets, this.devices, this.log, this.watchers);
+    this.uninstall = new Uninstall(this.devices, this.presence);
+    this.arrivals = new Arrivals(this.devices, this.describe);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); // keepalives never wake it
     this.recordOpenSockets();
   }
@@ -42,22 +55,36 @@ export class Hub extends DurableObject<Env> {
   // before the hub kept connected_at has no time in its record although its device has connected.
   private recordOpenSockets(): void {
     for (const ws of this.ctx.getWebSockets()) {
-      const tag = this.tag(ws);
+      const tag = this.sockets.tag(ws);
       if (tag.startsWith(DEVICE)) this.devices.hasConnected(tag.slice(DEVICE.length));
     }
   }
 
+  /** Answers a route, then logs what it changed and tells the watchers. */
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const id = url.searchParams.get("id") ?? "";
-    switch (`${request.method} ${url.pathname}`) {
+    const route = `${request.method} ${url.pathname}`;
+    const before = this.devices.get(id);
+    const response = await this.route(route, request, url, id);
+    const entry = await changeEntry(route, response, before, actorOf(request));
+    if (entry) this.log.record(entry);
+    if (request.method !== "GET" && response.ok) this.watchers.changed();
+    return response;
+  }
+
+  private async route(route: string, request: Request, url: URL, id: string): Promise<Response> {
+    switch (route) {
       case "GET /ws/device": return this.acceptDevice(request, id, versionOf(url));
-      case "GET /ws/client": return this.accept(`client:${crypto.randomUUID()}`);
-      case "GET /api/devices": return Response.json(this.devices.all().map((d) => this.describe(d)));
+      case "GET /ws/client":
+        return this.sockets.accept(`${CLIENT}${crypto.randomUUID()}`, { actor: actorOf(request) }).response;
+      case "GET /ws/watch": return this.watchers.accept();
+      case "GET /api/devices": return Response.json(this.devices.all().map(this.describe));
       case "GET /api/devices/connected": return this.arrivals.request(id, url);
-      case "POST /api/devices": return enroll(this.devices, this.links, await readBody(request));
+      case "GET /api/events": return listEvents(this.log, url);
+      case "POST /api/devices": return enroll(this.devices, this.presence, await readBody(request));
       // Reached only through the Worker's own POST /api/installer (index.ts), which makes the file.
-      case "POST /api/installer": return enrollWithCode(this.devices, this.links, await readBody(request));
+      case "POST /api/installer": return enrollWithCode(this.devices, this.presence, await readBody(request));
       case "POST /api/devices/claim": return claim(this.devices, request, id);
       case "PATCH /api/devices": return rename(this.devices, id, await readBody(request));
       case "DELETE /api/devices": return this.forget(id);
@@ -74,38 +101,22 @@ export class Hub extends DurableObject<Env> {
     return device !== undefined && sameDigest(await sha256(bearer(request) ?? ""), device.token_hash);
   }
 
-  private tag(ws: WebSocket): string {
-    return this.ctx.getTags(ws)[0];
-  }
-
-  private sockets(id: string): WebSocket[] {
-    return this.openSockets(`${DEVICE}${id}`);
-  }
-
-  // A socket the hub has closed is listed until its peer answers the close, which a peer whose
-  // connection died never does; sending on it throws. Only an open socket is anyone's.
-  private openSockets(tag: string): WebSocket[] {
-    return this.ctx.getWebSockets(tag).filter((ws) => ws.readyState === WebSocket.OPEN);
-  }
-
   private async acceptDevice(request: Request, id: string, version: string | null): Promise<Response> {
     if (!(await this.isDevice(request, id))) return reply.unauthorized();
-    for (const old of this.sockets(id)) old.close(CloseCode.replaced, "replaced by a newer connection");
-    const response = this.accept(`${DEVICE}${id}`);
-    this.devices.connected(id, version);
+    const response = this.presence.connect(id, version);
     this.uninstall.connected(id);
     this.arrivals.connected(id);
     return response;
   }
 
-  private accept(tag: string): Response {
-    const [client, server] = Object.values(new WebSocketPair());
-    this.ctx.acceptWebSocket(server, [tag]);
-    return new Response(null, { status: 101, webSocket: client });
-  }
-
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    relay(ws, this.tag(ws), message, (tag) => this.openSockets(tag));
+    const tag = this.sockets.tag(ws);
+    if (tag.startsWith(DEVICE)) {
+      const report = readDeviceEvent(message);
+      if (report) return this.sessions.reported(tag.slice(DEVICE.length), report);
+    } else if (!tag.startsWith(CLIENT)) return; // a watcher only listens
+    const sent = relay(ws, tag, message, (to) => this.sockets.open(to));
+    if (sent?.type === "offer" && tag.startsWith(CLIENT)) this.sessions.offered(sent, this.sockets.note(ws).actor ?? null);
   }
 
   // A hibernated socket's Close frame is not answered by the runtime (measured with workerd
@@ -114,21 +125,16 @@ export class Hub extends DurableObject<Env> {
   async webSocketClose(ws: WebSocket, code: number, reason: string): Promise<void> {
     if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) ws.close(code, reason);
     else ws.close();
+    this.presence.closed(ws, code, reason);
   }
 
-  /** A device as GET /api/devices lists it. */
-  private describe(d: Device) {
-    return {
-      id: d.id, name: d.name, online: this.sockets(d.id).length > 0,
-      state: d.state, stateAt: isoTime(d.state_at), connectedAt: isoTime(d.connected_at), version: d.version,
-    };
-  }
+  private describe = (d: Device) => describe(d, this.sockets.device(d.id).length > 0);
 
   /** Takes a device off the list: its token stops working at once, and its open connection is
    *  closed. Nothing is uninstalled (that is `uninstall`). */
   private forget(id: string): Response {
     if (!this.devices.delete(id)) return reply.notFound();
-    this.links.close(id, "removed from the hub");
+    this.presence.close(id, "removed from the hub");
     return Response.json({ id, removed: true });
   }
 }

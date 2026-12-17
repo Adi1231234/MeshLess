@@ -5,17 +5,20 @@
  *  "uninstalled": it was uninstalled on the PC itself, at `state_at`. */
 type State = "removing" | "uninstalled";
 /** `connected_at`: when it last connected; null until it has connected with its current token.
+ *  `disconnected_at`: when its last connection ended; null when the hub has not seen one end.
  *  `version`: the MeshLess version it said it runs when it last connected; null if it did not say.
  *  `claim_hash`, `claim_until`: its installer's one-time code (claim/claim.ts), until it is
  *  traded or the PC connects. */
 export type Device = {
   id: string; name: string; token_hash: string; state: State | null; state_at: number | null;
-  connected_at: number | null; version: string | null; claim_hash: string | null; claim_until: number | null;
+  connected_at: number | null; disconnected_at: number | null; version: string | null; claim_hash: string | null; claim_until: number | null;
 };
 
 // Columns added after the table was first made: a hub made before them gets them empty, and each
 // device fills them in when it next connects. Never drop or rename one: the rows must stay.
-const ADDED_COLUMNS = { connected_at: "INTEGER", version: "TEXT", claim_hash: "TEXT", claim_until: "INTEGER" };
+const ADDED_COLUMNS = {
+  connected_at: "INTEGER", version: "TEXT", claim_hash: "TEXT", claim_until: "INTEGER", disconnected_at: "INTEGER",
+};
 
 export class Registry {
   constructor(private sql: SqlStorage) {
@@ -63,6 +66,11 @@ export class Registry {
   redeemClaim(id: string, codeHash: string, tokenHash: string, now: number): boolean {
     return this.sql.exec("UPDATE devices SET token_hash = ?, claim_hash = NULL, claim_until = NULL " +
       "WHERE id = ? AND claim_hash = ? AND claim_until > ?", tokenHash, id, codeHash, now).rowsWritten > 0;
+  }
+
+  /** Records that its connection ended now. */
+  disconnected(id: string): void {
+    this.sql.exec("UPDATE devices SET disconnected_at = ? WHERE id = ?", Date.now(), id);
   }
 
   /** Records that it has connected at some point, unless a time is already recorded. */
