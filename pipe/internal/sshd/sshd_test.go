@@ -7,7 +7,6 @@ import (
 	"encoding/binary"
 	"errors"
 	"io"
-	"net"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,50 +14,6 @@ import (
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
 )
-
-// link hands one end of a loopback TCP connection to the server and returns the other end.
-// (net.Pipe would not do: both SSH sides write their greeting first, and a pipe holds nothing.)
-func link(t *testing.T, server *Server) net.Conn {
-	t.Helper()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer ln.Close()
-	conn, err := net.Dial("tcp", ln.Addr().String())
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Taken before the listener closes: on Windows, closing it resets a connection not yet taken.
-	theirs, err := ln.Accept()
-	if err != nil {
-		t.Fatal(err)
-	}
-	go server.Serve(theirs)
-	return conn
-}
-
-// connect starts a server for one fresh administrator key and returns a client signed in with it.
-func connect(t *testing.T) *ssh.Client {
-	t.Helper()
-	_, private, _ := ed25519.GenerateKey(rand.Reader)
-	signer, _ := ssh.NewSignerFromKey(private)
-	server, err := New(filepath.Join(t.TempDir(), "host_key"),
-		[]string{string(ssh.MarshalAuthorizedKey(signer.PublicKey()))}, "v0.0.1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	theirs := link(t, server)
-	config := &ssh.ClientConfig{User: "admin", Auth: []ssh.AuthMethod{ssh.PublicKeys(signer)},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey()}
-	conn, chans, reqs, err := ssh.NewClientConn(theirs, "device", config)
-	if err != nil {
-		t.Fatal(err)
-	}
-	client := ssh.NewClient(conn, chans, reqs)
-	t.Cleanup(func() { client.Close() })
-	return client
-}
 
 func TestServerTellsItsVersion(t *testing.T) {
 	if got := string(connect(t).ServerVersion()); got != "SSH-2.0-MeshLess-pipe_v0.0.1" {
@@ -94,12 +49,8 @@ func TestRefusesOtherKeys(t *testing.T) {
 	adminSigner, _ := ssh.NewSignerFromKey(admin)
 	_, other, _ := ed25519.GenerateKey(rand.Reader)
 	otherSigner, _ := ssh.NewSignerFromKey(other)
-	server, _ := New(filepath.Join(t.TempDir(), "host_key"),
-		[]string{string(ssh.MarshalAuthorizedKey(adminSigner.PublicKey()))}, "v0.0.1")
-	theirs := link(t, server)
-	config := &ssh.ClientConfig{User: "x", Auth: []ssh.AuthMethod{ssh.PublicKeys(otherSigner)},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey()}
-	if _, _, _, err := ssh.NewClientConn(theirs, "device", config); err == nil {
+	server, _ := newServer(t, string(ssh.MarshalAuthorizedKey(adminSigner.PublicKey())))
+	if _, err := signIn(t, server, otherSigner); err == nil {
 		t.Fatal("a key that is not an administrator key got in")
 	}
 }

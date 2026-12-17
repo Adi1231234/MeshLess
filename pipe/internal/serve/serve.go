@@ -18,7 +18,7 @@ import (
 
 type device struct {
 	cfg      Config
-	ssh      *sshd.Server // nil when the config has no administrator keys
+	ssh      *sshd.Server // nil when the config has no valid administrator key
 	mu       sync.Mutex
 	hub      *hub.Conn
 	sessions map[string]*webrtc.PeerConnection

@@ -14,7 +14,7 @@ import (
 	"github.com/pion/webrtc/v4"
 )
 
-var errNoSSH = errors.New("ssh is off on this device: its config has no administrator keys")
+var errNoSSH = errors.New("ssh is off on this device: its config has no valid administrator key")
 
 // channels says, per label, what a data channel is joined to and how much it may queue: only a
 // screen is watched live. Other labels are not served (e.g. the client's "ready" channel).

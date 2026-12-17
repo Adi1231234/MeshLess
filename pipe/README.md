@@ -27,8 +27,9 @@ MeshLess-pipe service start
 The service starts with Windows, restarts on failure and logs to `pipe.log` beside the config.
 `service configure` gives the service already there this program's registration in place (an
 update runs it, `install/swap.ps1`).
-Its SSH host key is made on first start, as `ssh_host_ed25519_key` beside the config. Without
-`admin_keys` the SSH server is off.
+Its SSH host key is made on first start, as `ssh_host_ed25519_key` beside the config. A line of
+`admin_keys` that does not parse is skipped and logged by its index; without one valid key the
+SSH server is off.
 `MeshLess-pipe serve --config ...` runs the same thing in the foreground. `MeshLess-pipe version`
 prints the release it was built as (`dev` for a local build); the device tells the hub that
 version when it connects, and its SSH server names itself `SSH-2.0-MeshLess-pipe_<version>`.
