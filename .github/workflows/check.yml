@@ -2,13 +2,15 @@
 # generated keysyms.txt matches the noVNC version the site pins; the hub type-checks, passes its
 # tests (in the Workers runtime) and bundles (with the install scripts the site's installer
 # carries); the MCP imports and passes its tests and ruff, and so do the tools that use it; every
-# PowerShell script passes PSScriptAnalyzer.
+# PowerShell script passes PSScriptAnalyzer. release.yml runs the same checks on a tag before it
+# publishes anything.
 # Actions are pinned by commit, kept current by dependabot.yml.
 name: check
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:

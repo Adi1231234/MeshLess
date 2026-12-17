@@ -20,8 +20,8 @@ the data channels and the names one value goes by. Each side's code: the hub
   `DEVICE_HUB` for the address the hub writes into the installers it hands out.
 - Device token: `token` in `pipe.json`, `-DeviceToken`; shown once, by `POST /api/devices` or by
   `POST /api/devices/claim`. The hub keeps only its SHA-256.
-- Installer code: `$ClaimCode` in the site's one-file installer, traded for the device token; the
-  hub keeps its SHA-256 until the device first connects, a day at most.
+- Installer code: `$ClaimCode` in the site's one-file installer, traded for the device token once;
+  the hub keeps its SHA-256 until then, or until the device connects, a day at most.
 - Operator key: `ADMIN_KEY` (Worker secret), `-AdminKey` and `admin_keys` in `pipe.json` are
   public keys; the MCP signs in with the private half, `MESHLESS_KEY`
   (default `~/.MeshLess/id_ed25519`).
@@ -65,8 +65,10 @@ with requests made by any web site's page (`worker/src/site/same-origin.ts`).
   (`install/README.md`), which holds a one-time code, not the token; `503` without `DEVICE_HUB` and
   `ADMIN_KEY`.
 - `POST /api/devices/claim?id=<id>` with `Authorization: Bearer <installer code>`: the device's
-  token, `{"id", "token"}`, a new one on each call, while the code works: until the device first
-  connects, and a day at most. `401` otherwise.
+  token, `{"id", "token"}`, for the first call only, within a day; the code ends with it (and when
+  the device connects). Of two calls at once only one gets a token. `401` otherwise: a wrong,
+  used or expired code. The installer is logged where every user of the PC can read it, so a
+  second call must never be someone else's way to the token.
 - `POST /api/uninstalled?id=<id>`: the device says MeshLess is leaving it. Asked for by the site,
   the record goes; done at the PC, it stays as `"uninstalled"` with its token revoked.
 - `GET /v/<version>/<path>` (the site's address only): the site's file `<path>` as deployed in

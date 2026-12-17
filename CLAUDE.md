@@ -36,7 +36,8 @@
   (`.github/PSScriptAnalyzerSettings.psd1`). Actions are pinned by commit; Dependabot updates them.
 
 ## Releasing
-- A tag `v*` builds `MeshLess-pipe.exe` into that release (`release.yml`); `install/install.ps1`
+- A tag `v*` runs every CI check on the tagged commit and only then builds `MeshLess-pipe.exe`
+  into that release (`release.yml`); `install/install.ps1`
   installs the latest release, or `-Version <tag>`. Update PCs that run MeshLess with
   `tools/rollout/`, and try install changes on one PC first (`--ref <branch>`).
 

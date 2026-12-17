@@ -66,8 +66,13 @@ they were when this Worker was deployed (bundled as text, `rules` in `wrangler.j
 `install/from-site.ps1`, which trades the code for the PC's token (`POST /api/devices/claim`,
 `src/claim/`) and runs them. The file never holds the token: Windows PowerShell logs a script it
 deems suspicious, whole, as event 4104 in `Microsoft-Windows-PowerShell/Operational`, on by
-default and readable by everyone signed in at the PC, and the installer is logged so. The code
-stops working once the PC has connected, and after a day. Without `DEVICE_HUB` and `ADMIN_KEY` it answers `503`
+default and readable by everyone signed in at the PC, and the installer is logged so. So the code
+buys the token once: a user who reads it from the log later gets nothing, and an install that
+failed after the trade cannot be finished by someone else. It also stops after a day. The
+installer keeps the token in `pipe.json` before anything else, so running the file again after a
+failure installs with that one. A PC whose code was used and that kept no token (or whose code
+someone else used first, in the moments before the person answers the administrator prompt; the
+installer reports it) needs a new file: delete the PC on the site and add it again. Without `DEVICE_HUB` and `ADMIN_KEY` it answers `503`
 and enrolls nothing. The file starts with a UTF-8 byte order mark: Windows PowerShell 5.1 reads a
 file without one in the system's ANSI code page.
 

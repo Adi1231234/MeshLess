@@ -1,5 +1,6 @@
 # The MeshLess-pipe service: its program, its config and SSH host key (readable only by SYSTEM
-# and administrators) and its registration with Windows. It runs as SYSTEM.
+# and administrators). It runs as SYSTEM. Its registration with Windows is service.ps1's, the
+# replacing of its program on an update swap.ps1's.
 
 $PipeService = 'MeshLess-pipe'
 $PipeHome = Join-Path $env:ProgramFiles 'MeshLess'
@@ -7,7 +8,7 @@ $PipeProgram = Join-Path $PipeHome 'MeshLess-pipe.exe'
 $MeshLessData = Join-Path $env:ProgramData 'MeshLess'
 $PipeConfig = Join-Path $MeshLessData 'pipe.json'
 # The uninstaller stays beside the program: the service starts it when the site removes the PC.
-$UninstallerFiles = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1'
+$UninstallerFiles = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1', 'service.ps1'
 
 # Puts the new program beside the old one, which the running service still holds; answers its path.
 # A release's program is checked against GitHub's digest of it (release.ps1).
@@ -41,34 +42,17 @@ function Write-PipeConfig([string] $Hub, [string] $DeviceId, [string] $DeviceTok
     Set-PlainText $PipeConfig ($config | ConvertTo-Json -Depth 10)
 }
 
+# The config is written first, so a token given here is kept for a run after a failure.
 function Install-MeshLessPipe([string] $Hub, [string] $DeviceId, [string] $DeviceToken,
                               [string] $AdminKey, [string] $Version, [string] $PipeExe) {
     Write-PipeConfig $Hub $DeviceId $DeviceToken $AdminKey
+    Complete-PipeServiceDeletion
     $new = Save-NewPipeProgram $Version $PipeExe
-    Remove-PipeService
-    Move-Item $new $PipeProgram -Force
     Copy-Item ($UninstallerFiles | ForEach-Object { Join-Path $PSScriptRoot $_ }) $PipeHome -Force
-    Invoke-Checked $PipeProgram @('service', 'install', '--config', $PipeConfig)
-    Invoke-Checked $PipeProgram @('service', 'start', '--config', $PipeConfig)
-}
-
-# Stops the service and takes it out of Windows, when it is there.
-function Remove-PipeService {
-    if (-not (Get-Service $PipeService -ErrorAction SilentlyContinue)) { return }
-    Stop-Service $PipeService
-    Wait-PipeProgramFree
-    Invoke-Checked $PipeProgram @('service', 'uninstall', '--config', $PipeConfig)
-}
-
-# Windows reports the service stopped a moment before its processes (the service and any screen
-# helper) end and let go of the program. Only processes of this program are waited for: a
-# `MeshLess-pipe forward` run from elsewhere on the same PC never ends on its own. WaitForExit,
-# since Wait-Process throws for a process that ends while it starts waiting.
-function Wait-PipeProgramFree {
-    $filter = "ExecutablePath = '$($PipeProgram -replace '\\', '\\')'"
-    foreach ($p in @(Get-CimInstance Win32_Process -Filter $filter)) {
-        Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue | ForEach-Object { [void]$_.WaitForExit(30000) }
-    }
+    try {
+        if (Get-Service $PipeService -ErrorAction SilentlyContinue) { Update-PipeProgram $new }
+        else { Add-PipeService $new }
+    } finally { Remove-AsidePipeProgram }
 }
 
 # Tells the hub, while the program and its token are still here, so the site shows the PC as

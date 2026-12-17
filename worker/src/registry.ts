@@ -6,7 +6,8 @@
 type State = "removing" | "uninstalled";
 /** `connected_at`: when it last connected; null until it has connected with its current token.
  *  `version`: the MeshLess version it said it runs when it last connected; null if it did not say.
- *  `claim_hash`, `claim_until`: its installer's one-time code (claim/claim.ts), until it connects. */
+ *  `claim_hash`, `claim_until`: its installer's one-time code (claim/claim.ts), until it is
+ *  traded or the PC connects. */
 export type Device = {
   id: string; name: string; token_hash: string; state: State | null; state_at: number | null;
   connected_at: number | null; version: string | null; claim_hash: string | null; claim_until: number | null;
@@ -55,8 +56,13 @@ export class Registry {
     this.sql.exec("UPDATE devices SET claim_hash = ?, claim_until = ? WHERE id = ?", codeHash, until, id);
   }
 
-  setToken(id: string, tokenHash: string): void {
-    this.sql.exec("UPDATE devices SET token_hash = ? WHERE id = ?", tokenHash, id);
+  /** Gives it the token for its installer's code, and ends the code in the same statement, so of two
+   *  trades of one code only one succeeds. False for a wrong, used or expired code. The code's
+   *  SHA-256 is compared by SQLite, not in constant time: the digest of a random 256-bit code leaks
+   *  nothing worth timing. */
+  redeemClaim(id: string, codeHash: string, tokenHash: string, now: number): boolean {
+    return this.sql.exec("UPDATE devices SET token_hash = ?, claim_hash = NULL, claim_until = NULL " +
+      "WHERE id = ? AND claim_hash = ? AND claim_until > ?", tokenHash, id, codeHash, now).rowsWritten > 0;
   }
 
   /** Records that it has connected at some point, unless a time is already recorded. */
