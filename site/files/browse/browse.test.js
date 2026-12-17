@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { FakePc } from "../sftp/fake-pc.test.js";
+import { entriesOf } from "./entries.js";
 import { child, crumbs, driveOf, driveRoot, foldersOf } from "./path.js";
 import { sorted } from "./sort.js";
 
@@ -43,4 +45,17 @@ test("by size or date, with the name between entries alike", () => {
   assert.deepEqual(names(sorted(entries, { by: "size" }, "en")), ["alpha", "Zeta", "B.txt", "file 10.txt", "file 2.txt"]);
   assert.deepEqual(names(sorted(entries, { by: "date", descending: true }, "en")),
     ["alpha", "Zeta", "file 10.txt", "B.txt", "file 2.txt"]);
+});
+
+test("a junction shows as what it leads to, still marked a link; a broken one as it was listed", async () => {
+  const pc = new FakePc();
+  await pc.client.init();
+  for (const path of ["/C:", "/C:/Users"]) pc.files.set(path, { dir: true });
+  pc.files.set("/C:/Docs", { link: "/C:/Users" });
+  pc.files.set("/C:/Gone", { link: "/C:/nowhere" });
+  const named = Object.fromEntries((await entriesOf(pc.client, "/C:")).map((entry) => [entry.name, entry]));
+  const { Users: users, Docs: docs, Gone: gone } = named;
+  assert.deepEqual([users.name, users.dir, users.link], ["Users", true, undefined]);
+  assert.deepEqual([docs.name, docs.dir, docs.link], ["Docs", true, true]);
+  assert.deepEqual([gone.name, gone.dir, gone.link], ["Gone", false, true]);
 });

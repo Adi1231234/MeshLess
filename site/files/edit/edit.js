@@ -35,9 +35,13 @@ export const rename = (here, entry) => ask({
   },
 }).then(reloadIf(here));
 
+// A link to a folder is deleted alone, never what it leads to (browse/entries.js).
+const deleteText = (entry) =>
+  entry.link ? "files.delete.linkText" : entry.dir ? "files.delete.folderText" : "files.delete.fileText";
+
 export const remove = (here, entry) => ask({
-  title: [entry.dir ? "files.delete.folderTitle" : "files.delete.fileTitle", { name: entry.name }],
-  text: [entry.dir ? "files.delete.folderText" : "files.delete.fileText"],
+  title: [entry.dir && !entry.link ? "files.delete.folderTitle" : "files.delete.fileTitle", { name: entry.name }],
+  text: [deleteText(entry)],
   confirm: ["files.delete.confirm"], danger: true, explain: explainFiles,
-  action: () => removeTree(here.client, child(here.folder, entry.name), entry.dir),
+  action: () => removeTree(here.client, child(here.folder, entry.name), entry.dir && !entry.link),
 }).then(reloadIf(here));

@@ -6,7 +6,7 @@ const fromUtf8 = new TextDecoder();
 
 // Attribute flags (ATTRS) and the file type bits of the permissions.
 const SIZE = 0x1, UIDGID = 0x2, PERMISSIONS = 0x4, ACMODTIME = 0x8, EXTENDED = 0x80000000;
-const TYPE_BITS = 0o170000, DIRECTORY = 0o040000;
+const TYPE_BITS = 0o170000, DIRECTORY = 0o040000, REGULAR = 0o100000;
 
 /** One packet to send, built field by field; `bytes()` gives it with its length in front. */
 export class Writer {
@@ -83,13 +83,19 @@ export class Reader {
 
   string = () => fromUtf8.decode(this.bytes());
 
-  /** {size, mtime (ms since 1970), dir}: what the browser shows; what was not sent is undefined. */
+  /** {size, mtime (ms since 1970), dir, link}: what the browser shows; what was not sent is
+   *  undefined. `link` is a link or a junction (pkg/sftp sends Go's "irregular" junction with no
+   *  file type): a list tells of the link itself, not of what it leads to. */
   attrs() {
     const flags = this.u32();
     const attrs = {};
     if (flags & SIZE) attrs.size = this.u64();
     if (flags & UIDGID) this.#take(8);
-    if (flags & PERMISSIONS) attrs.dir = (this.u32() & TYPE_BITS) === DIRECTORY;
+    if (flags & PERMISSIONS) {
+      const type = this.u32() & TYPE_BITS;
+      attrs.dir = type === DIRECTORY;
+      if (!attrs.dir && type !== REGULAR) attrs.link = true;
+    }
     if (flags & ACMODTIME) {
       this.#take(4); // the last access, not shown
       attrs.mtime = this.u32() * 1000;

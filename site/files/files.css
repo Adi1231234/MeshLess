@@ -46,7 +46,6 @@ body:not([data-view="files"]) #files, body[data-view="files"] #list { display: n
 #files-entries td { padding: 0 6px; border-top: 1px solid var(--color-border); }
 #files-entries tr:hover { background: color-mix(in srgb, var(--color-accent-soft) 50%, transparent); }
 #files-entries :is(.size, .date) { padding-inline: 14px; white-space: nowrap; color: var(--color-muted); font-variant-numeric: tabular-nums; }
-#files-entries .more { border-color: transparent; background: none; }
 .entry {
   width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border: 0;
   border-radius: 10px; font: inherit; text-align: start; color: var(--color-ink); background: none; cursor: pointer;
