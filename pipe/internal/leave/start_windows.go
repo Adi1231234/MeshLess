@@ -21,15 +21,18 @@ func Start() error {
 	}
 	script := filepath.Join(filepath.Dir(exe), "uninstall.ps1")
 	if _, err := os.Stat(script); err != nil {
-		return fmt.Errorf("no uninstaller beside the program (installed before it was kept there?): %w", err)
+		return fmt.Errorf("no uninstaller beside the program: %w", err)
 	}
 	logFile, err := os.Create(filepath.Join(os.TempDir(), "MeshLess-uninstall.log"))
 	if err != nil {
 		return err
 	}
 	defer logFile.Close() // the child has its own handle once started
-	system := os.Getenv("SystemRoot")
-	powershell := filepath.Join(system, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+	system, err := windows.GetSystemDirectory()
+	if err != nil {
+		return err
+	}
+	powershell := filepath.Join(system, "WindowsPowerShell", "v1.0", "powershell.exe")
 	cmd := exec.Command(powershell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script)
 	cmd.Dir = system // not inside a folder it is about to delete
 	cmd.Stdout, cmd.Stderr = logFile, logFile
