@@ -1,0 +1,20 @@
+/* The terminal view: the screen view's bar and stage (screen/screen.css), a terminal in the stage. */
+body:not([data-view="terminal"]) #terminal, body[data-view="terminal"] #list { display: none; }
+body[data-view="terminal"] { height: 100dvh; overflow: hidden; overscroll-behavior: none; }
+
+/* It keeps to the area the phone's keyboard leaves visible (typing/visible-area.js). */
+#terminal {
+  position: fixed; inset-inline: 0; top: var(--visible-top, 0px); height: var(--visible-height, 100dvh);
+  display: flex; flex-direction: column;
+}
+#term-screen { position: absolute; inset: 0; padding: 6px 0 0 8px; }
+
+#terminal[data-state="live"] .overlay { opacity: 0; visibility: hidden; }
+#term-status { max-width: 34ch; margin: 0; font-size: 18px; line-height: 1.5; }
+#terminal:not([data-state="ended"]) #term-again, #terminal[data-state="ended"] .spinner { display: none; }
+
+/* The keys a phone's keyboard lacks, on a touch screen only. */
+#term-keys { display: none; }
+@media (pointer: coarse) {
+  #term-keys { display: flex; }
+}

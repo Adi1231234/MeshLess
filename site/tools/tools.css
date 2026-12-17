@@ -1,0 +1,30 @@
+/* The dialogs of a PC's tools (details, message, power), on the page's sheet (dialog.css). */
+dialog.sheet.wide { width: min(100% - 32px, 560px); }
+.sheet [role="status"]:empty { display: none; }
+.sheet [role="status"] { color: var(--color-ink); }
+
+/* The details: a label beside each value, and under it on a phone. */
+#details-list {
+  display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0;
+  max-height: 60dvh; overflow-y: auto;
+}
+#details-list dt { color: var(--color-muted); }
+#details-list dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 479px) {
+  #details-list { grid-template-columns: 1fr; gap: 2px; }
+  #details-list dd { margin-bottom: 8px; }
+}
+
+/* The message's fields, as the other dialogs' input (manage/manage.css). */
+#message label { margin-bottom: 12px; }
+#message textarea {
+  min-height: calc(var(--tap) * 2); padding: 10px 12px; resize: vertical;
+  font: inherit; color: var(--color-ink); background: var(--color-surface);
+  border: 1px solid var(--color-border); border-radius: 12px;
+}
+#message label.check { display: flex; align-items: center; gap: 10px; font-weight: 400; }
+#message .check input { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--color-accent); }
+
+/* Power: what will happen, and who would lose their work, before Confirm. */
+#power-plan p { color: var(--color-ink); }
+#power-plan .warn { color: var(--color-danger); }

@@ -1,0 +1,80 @@
+{
+  "tools": {
+    "more": "Ещё для этого компьютера",
+    "closed": "Соединение с компьютером закрыто",
+    "failed": "Не получилось: {{reason}}",
+    "menu": {
+      "terminal": "Терминал (PowerShell)",
+      "details": "Сведения о компьютере",
+      "message": "Сообщение на его экране",
+      "power": "Перезагрузка, выключение или сон"
+    }
+  },
+  "terminal": {
+    "back": "Назад",
+    "backLabel": "Закрыть терминал и вернуться",
+    "copy": "Копировать выделенный текст",
+    "paste": "Вставить",
+    "keys": "Дополнительные клавиши",
+    "again": "Открыть новый терминал",
+    "connecting": "Открываю PowerShell на {{name}}...",
+    "live": "Подключено к {{name}}",
+    "ended": "Терминал на {{name}} закрыт",
+    "failed": "Не удалось открыть терминал на {{name}}: {{reason}}"
+  },
+  "details": {
+    "title": "Сведения о {{name}}",
+    "asking": "Спрашиваю {{name}}...",
+    "refresh": "Обновить",
+    "computer": "Имя компьютера",
+    "windows": "Windows",
+    "user": "Вошёл в систему",
+    "nobody": "Никто",
+    "uptime": "Работает уже",
+    "duration": "{{value, duration}}",
+    "cpu": "Процессор",
+    "cores": "Ядра",
+    "load": "Загрузка процессора",
+    "percent": "{{value, number(style: percent; maximumFractionDigits: 0)}}",
+    "memory": "Память",
+    "freeOf": "Свободно {{free, bytes}} из {{total, bytes}}",
+    "disk": "Диск {{path}}",
+    "version": "Версия MeshLess",
+    "unknown": "Неизвестна"
+  },
+  "message": {
+    "title": "Сообщение на экране {{name}}",
+    "text": "Сообщение",
+    "seconds": "Закрыть само через сколько секунд (0: пока не закроют)",
+    "wait": "Ждать, пока его закроют",
+    "send": "Отправить",
+    "sending": "Отправляю...",
+    "waiting": "Отправлено. Жду, пока его закроют...",
+    "sent": "Сообщение показано на экране {{name}}",
+    "closed": "Сообщение закрыто"
+  },
+  "power": {
+    "title": "Питание {{name}}",
+    "restart": "Перезагрузить",
+    "shutdown": "Выключить",
+    "sleep": "Перевести в сон",
+    "asking": "Спрашиваю {{name}}...",
+    "plan": {
+      "restart": "{{name}} перезагрузится через {{seconds, number(style: unit; unit: second; unitDisplay: long)}} после подтверждения. Открытые программы закроются принудительно, несохранённая работа пропадёт.",
+      "shutdown": "{{name}} выключится через {{seconds, number(style: unit; unit: second; unitDisplay: long)}} после подтверждения. Открытые программы закроются принудительно, несохранённая работа пропадёт. Включить его снова можно только на месте.",
+      "sleep": "{{name}} уснёт через {{seconds, number(style: unit; unit: second; unitDisplay: long)}} после подтверждения и будет недоступен, пока не проснётся."
+    },
+    "signedIn": "Сейчас в нём работает {{user}}.",
+    "nobody": "Сейчас в нём никто не работает.",
+    "confirm": {
+      "restart": "Перезагрузить сейчас",
+      "shutdown": "Выключить сейчас",
+      "sleep": "Перевести в сон сейчас"
+    },
+    "done": {
+      "restart": "Перезагрузка через {{seconds, number(style: unit; unit: second; unitDisplay: long)}}",
+      "shutdown": "Выключение через {{seconds, number(style: unit; unit: second; unitDisplay: long)}}",
+      "sleep": "Сон через {{seconds, number(style: unit; unit: second; unitDisplay: long)}}"
+    }
+  }
+}

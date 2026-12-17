@@ -1,0 +1,80 @@
+{
+  "tools": {
+    "more": "More for this computer",
+    "closed": "The connection to the computer ended",
+    "failed": "It did not work: {{reason}}",
+    "menu": {
+      "terminal": "Terminal (PowerShell)",
+      "details": "Computer details",
+      "message": "Message on its screen",
+      "power": "Restart, shut down or sleep"
+    }
+  },
+  "terminal": {
+    "back": "Back",
+    "backLabel": "Close the terminal and go back",
+    "copy": "Copy the selected text",
+    "paste": "Paste",
+    "keys": "Extra keys",
+    "again": "Open a new terminal",
+    "connecting": "Opening PowerShell on {{name}}...",
+    "live": "Connected to {{name}}",
+    "ended": "The terminal on {{name}} ended",
+    "failed": "Could not open the terminal on {{name}}: {{reason}}"
+  },
+  "details": {
+    "title": "Details of {{name}}",
+    "asking": "Asking {{name}}...",
+    "refresh": "Refresh",
+    "computer": "Computer name",
+    "windows": "Windows",
+    "user": "Signed in",
+    "nobody": "No one",
+    "uptime": "On for",
+    "duration": "{{value, duration}}",
+    "cpu": "Processor",
+    "cores": "Cores",
+    "load": "Processor load",
+    "percent": "{{value, number(style: percent; maximumFractionDigits: 0)}}",
+    "memory": "Memory",
+    "freeOf": "{{free, bytes}} free of {{total, bytes}}",
+    "disk": "Disk {{path}}",
+    "version": "MeshLess version",
+    "unknown": "Not known"
+  },
+  "message": {
+    "title": "Message on the screen of {{name}}",
+    "text": "Message",
+    "seconds": "Close by itself after how many seconds (0: stays until closed)",
+    "wait": "Wait until it is closed",
+    "send": "Send",
+    "sending": "Sending...",
+    "waiting": "Sent. Waiting until it is closed...",
+    "sent": "The message is on the screen of {{name}}",
+    "closed": "The message was closed"
+  },
+  "power": {
+    "title": "Power of {{name}}",
+    "restart": "Restart",
+    "shutdown": "Shut down",
+    "sleep": "Sleep",
+    "asking": "Asking {{name}}...",
+    "plan": {
+      "restart": "{{name}} restarts {{seconds, number(style: unit; unit: second; unitDisplay: long)}} after you confirm. Open programs are closed by force, and unsaved work is lost.",
+      "shutdown": "{{name}} shuts down {{seconds, number(style: unit; unit: second; unitDisplay: long)}} after you confirm. Open programs are closed by force, and unsaved work is lost. It can be turned on again only where it stands.",
+      "sleep": "{{name}} goes to sleep {{seconds, number(style: unit; unit: second; unitDisplay: long)}} after you confirm, and cannot be reached until it wakes up."
+    },
+    "signedIn": "{{user}} is signed in on it now.",
+    "nobody": "No one is signed in on it now.",
+    "confirm": {
+      "restart": "Restart now",
+      "shutdown": "Shut down now",
+      "sleep": "Sleep now"
+    },
+    "done": {
+      "restart": "Restarting in {{seconds, number(style: unit; unit: second; unitDisplay: long)}}",
+      "shutdown": "Shutting down in {{seconds, number(style: unit; unit: second; unitDisplay: long)}}",
+      "sleep": "Going to sleep in {{seconds, number(style: unit; unit: second; unitDisplay: long)}}"
+    }
+  }
+}
