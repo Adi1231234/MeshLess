@@ -68,7 +68,7 @@ h1 {
 .card.online:active { transform: scale(.98); }
 .card:disabled { cursor: not-allowed; opacity: .7; box-shadow: none; background: transparent; }
 .card:disabled .tile { background: var(--color-faint); }
-.card:disabled .go { visibility: hidden; }
+.card:disabled .go { display: none; } /* its column goes too, leaving the longer lines of such a card room */
 
 .ghost {
   height: 92px; border-radius: var(--radius);

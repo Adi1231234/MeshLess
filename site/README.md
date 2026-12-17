@@ -36,7 +36,10 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   client does (`hardware-keys.js`): it sends each key it names, arrows and F-keys too, and stops
   the event, so the text path sees no change and never sends that key again.
 - `list/`: the PC list, one card per PC, the connected ones first (`devices.js`, `list.css`).
-  The first cards take the place of the skeleton cards as they are; a refresh (the button, coming
+  Until it comes, grey skeleton cards hold its place, as many as it had last time in this browser
+  (`skeleton.js`), so the cards then fill them one for one and the list does not grow or shrink
+  as it appears (three skeleton cards that became two made it jump); a list that fails to come
+  takes them away. The first cards take the place of the skeleton cards as they are; a refresh (the button, coming
   back to the tab or from a screen) keeps every card whose PC did not change, and only a PC added
   later rises in, so the list never blinks. A refresh cancels the one still waiting, whose older
   answer would otherwise draw the list as it was.
@@ -44,11 +47,13 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   Back button returns to the list. It imports `screen/view.js` only once the list is on show.
   Leaving the page (a closed tab) ends the screen, so the PC's helper stops at once instead of
   when the path times out.
-- `lib/`: the shared plumbing. `api.js`: requests to the hub (a lapsed sign-in reloads the page);
+- `lib/`: the shared plumbing. `api.js`: requests to the hub (a lapsed sign-in reloads the page;
+  no network, or an error page from Cloudflare rather than the hub's own words, is told in the
+  page's language);
   `dom.js`: elements, the view on show, and a two-state button's `aria-pressed`;
   `reveal.js`: shows the page once its texts are written in its font (below);
   `storage-keys.js`: the choices this browser keeps are all `meshless.<name>` (appearance,
-  language, picture size, the touch hint seen); this moves the two kept under older names
+  language, picture size, the touch hint seen, the number of PCs last listed); this moves the two kept under older names
   (`meshless:appearance`, i18next's `i18nextLng`) once, before anything reads them.
 - `manage/`: managing PCs. `add-pc.js`: the "add a PC" button: a name, then the hub's one-file
   installer is downloaded (`worker/README.md`) and a dialog shows the one Win+R line that runs it;
@@ -58,7 +63,8 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   runs (when it said so): rename, remove (uninstalls MeshLess from the PC), keep
   a PC whose removal is still waiting, or take it off the list (always offered for a PC that is
   not connected, and the only way out for one that never connected). `ask.js`: the one dialog every
-  question uses (a native `<dialog>`: Enter confirms, Esc cancels, a refusal shows in it).
+  question uses (a native `<dialog>`: Enter confirms, Esc cancels, a refusal shows in it; while
+  the hub carries out an answer it cannot be cancelled, so its outcome is never lost).
   `state.js`: where a PC stands and its card's line: connected or not, never connected, being
   removed, or uninstalled at the PC
   (date and time formatted by i18next in the page's language). `explain.js`: the hub's refusals

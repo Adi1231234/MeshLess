@@ -34,7 +34,10 @@
     "hubRefused": "The server does not allow connecting right now",
     "noPath": "No direct path to the computer was found in time",
     "unreachable": "The computer is not connected right now",
-    "reconnecting": "Signing in again..."
+    "reconnecting": "Signing in again...",
+    "network": "No connection to the server. Check the internet connection",
+    "hubLost": "The connection to the server was lost",
+    "status": "The server answered with error {{status}}"
   },
   "common": {
     "ok": "Got it",

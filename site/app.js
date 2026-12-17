@@ -6,6 +6,7 @@ import { setText } from "./i18n/text.js";
 import { $, showView } from "./lib/dom.js";
 import { revealPage } from "./lib/reveal.js";
 import { listDevices } from "./list/devices.js";
+import { drawSkeleton } from "./list/skeleton.js";
 import { setupAddPc } from "./manage/add-pc.js";
 import { DEVICES_CHANGED } from "./manage/changed.js";
 import { leaveFullscreen } from "./screen/fullscreen.js";
@@ -35,6 +36,7 @@ function backToList() {
   refresh();
 }
 
+drawSkeleton($("devices")); // while the page is still unseen, so it first shows in this layout
 await languageReady; // before any text is written
 setupPicker($("language"));
 $("refresh").onclick = refresh;
