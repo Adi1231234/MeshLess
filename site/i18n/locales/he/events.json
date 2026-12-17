@@ -1,0 +1,37 @@
+{
+  "events": {
+    "button": "יומן פעילות",
+    "back": "חזרה לרשימה",
+    "filter": "מחשב",
+    "allPcs": "כל המחשבים",
+    "loading": "טוען את היומן...",
+    "empty": "עוד לא נרשם כאן כלום",
+    "failed": "לא הצלחתי לטעון את היומן: {{reason}}",
+    "older": "להציג ישנים יותר",
+    "entries": "האירועים ביומן",
+    "keep": "היומן שומר את 90 הימים האחרונים.",
+    "at": "{{at, datetime(dateStyle: short; timeStyle: medium)}}",
+    "what": {
+      "connected": "התחבר",
+      "connectedVersion": "התחבר, גרסה {{version}}",
+      "disconnected": "התנתק (קוד {{code}})",
+      "disconnectedReason": "התנתק (קוד {{code}}: {{reason}})",
+      "enrolled": "נוסף לרשימה",
+      "claimed": "הותקן: קובץ ההתקנה רץ",
+      "renamed": "השם שונה מ-{{from}}",
+      "deleted": "הוסר מהרשימה",
+      "uninstallRequested": "התבקשה הסרה",
+      "uninstallCancelled": "ההסרה בוטלה",
+      "uninstalledAsked": "MeshLess הוסר כמבוקש, והמחשב ירד מהרשימה",
+      "uninstalledAtPc": "MeshLess הוסר במחשב עצמו",
+      "sessionScreen": "המסך נפתח",
+      "sessionClient": "נפתח חיבור מכלי הפקודות",
+      "reported": "המחשב דיווח: {{event}}",
+      "other": "{{type}}"
+    },
+    "who": {
+      "pc": "המחשב עצמו",
+      "client": "כלי הפקודות (מפתח לקוח)"
+    }
+  }
+}

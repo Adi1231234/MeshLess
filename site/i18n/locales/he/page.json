@@ -23,7 +23,9 @@
   },
   "device": {
     "online": "מחובר",
-    "offline": "לא מחובר"
+    "offline": "לא מחובר",
+    "offlineSince": "לא מחובר מאז {{at, datetime(timeStyle: short)}}",
+    "offlineSinceDay": "לא מחובר מאז {{at, datetime(dateStyle: short; timeStyle: short)}}"
   },
   "screen": {
     "disconnect": "ניתוק",

@@ -1,15 +1,27 @@
-// Which view the address names: "#pc=<id>" for one PC's screen, nothing for the list. The address
-// is the one record of it, so Back, Forward and a reload all show what it names (app.js).
-const KEY = "pc";
+// Which view the address names: "#pc=<id>" for one PC's screen, "#log=" for the event log of every
+// PC and "#log=<id>" for one PC's, nothing for the list. The address is the one record of it, so
+// Back, Forward and a reload all show what it names (app.js).
+const SCREEN = "pc";
+const LOG = "log";
 
-export const routedPc = () => new URLSearchParams(location.hash.slice(1)).get(KEY);
+const routed = () => new URLSearchParams(location.hash.slice(1));
 
-const address = (id) => (id ? `#${new URLSearchParams({ [KEY]: id })}` : location.pathname + location.search);
+export const routedPc = () => routed().get(SCREEN);
 
-// A screen opened from the list is an entry of its own, so Back returns to the list.
-export const pushScreen = (id) => history.pushState({ fromList: true }, "", address(id));
+/** The PC whose log the address names, "" for every PC's, null when it names no log. */
+export const routedLog = () => routed().get(LOG);
 
-// Whether the entry before this one is the list this screen was opened from (a reload keeps it).
+const address = (key, id) => (key ? `#${new URLSearchParams({ [key]: id })}` : location.pathname + location.search);
+
+// A view opened from the list is an entry of its own, so Back returns to the list.
+export const pushScreen = (id) => history.pushState({ fromList: true }, "", address(SCREEN, id));
+
+export const pushLog = (id = "") => history.pushState({ fromList: true }, "", address(LOG, id));
+
+// The log of another PC (its filter) in place of this entry, so Back still returns to the list.
+export const replaceLog = (id) => history.replaceState(history.state, "", address(LOG, id));
+
+// Whether the entry before this one is the list this view was opened from (a reload keeps it).
 export const openedFromList = () => Boolean(history.state?.fromList);
 
 // The list in place of this entry: a screen that cannot be shown, or one reached without the list.

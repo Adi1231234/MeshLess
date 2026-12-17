@@ -21,7 +21,9 @@
   },
   "device": {
     "online": "Connected",
-    "offline": "Not connected"
+    "offline": "Not connected",
+    "offlineSince": "Not connected since {{at, datetime(timeStyle: short)}}",
+    "offlineSinceDay": "Not connected since {{at, datetime(dateStyle: short; timeStyle: short)}}"
   },
   "screen": {
     "disconnect": "Disconnect",

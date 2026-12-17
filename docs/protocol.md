@@ -40,6 +40,12 @@ upgrade) also an `Origin` of the site's own address, else `403`: Access's sign-i
 - `GET /ws/device?id=<id>&v=<version>`: a device's socket.
 - `GET /ws/client`: a client's socket (the site, `MeshLess-pipe forward`), for one connection
   attempt.
+- `GET /ws/watch`: the site's socket for hearing of changes; it only listens (anything it sends
+  is ignored). On open, and each time a device connects, disconnects or a route below changes
+  the list, the hub sends `{"type": "devices", "devices": [...]}`, the whole list as
+  `GET /api/devices` has it; for each new log entry `{"type": "event", "event": {...}}`, the
+  entry as `GET /api/events` lists it. The site reopens a closed one after 1 s, doubling to 30 s,
+  and at once when its tab is shown again, so it never asks for the list again.
 - `GET /api/ice`: the STUN servers, and TURN when configured, both sides use. TURN
   (Cloudflare Realtime) is free for the first 1,000 GB it sends a month, then charged, and has
   no spending cap, so the hub stops it itself (`worker/src/ice/`): it hands out TURN only while
@@ -49,14 +55,20 @@ upgrade) also an `Origin` of the site's own address, else `403`: Access's sign-i
   credentials end, so a connection made just before the stop keeps the relay at most that long.
 - `GET /api/devices`: every device: `id`, `name`, `online`, `state` (`null`, `"removing"` or
   `"uninstalled"`), `stateAt` (ISO time or `null`), `connectedAt` (when it last connected;
-  `null` when it never has with its current token) and `version` (the `v` it sent then, or
-  `null`).
+  `null` when it never has with its current token), `disconnectedAt` (when its socket last closed
+  or dropped; `null` when it never has since the hub kept it, so a PC offline with
+  `disconnectedAt` earlier than `connectedAt` went away before then) and `version` (the `v` it
+  sent then, or `null`).
+- `GET /api/events?id=<id>&before=<entry id>&limit=<n>`: the event log (see "The event log"),
+  newest first: every device's, or `id`'s only; only entries older than the entry `before`, for
+  the next page; `limit` 1 to 200, default 100. `400` for a bad `before` or `limit`.
 - `GET /api/devices/connected?id=<id>&after=<ISO time>&wait=<seconds>`: wait for a device to
   connect. The hub holds the request open and answers with the device, as `GET /api/devices`
   lists it, the moment it connects after `after` (default: when the request came; at once when
   its `connectedAt` is already later), or `204` when `wait` seconds (default 60, at most 600)
   pass first; `404` for an unknown id, `400` for a bad `after` or `wait`. A client that needs a
-  PC back (`tools/rollout/`) waits on this rather than asking again and again.
+  PC back (`tools/rollout/`) waits on this rather than asking again and again; the site hears of
+  it on `/ws/watch` instead.
 - `POST /api/devices {"id"?, "name"}`: enroll a device and get its token. For an id that exists,
   the old token stops working and a connection made with it closes. Without an `id` the hub
   makes a free one from the name (`Front desk` is `front-desk`, then `front-desk-2`; a name with
@@ -88,7 +100,8 @@ A message is one JSON object: `to`, `type`, and as the type needs `session`, `sd
 `ice`, `error`. The hub keeps only those fields, sets `from` to the sender (`device:<id>` or
 `client:<uuid>`), and passes it on only from a client to a device or back. It answers a message
 it cannot pass on with `{"type": "error", "error": ...}`: `not JSON`, `bad message`, or
-`unreachable` (with `to` and `session`) when no such socket is open.
+`unreachable` (with `to` and `session`) when no such socket is open. A device's message to
+`"hub"` is a report for the event log, not passed on (see "The event log").
 
 1. The client gets `/api/ice`, opens `/ws/client` and sends `offer` to `device:<id>` with a new
    `session`, its `sdp` and that `ice` list, which the device uses too.
@@ -103,6 +116,39 @@ socket with `4000` when the same id connected again, and `4001` when the device 
 the list, uninstalled or enrolled again. The pipe reconnects at once after a dropped socket,
 after `4000` in a minute and longer each time up to an hour, and after `4001` or a refused token
 (`401`) once an hour (`pipe/internal/hub/ended.go`, `pipe/internal/serve/retry.go`).
+
+## The event log
+
+The hub keeps what happened to each device, and who did it, in its own SQLite
+(`worker/src/events/`): 90 days, and at most the last 100,000 entries. An entry is `id` (rising),
+`at` (ISO time), `device` (its id), `name` (its name then, so a device renamed or deleted since
+is still named), `type`, `actor`, `session` and `detail` (an object, or `null`).
+
+`actor` is who did it: the site's person, by the email Cloudflare Access signed them in as;
+`"client"` for a client program (the MCP, `MeshLess-pipe forward`), which signs in with the client
+token and so is whoever holds it; `null` for the device itself. Only the Worker names it: it
+passes it to the Durable Object in the header `MeshLess-Actor`, which it sets or removes on every
+request, so a caller's own copy never counts.
+
+- `connected` (actor `null`): `{"version", "replaced"?}`, the `v` it sent (or `null`), and
+  `replaced: true` when it took over from an older socket of the same id.
+- `disconnected` (actor `null`): `{"code", "reason"}`, the close code and reason; `1006` for a
+  dropped connection, `4001` when the hub ended it (deleted, uninstalled, enrolled again). A socket
+  replaced by a newer one (`4000`) logs no `disconnected`.
+- `enrolled` (`POST /api/devices`, `POST /api/installer`), `claimed` (`POST /api/devices/claim`;
+  actor `null`, the installer's code), `renamed` (`{"from"}`, the old name), `deleted`,
+  `uninstall-requested`, `uninstall-cancelled`, and `uninstalled` (`POST /api/uninstalled`, actor
+  `null`): `{"removed"}`, `true` when it was asked for and the device left the list, `false` when
+  it was uninstalled at the PC.
+- `session`: a client's first `offer` of a session that reached its device, with the session's
+  id. The site opens only screens, so a person's session is a screen; a client program's carries
+  what it was asked for (commands, files).
+- `device.<event>`: what a device reports of itself. A device may send the hub
+  `{"to": "hub", "type": "event", "event": "<event>", "session"?: "<session>", "detail"?: {...}}`
+  on its socket for what only it sees (a command run, a file sent): `event` lowercase letters,
+  digits and `-`, 1 to 32, starting with a letter; `detail` an object of at most 2,000 characters
+  as JSON. Its actor is the actor of the `session` entry with that `session`, else `null`. The
+  hub answers a report that does not fit `bad message`, as any message. No device sends one yet.
 
 ## Data channels
 

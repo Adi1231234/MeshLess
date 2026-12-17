@@ -1,0 +1,42 @@
+// What a log entry says, as page texts ([key, values]): what happened, and who did it. The entry
+// types and their details are the hub's (docs/protocol.md, "The event log").
+
+/** The actor of a client program (the MCP, `MeshLess-pipe forward`): whoever holds the client token. */
+export const CLIENT = "client";
+
+/** What a PC reports of itself ("device.<event>", docs/protocol.md) is logged under this prefix. */
+const REPORTED = "device.";
+
+const WHAT = {
+  connected: ({ detail }) =>
+    detail?.version ? ["events.what.connectedVersion", { version: detail.version }] : ["events.what.connected"],
+  disconnected: ({ detail }) => [
+    detail?.reason ? "events.what.disconnectedReason" : "events.what.disconnected",
+    { code: detail?.code ?? "", reason: detail?.reason ?? "" },
+  ],
+  enrolled: () => ["events.what.enrolled"],
+  claimed: () => ["events.what.claimed"],
+  renamed: ({ detail }) => ["events.what.renamed", { from: detail?.from ?? "" }],
+  deleted: () => ["events.what.deleted"],
+  "uninstall-requested": () => ["events.what.uninstallRequested"],
+  "uninstall-cancelled": () => ["events.what.uninstallCancelled"],
+  uninstalled: ({ detail }) => [detail?.removed ? "events.what.uninstalledAsked" : "events.what.uninstalledAtPc"],
+  // The site opens only screens; a client program opens what it was asked to (commands, files).
+  session: ({ actor }) => [actor === CLIENT ? "events.what.sessionClient" : "events.what.sessionScreen"],
+};
+
+// What a PC reported of itself, or a type of a newer hub that this page does not know yet, is
+// named as it came.
+function unknown({ type }) {
+  if (type.startsWith(REPORTED)) return ["events.what.reported", { event: type.slice(REPORTED.length) }];
+  return ["events.what.other", { type }];
+}
+
+export const whatHappened = (entry) => (Object.hasOwn(WHAT, entry.type) ? WHAT[entry.type] : unknown)(entry);
+
+/** Who did it: the PC itself (no actor), the client token's holder, or the signed-in person. */
+export function whoDidIt(actor) {
+  if (actor === null || actor === undefined) return ["events.who.pc"];
+  if (actor === CLIENT) return ["events.who.client"];
+  return null; // the person's email, shown as it is
+}

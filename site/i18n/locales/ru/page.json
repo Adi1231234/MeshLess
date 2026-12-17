@@ -25,7 +25,9 @@
   },
   "device": {
     "online": "Подключён",
-    "offline": "Не подключён"
+    "offline": "Не подключён",
+    "offlineSince": "Не подключён с {{at, datetime(timeStyle: short)}}",
+    "offlineSinceDay": "Не подключён с {{at, datetime(dateStyle: short; timeStyle: short)}}"
   },
   "screen": {
     "disconnect": "Отключиться",

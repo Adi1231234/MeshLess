@@ -57,14 +57,23 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   Until it comes, grey skeleton cards hold its place, as many as it had last time in this browser
   (`skeleton.js`), so the cards then fill them one for one and the list does not grow or shrink
   as it appears (three skeleton cards that became two made it jump); a list that fails to come
-  takes them away. The first cards take the place of the skeleton cards as they are; a refresh (the button, coming
-  back to the tab or from a screen) keeps every card whose PC did not change, and only a PC added
-  later rises in, so the list never blinks. A refresh cancels the one still waiting, whose older
-  answer would otherwise draw the list as it was.
-- `app.js`: wires the two views together. The address names the view on show (`lib/route.js`:
-  `#pc=<id>` for a screen, nothing for the list), and only it: opening a screen adds a history
-  entry, so Back returns to the list, Forward opens the screen again, and a reload reconnects to
-  the screen it was on. A PC that is not listed or cannot be opened leaves the list in its place. It imports `screen/view.js` only once the list is on show.
+  takes them away. The first cards take the place of the skeleton cards as they are; a new list
+  (the refresh button, or one the hub pushed) keeps every card whose PC did not change, and only
+  a PC added later rises in, so the list never blinks. A new list cancels a request still
+  waiting, whose older answer would otherwise draw the list as it was. `live.js`: the hub pushes
+  the list each time a PC connects, disconnects, or is added, renamed or removed, and each new log
+  entry (`GET /ws/watch`, `docs/protocol.md`); a dropped socket comes back after 1 s, doubling to
+  30 s, and at once when the tab is shown again, and the hub sends the whole list each time it
+  opens. Nothing on the page asks for the list again by itself.
+- `events/`: the activity log, what the hub recorded of each PC and who did it (the person's
+  email, the command tool, or the PC itself), newest first, of every PC or of one picked
+  (`GET /api/events`, 50 at a time with "Show older"). `log.js`: the view; an entry the hub
+  pushes goes on top at once. `entry.js`: one row. `what.js`: each entry type's words (tested
+  in node, `what.test.js`). `events.css`: rows in a column grid, stacked on a phone.
+- `app.js`: wires the three views together. The address names the view on show (`lib/route.js`:
+  `#pc=<id>` for a screen, `#log=` for every PC's log and `#log=<id>` for one PC's, nothing for
+  the list), and only it: opening a screen or the log adds a history entry, so Back returns to
+  the list, Forward opens it again, and a reload shows it again (a screen reconnects). A PC that is not listed or cannot be opened leaves the list in its place. It imports `screen/view.js` only once the list is on show.
   Leaving the page (a closed tab) ends the screen, so the PC's helper stops at once instead of
   when the path times out.
 - `lib/`: the shared plumbing. `api.js`: requests to the hub (a lapsed sign-in reloads the page;
@@ -77,8 +86,8 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   (`meshless:appearance`, i18next's `i18nextLng`) once, before anything reads them.
 - `manage/`: managing PCs. `add-pc.js`: the "add a PC" button: a name, then the hub's one-file
   installer is downloaded (`worker/README.md`) and a dialog shows the one Win+R line that runs it;
-  `arrival.js` then refreshes the list the moment the new PC connects (`GET
-  /api/devices/connected`, held open by the hub).
+  the new PC shows on the list, and shows as connected the moment it connects, by the hub's push
+  (`list/live.js`).
   `actions.js`: each card's "more" button, a sheet with the PC's line and the MeshLess version it
   runs (when it said so): rename, remove (uninstalls MeshLess from the PC), keep
   a PC whose removal is still waiting, or take it off the list (always offered for a PC that is
@@ -86,9 +95,9 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   question uses (a native `<dialog>`: Enter confirms, Esc cancels, a refusal shows in it; while
   the hub carries out an answer it cannot be cancelled, so its outcome is never lost).
   `state.js`: where a PC stands and its card's line: connected or not, never connected, being
-  removed, or uninstalled at the PC
-  (date and time formatted by i18next in the page's language). `explain.js`: the hub's refusals
-  in the page's words. `changed.js`: the event that reloads the list. `manage.css`: its look;
+  removed, uninstalled at the PC, or not connected since a time (today's as a time, an earlier
+  day's with its date; date and time formatted by i18next in the page's language). `explain.js`: the hub's refusals
+  in the page's words. `manage.css`: its look;
   dialogs open from the bottom on a phone.
 - Sign out is a plain link to `/cdn-cgi/access/logout`, Cloudflare Access's own logout path on the
   site's address, which ends the Access session.
@@ -127,7 +136,7 @@ Hebrew, English, Arabic and Russian, with [i18next](https://www.i18next.com) (MI
 JavaScript i18n library, plural rules from the browser's `Intl.PluralRules`),
 i18next-browser-languagedetector and i18next-http-backend, pinned in `i18n/i18next.js` and loaded
 as ES modules from jsDelivr. The texts are `i18n/locales/<language>/<part>.json`, one part per
-feature (`page`, `theme`, `control` for the screen's keys and touch, `manage`); a key is looked
+feature (`page`, `theme`, `control` for the screen's keys and touch, `manage`, `events`); a key is looked
 up in every part, so code names it the same wherever it lives. English is the fallback.
 A sentence with two numbers puts together two texts, each with the plural forms of its own count
 (the list's "3 computers, 2 connected now"; Hebrew has a form for two, Arabic six, Russian
