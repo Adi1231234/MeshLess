@@ -7,7 +7,8 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   `MeshLess-pipe forward`, and one data channel labelled `screen`: the PC starts a screen helper
   for it (`pipe/internal/screen`). `screen.js`: the screen through
   [noVNC](https://github.com/novnc/noVNC) (1.7.0, loaded as an ES module from jsDelivr; the
-  import map in `index.html` pins the version for every `novnc/...` import), which takes the data
+  import map in `index.html` pins the version for every `novnc/...` import, and for the pipe's
+  keysym table, `pipe/internal/screen/input/keysyms.txt`), which takes the data
   channel in place of a WebSocket. `fullscreen.js`: the full-screen button (hidden where the
   browser has no Fullscreen API, as on iPhone). `screen.css`: the view's look.
 - `touch/`: using a screen with a finger (shown only for `pointer: coarse`): a button between

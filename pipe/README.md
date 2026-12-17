@@ -68,7 +68,8 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   typed by its keysym. For a character in noVNC's keysym table (Cyrillic, Greek,
   Arabic, Hebrew...) noVNC sends the old X11 keysym, not the Unicode one; `input/keysyms.txt`
   maps each back to its character. It is made by `go generate` (`input/gen_keysyms.go`) from
-  noVNC's own `core/input/keysymdef.js` at the version the site pins. When the viewer leaves,
+  noVNC's own `core/input/keysymdef.js` at the version the site's import map pins
+  (`site/index.html`); CI checks it is current. When the viewer leaves,
   every key and button it left down is let go. Windows ignores Ctrl+Alt+Del and Win+L from
   `SendInput`, so the helper carries those out itself (`input/shortcuts.go`): the service sends
   the first, `LockWorkStation` does the second.
