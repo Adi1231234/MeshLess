@@ -1,0 +1,60 @@
+/* The list view: a greeting, then one card per PC. */
+#list {
+  width: min(100%, 1120px); margin-inline: auto;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 8px 28px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
+.brand img { border-radius: 11px; box-shadow: var(--shadow); }
+
+h1 {
+  margin: 0 0 6px; font-size: clamp(30px, 7vw, 46px); font-weight: 700; letter-spacing: -.02em;
+  background: linear-gradient(to left, var(--text) 30%, var(--accent)); -webkit-background-clip: text;
+  background-clip: text; color: transparent; width: fit-content;
+}
+#summary { margin: 0 0 24px; font-size: 17px; color: var(--muted); }
+
+#devices {
+  display: grid; gap: 14px; margin: 0; padding: 0; list-style: none;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}
+#devices > li { animation: rise .5s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+
+.card {
+  width: 100%; min-height: 92px; display: grid; align-items: center; gap: 4px 14px; padding: 18px;
+  grid-template: "tile name go" auto "tile state go" auto / auto 1fr auto;
+  font: inherit; text-align: start; color: var(--text); cursor: pointer; touch-action: manipulation;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+  box-shadow: var(--shadow); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  transition: transform .25s var(--ease), box-shadow .25s, border-color .25s;
+}
+.tile {
+  grid-area: tile; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 15px;
+  color: #fff; background: var(--brand);
+}
+.tile .i { width: 26px; height: 26px; }
+.name { grid-area: name; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 700;
+  unicode-bidi: plaintext; text-align: right; } /* cut at the end of an English name too */
+.state { grid-area: state; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.card.online .state { color: var(--ok-text); }
+.go { grid-area: go; color: var(--muted); transition: transform .25s var(--ease), color .25s; }
+
+.card.online:hover {
+  transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.card.online:hover .go { transform: translateX(-4px); color: var(--accent); }
+.card.online:active { transform: scale(.98); }
+.card:disabled { cursor: not-allowed; opacity: .7; box-shadow: none; background: transparent; }
+.card:disabled .tile { background: var(--off); }
+.card:disabled .go { visibility: hidden; }
+
+.ghost {
+  height: 92px; border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--line) 25%, var(--solid) 50%, var(--line) 75%) 0 0 / 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@keyframes shimmer { to { background-position: -200% 0; } }

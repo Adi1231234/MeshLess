@@ -8,7 +8,7 @@ function hubSocket(hub) {
   const ws = new WebSocket(`${hub.replace(/^http/, "ws")}/ws/client`);
   return new Promise((resolve, reject) => {
     ws.onopen = () => resolve(ws);
-    ws.onerror = () => reject(new Error("the hub refused the connection"));
+    ws.onerror = () => reject(new Error("השרת לא מאפשר להתחבר כרגע"));
   });
 }
 
@@ -36,14 +36,14 @@ export async function openChannel(hub, device, target, onEnd) {
   held.forEach(send);
   try {
     await new Promise((resolve, reject) => {
-      setTimeout(() => reject(new Error("no direct path to the PC was found in time")), CONNECT_MS);
+      setTimeout(() => reject(new Error("לא נמצאה דרך ישירה למחשב בזמן")), CONNECT_MS);
       channel.onopen = resolve;
       ws.onmessage = async ({ data }) => {
         if (data === "pong") return;
         const m = JSON.parse(data);
         if (m.type === "answer") await pc.setRemoteDescription(m.sdp);
         else if (m.type === "candidate" && m.candidate) await pc.addIceCandidate(m.candidate);
-        else if (m.type === "error") reject(new Error(m.error === "unreachable" ? `${device} is not connected` : m.error));
+        else if (m.type === "error") reject(new Error(m.error === "unreachable" ? "המחשב לא מחובר כרגע" : m.error));
       };
     });
   } catch (error) {

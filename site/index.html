@@ -2,22 +2,68 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>meshless</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f5fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1020" media="(prefers-color-scheme: dark)">
+  <title>MeshLess</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="list.css">
+  <link rel="stylesheet" href="screen.css">
   <script type="module" src="app.js"></script>
 </head>
-<body>
-  <header>
-    <strong>meshless</strong>
-    <span id="status">טוען...</span>
-    <button id="cad">Ctrl+Alt+Del</button>
-    <button id="refresh">רענון</button>
-    <button id="disconnect">ניתוק</button>
-  </header>
-  <main>
-    <ul id="devices"></ul>
-    <div id="screen" dir="ltr"></div>
-  </main>
+<body data-view="list">
+  <svg hidden>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-go" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5"/></symbol>
+    <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></symbol>
+  </svg>
+
+  <section id="list">
+    <header class="top">
+      <div class="brand"><img src="icon.svg" alt="" width="36" height="36"><span>MeshLess</span></div>
+      <button id="refresh" class="btn"><svg class="i"><use href="#i-refresh"/></svg>רענון</button>
+    </header>
+    <h1 id="hello">שלום</h1>
+    <p id="summary" role="status">טוען את המחשבים...</p>
+    <ul id="devices" aria-label="המחשבים">
+      <li class="ghost"></li><li class="ghost"></li><li class="ghost"></li>
+    </ul>
+  </section>
+
+  <section id="viewer" data-state="connecting">
+    <nav class="bar">
+      <button id="disconnect" class="btn" aria-label="ניתוק וחזרה לרשימה"><svg class="i"><use href="#i-back"/></svg><span class="label">ניתוק</span></button>
+      <p class="who"><span class="dot"></span><strong id="title"></strong></p>
+      <button id="cad" class="btn" disabled><svg class="i"><use href="#i-keys"/></svg>Ctrl+Alt+Del</button>
+      <button id="fullscreen" class="btn icon" aria-label="מסך מלא" aria-pressed="false">
+        <svg class="i enter"><use href="#i-expand"/></svg><svg class="i leave"><use href="#i-shrink"/></svg>
+      </button>
+    </nav>
+    <div class="stage">
+      <div id="screen" dir="ltr"></div>
+      <div class="overlay">
+        <span class="spinner"></span>
+        <p id="status" role="status"></p>
+        <button id="retry" class="btn primary"><svg class="i"><use href="#i-refresh"/></svg>לנסות שוב</button>
+      </div>
+    </div>
+  </section>
+
+  <template id="card">
+    <li><button class="card">
+      <span class="tile"><svg class="i"><use href="#i-monitor"/></svg></span>
+      <span class="name"></span>
+      <span class="state"><span class="dot"></span><span class="label"></span></span>
+      <svg class="i go"><use href="#i-go"/></svg>
+    </button></li>
+  </template>
 </body>
 </html>
