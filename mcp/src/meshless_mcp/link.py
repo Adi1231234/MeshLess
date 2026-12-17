@@ -16,7 +16,9 @@ from .config import config
 from .held import Held
 
 SSH_USER = "MeshLess"  # any name works: the SSH server inside MeshLess-pipe checks only the key
-CONNECT_SECONDS = 40  # the forward gives up after 20 s; SSH sign-in takes well under a second
+# The most a new connection may take: the hub calls the forward makes, its own shorter limit to
+# find a path (docs/protocol.md, Signaling), and SSH sign-in, which takes well under a second.
+CONNECT_SECONDS = 40
 asyncssh.set_log_level("WARNING")  # its INFO logs every channel, and every command is one
 
 
