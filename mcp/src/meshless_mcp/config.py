@@ -1,8 +1,7 @@
 """Where the hub is and what this operator signs in with, from the environment.
 
 MESHLESS_HUB    the hub URL (required)
-MESHLESS_TOKEN  the client token; without it, the file MESHLESS_TOKEN_FILE
-                (default ~/.MeshLess/client-token) is read
+MESHLESS_TOKEN  the client token (default: the file ~/.MeshLess/client-token)
 MESHLESS_KEY    the SSH private key (default ~/.MeshLess/id_ed25519)
 MESHLESS_PIPE   the MeshLess-pipe program (default: found on PATH)
 """
@@ -14,7 +13,6 @@ from functools import cache
 from pathlib import Path
 
 HOME = Path.home() / ".MeshLess"
-SSH_USER = "MeshLess"  # any name works: the SSH server inside MeshLess-pipe checks only the key
 
 
 @dataclass(frozen=True)
@@ -26,9 +24,7 @@ class Config:
 
 
 def _token() -> str:
-    if token := os.environ.get("MESHLESS_TOKEN"):
-        return token
-    return Path(os.environ.get("MESHLESS_TOKEN_FILE", HOME / "client-token")).read_text().strip()
+    return os.environ.get("MESHLESS_TOKEN") or (HOME / "client-token").read_text().strip()
 
 
 @cache

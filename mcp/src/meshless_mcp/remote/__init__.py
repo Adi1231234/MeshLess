@@ -11,8 +11,9 @@ import pathlib
 _HERE = pathlib.Path(__file__).parent
 
 
-def _b64(text: str, encoding: str = "utf-8") -> str:
-    return base64.b64encode(text.encode(encoding)).decode("ascii")
+def b64(text: str) -> str:
+    """`text` as base64 of its UTF-8: it travels inside a script with no quoting to break."""
+    return base64.b64encode(text.encode("utf-8")).decode("ascii")
 
 
 def _script(*names: str) -> str:
@@ -22,6 +23,7 @@ def _script(*names: str) -> str:
 # Reads the first stdin line as the script and runs it in this scope, which keeps $meshIn. A
 # FileStream on the stdin handle, not [Console]::In: under Windows' own sshd a [Console]::In read
 # started before data arrived never returned (measured 2026-12-16); a FileStream reads under both.
+# It is quoted with double quotes on the launch line, so it holds none (tests/test_remote.py).
 _READER = ("$t = [AppDomain]::CurrentDomain.DefineDynamicAssembly((New-Object Reflection.AssemblyName 'MeshIn'), 'Run')"
            ".DefineDynamicModule('MeshIn').DefineType('MeshIn', 'Public, Class'); "
            "$t.DefinePInvokeMethod('GetStdHandle', 'kernel32.dll', 'Public, Static, PinvokeImpl', 'Standard', "
@@ -30,12 +32,10 @@ _READER = ("$t = [AppDomain]::CurrentDomain.DefineDynamicAssembly((New-Object Re
            "$meshIn = New-Object IO.StreamReader (New-Object IO.FileStream $h, 'Read'); "
            ". ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString("
            "[Convert]::FromBase64String($meshIn.ReadLine()))))")
-assert '"' not in _READER, "the reader is quoted with double quotes"
 LAUNCH = f'powershell.exe -NoProfile -NonInteractive -Command "{_READER}"'
-assert len(LAUNCH) < 8000, "the launch line must fit in one cmd.exe line"
-_RUNNER = _b64(_script("jobs.ps1", "invoke.ps1", "runner.ps1"))
+_RUNNER = b64(_script("jobs.ps1", "invoke.ps1", "runner.ps1"))
 
 
 def stdin_for(command: str) -> str:
     """What the reader takes: the runner, then the command."""
-    return f"{_RUNNER}\n{_b64(command)}\n"
+    return f"{_RUNNER}\n{b64(command)}\n"
