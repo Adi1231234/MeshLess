@@ -10,7 +10,11 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   import map in `index.html` pins the version for every `novnc/...` import, and for the pipe's
   keysym table, `pipe/internal/screen/input/keysyms.txt`), which takes the data
   channel in place of a WebSocket. `fullscreen.js`: the full-screen button (hidden where the
-  browser has no Fullscreen API, as on iPhone). `screen.css`: the view's look. `view.js`: the
+  browser has no Fullscreen API, as on iPhone). `screen.css`: the view's look. `keep-focus.js`: the
+  keyboard stays with the PC: after any of the view's buttons acts (Ctrl+Alt+Del, the Windows-key
+  sheet, the picture size, full screen...) the focus goes back to the screen, and the screen takes
+  it each time it connects (Try again too). The bar puts the way back and the PC's name first;
+  when the buttons do not fit beside the name they take a line of their own. `view.js`: the
   view's code as one module (noVNC, `keyboard/`, `touch/`, `typing/`, `pointer/`, `win-key/`),
   which wires its controls when imported (below, "Loading").
 - `touch/`: using a screen with a finger (shown only for `pointer: coarse`): a button between
@@ -35,7 +39,8 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   names its keys (Bluetooth) is read by noVNC's own `Keyboard` on the same field, as noVNC's
   client does (`hardware-keys.js`): it sends each key it names, arrows and F-keys too, and stops
   the event, so the text path sees no change and never sends that key again.
-- `list/`: the PC list, one card per PC, the connected ones first (`devices.js`, `list.css`).
+- `list/`: the PC list, one card per PC, the connected ones first (`devices.js`, `list.css`); a
+  column is at least 400px wide, so a card leaves a Windows computer name room to show whole.
   Until it comes, grey skeleton cards hold its place, as many as it had last time in this browser
   (`skeleton.js`), so the cards then fill them one for one and the list does not grow or shrink
   as it appears (three skeleton cards that became two made it jump); a list that fails to come
@@ -43,8 +48,10 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   back to the tab or from a screen) keeps every card whose PC did not change, and only a PC added
   later rises in, so the list never blinks. A refresh cancels the one still waiting, whose older
   answer would otherwise draw the list as it was.
-- `app.js`: wires the two views together; opening a screen adds a history entry, so a phone's
-  Back button returns to the list. It imports `screen/view.js` only once the list is on show.
+- `app.js`: wires the two views together. The address names the view on show (`lib/route.js`:
+  `#pc=<id>` for a screen, nothing for the list), and only it: opening a screen adds a history
+  entry, so Back returns to the list, Forward opens the screen again, and a reload reconnects to
+  the screen it was on. A PC that is not listed or cannot be opened leaves the list in its place. It imports `screen/view.js` only once the list is on show.
   Leaving the page (a closed tab) ends the screen, so the PC's helper stops at once instead of
   when the path times out.
 - `lib/`: the shared plumbing. `api.js`: requests to the hub (a lapsed sign-in reloads the page;
@@ -109,6 +116,9 @@ i18next-browser-languagedetector and i18next-http-backend, pinned in `i18n/i18ne
 as ES modules from jsDelivr. The texts are `i18n/locales/<language>/<part>.json`, one part per
 feature (`page`, `theme`, `control` for the screen's keys and touch, `manage`); a key is looked
 up in every part, so code names it the same wherever it lives. English is the fallback.
+A sentence with two numbers puts together two texts, each with the plural forms of its own count
+(the list's "3 computers, 2 connected now"; Hebrew has a form for two, Arabic six, Russian
+one/few/many), so a number and a number word never meet in one phrase.
 
 - The language is the one chosen in the picker (stored in `localStorage`, `meshless.language`), else the browser's,
   else English. Only the picker stores a choice. It does not come from the Google account:
@@ -133,9 +143,10 @@ served at all.
 `keyboard/`: the "all shortcuts to the PC" button. It enters full screen and calls
 `navigator.keyboard.lock()` (the Keyboard Lock API, Chrome and Edge only; hidden elsewhere), so
 Win, Alt+Tab, Ctrl+W, F5 and Esc go to the PC. The lock holds only in full screen; holding Esc for
-two seconds leaves both. On a Windows computer, Ctrl+Alt+Del and Win+L stay with it whatever a
-page does (the Ctrl+Alt+Del button sends the first). `keyboard/hint.js`: the short note over
-the screen about the keyboard.
+two seconds leaves both. The note that all shortcuts go to the PC shows only once the page is in
+full screen with the lock held; if the browser refuses either, a note says so. On a Windows
+computer, Ctrl+Alt+Del and Win+L stay with it whatever a page does (the Ctrl+Alt+Del button sends
+the first). `keyboard/hint.js`: the short note over the screen about the keyboard.
 
 `win-key/`: the Windows key. Without that lock, Windows Chrome and Edge hand the page the key's
 press but never its release, and open this computer's Start menu (`docs/findings.md`), so

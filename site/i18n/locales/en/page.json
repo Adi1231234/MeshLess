@@ -12,8 +12,12 @@
     "devices": "Computers",
     "empty": "No computers here yet",
     "failed": "Could not load the list: {{reason}}",
-    "summary_one": "Connected now: {{online}} of {{count}} computer",
-    "summary_other": "Connected now: {{online}} of {{count}} computers"
+    "summary": "{{computers}}, {{connected}}",
+    "computers_one": "{{count}} computer",
+    "computers_other": "{{count}} computers",
+    "connected_zero": "none connected now",
+    "connected_one": "{{count}} connected now",
+    "connected_other": "{{count}} connected now"
   },
   "device": {
     "online": "Connected",

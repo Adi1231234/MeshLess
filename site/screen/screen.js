@@ -49,7 +49,12 @@ export async function showScreen(device) {
     // dot shows only while that pointer is hidden (no mouse at the PC, or before the first shape).
     scalePointer(rfb);
     rfb.showDotCursor = true;
-    rfb.addEventListener("connect", () => show(session, "live", "screen.live"));
+    rfb.addEventListener("connect", () => {
+      // The keyboard goes to the PC at once, on a first open and after "Try again" alike; first,
+      // so a dialog the live screen opens (touch/hint.js) hands it back here when it closes.
+      if (current === session) rfb.focus({ preventScroll: true });
+      show(session, "live", "screen.live");
+    });
     rfb.addEventListener("disconnect", () => show(session, "ended", "screen.screenClosed"));
     Object.assign(session, { rfb, close: link.close });
   } catch (error) {

@@ -12,13 +12,15 @@ import { rememberCount } from "./skeleton.js";
 const connectedFirst = (a, b) =>
   b.online - a.online || a.name.localeCompare(b.name, i18next.resolvedLanguage, { numeric: true });
 
+const canOpen = (device) => standing(device) === "online"; // one being removed is not opened
+
 function card(device, index, onOpen) {
   const item = $("card").content.firstElementChild.cloneNode(true);
   const button = item.querySelector("button");
   item.style.setProperty("--i", index); // staggers the cards' entrance (list.css)
   button.querySelector(".name").textContent = device.name;
   setText(button.querySelector(".label"), ...deviceStatus(device));
-  const openable = standing(device) === "online"; // one being removed is not opened
+  const openable = canOpen(device);
   button.classList.toggle("online", openable);
   button.disabled = !openable;
   button.onclick = () => onOpen(device);
@@ -27,9 +29,15 @@ function card(device, index, onOpen) {
   return item;
 }
 
-// The cards on show, by PC id: each card and the details it was drawn from. None while the
-// skeleton cards are on show (skeleton.js): the first cards take their place as they are.
+// The cards on show, by PC id: each card, its PC and the details it was drawn from. None while
+// the skeleton cards are on show (skeleton.js): the first cards take their place as they are.
 let shown = null;
+
+// The listed PC with this id, if its screen can be opened now.
+export function openablePc(id) {
+  const device = shown?.get(id)?.device;
+  return device && canOpen(device) ? device : null;
+}
 
 function keptOrNew(device, index, onOpen) {
   const details = JSON.stringify(device);
@@ -41,7 +49,7 @@ function keptOrNew(device, index, onOpen) {
     item.classList.add("enter");
     item.addEventListener("animationend", () => item.classList.remove("enter"), { once: true });
   }
-  return { details, item };
+  return { details, item, device };
 }
 
 function showCards(devices, cards) {
@@ -56,8 +64,12 @@ function showCards(devices, cards) {
 
 function showSummary(devices) {
   if (!devices.length) return setText($("summary"), "list.empty");
+  // Two numbers, each with the plural forms of its own count (in Hebrew "two" is a form of its own).
   const online = devices.filter((device) => device.online).length;
-  setText($("summary"), "list.summary", { online, count: devices.length });
+  setText($("summary"), "list.summary", {
+    computers: { key: "list.computers", values: { count: devices.length } },
+    connected: { key: "list.connected", values: { count: online } },
+  });
 }
 
 // The list asked for last. Refreshes overlap (the button, the tab shown again, a PC that just

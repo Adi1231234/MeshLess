@@ -25,7 +25,7 @@ function comboButton([text, key, written], use) {
   return button;
 }
 
-export function setupWinKey(currentRfb, focusScreen) {
+export function setupWinKey(currentRfb) {
   $("keys").insertAdjacentHTML("beforebegin", BUTTON);
   document.body.insertAdjacentHTML("beforeend", SHEET);
   const menu = $("win-menu");
@@ -35,7 +35,6 @@ export function setupWinKey(currentRfb, focusScreen) {
     menu.close();
     const rfb = currentRfb();
     if (rfb) sendWinCombo(rfb, key);
-    focusScreen(); // the keyboard's keys go on to the PC, which listens on the screen
   };
   $("win-menu-keys").replaceChildren(...COMBOS.map((combo) => comboButton(combo, use)));
   $("win-key").onclick = () => menu.showModal();

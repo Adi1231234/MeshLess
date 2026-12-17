@@ -1,7 +1,8 @@
 {
   "keys": {
     "capture": "All keyboard shortcuts to the computer",
-    "hint": "All keyboard shortcuts now go to the computer. To leave, hold Esc."
+    "hint": "All keyboard shortcuts now go to the computer. To leave, hold Esc.",
+    "refused": "The browser did not allow all keyboard shortcuts to go to the computer, so they stay with this one."
   },
   "winKey": {
     "button": "Windows key",
