@@ -4,14 +4,10 @@
 // each new one is sent as its keysym. The field always holds filler text, so that a BackSpace
 // has something to delete.
 import KeyTable from "novnc/core/input/keysym.js";
-import keysyms from "novnc/core/input/keysymdef.js";
+import { keysymOf } from "./keysym-of.js";
 import { textChange } from "./text-change.js";
 
 const FILLER = "_".repeat(100);
-
-// A new line is the Return key. Any other character goes as its own keysym, never as the key
-// it shares on a PC keyboard, so "@" stays "@" whatever the PC's layout (the pipe types it).
-const keysymOf = (char) => (char === "\n" ? KeyTable.XK_Return : keysyms.lookup(char.codePointAt(0)));
 
 export function readTyping(field, press) {
   let last = "";

@@ -22,7 +22,7 @@ async function refusal(reply) {
 // The page is signed in by Cloudflare Access (Google), which also signs every request it makes.
 // When that sign-in has run out, loading the page again leads through the sign-in.
 // A refusal becomes an error with the hub's `status`, for the page to explain.
-async function request(path, init) {
+export async function request(path, init) {
   const reply = await reach(path, init);
   if (reply.status === 401 || reply.redirected) {
     location.reload();

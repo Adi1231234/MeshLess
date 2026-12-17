@@ -4,6 +4,7 @@
 import { setupClipboard } from "../clipboard/setup.js";
 import { setupKeyCapture } from "../keyboard/capture.js";
 import { $ } from "../lib/dom.js";
+import { sendTypedText } from "../text/edit-context.js";
 import { setupTouch } from "../touch/setup.js";
 import { setupTyping } from "../typing/setup.js";
 import { keepLocalWinKey } from "../win-key/local-win.js";
@@ -24,3 +25,4 @@ keepLocalWinKey();
 setupTouch(currentRfb);
 setupTyping(currentRfb);
 setupClipboard(currentRfb);
+sendTypedText(currentRfb);

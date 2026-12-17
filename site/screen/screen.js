@@ -5,9 +5,10 @@ import { $, showView } from "../lib/dom.js";
 import { scalePointer } from "../pointer/pointer.js";
 import { sizePicture } from "../touch/zoom.js";
 import { openChannel } from "./peer.js";
+import { reconnect } from "./reconnect.js";
 
-// The screen on show: {device, rfb, close}. Events of a screen that is no longer current are
-// ignored, so a closing one cannot overwrite the state of the next.
+// The screen on show: {device, rfb, close, back}. Events of a screen that is no longer current
+// are ignored, so a closing one cannot overwrite the state of the next.
 let current = null;
 
 // The viewer's state (connecting, live, ended) is also told as a "screenstate" event, for the
@@ -24,11 +25,62 @@ export const currentRfb = () => current?.rfb;
 
 export const onScreenState = (handler) => $("viewer").addEventListener("screenstate", ({ detail }) => handler(detail));
 
+// Lets go of the session's picture and connection.
+function letGo(session) {
+  session.rfb?.disconnect();
+  session.close?.();
+}
+
+// Closed here (Disconnect, back to the list, the page left): it does not come back.
 export function endScreen() {
   if (current) show(current, "ended", "screen.screenClosed"); // the parts that follow a live screen close too
-  current?.rfb?.disconnect();
-  current?.close?.();
+  current?.back?.abort(); // a wait for its PC to come back
+  if (current) letGo(current);
   current = null;
+}
+
+// A live screen ended with no one here closing it: it comes back once its PC does (reconnect.js),
+// and only when it will not does it say how it ended, with its "Try again".
+async function lost(session, key) {
+  if (current !== session || session.back) return;
+  const back = (session.back = new AbortController());
+  letGo(session);
+  show(session, "connecting", "screen.reconnecting");
+  const live = await reconnect(session.device.id, () => connect(session), back.signal);
+  if (session.back === back) session.back = null;
+  if (!live) show(session, "ended", key);
+}
+
+// One try at the screen: resolves once it is live, throws when it could not be.
+async function connect(session) {
+  const attempt = {};
+  const ended = (key) => attempt.live && session.rfb === attempt.rfb && lost(session, key);
+  const link = await openChannel(session.device.id, "screen", () => ended("screen.linkClosed"));
+  if (current !== session) return link.close(); // left while it was connecting
+  // No await between the channel opening and noVNC taking it: the server speaks first, and a
+  // message that comes before noVNC listens is lost.
+  const rfb = (attempt.rfb = new RFB($("screen"), link.channel));
+  sizePicture(rfb);
+  // noVNC draws the PC's own pointer, whose shape the PC sends, here at the picture's scale. The
+  // dot shows only while that pointer is hidden (no mouse at the PC, or before the first shape).
+  scalePointer(rfb);
+  rfb.showDotCursor = true;
+  Object.assign(session, { rfb, close: link.close });
+  await new Promise((resolve, reject) => {
+    rfb.addEventListener("connect", () => {
+      attempt.live = true;
+      // The keyboard goes to the PC at once, on a first open and after "Try again" alike; first,
+      // so a dialog the live screen opens (touch/hint.js) hands it back here when it closes.
+      if (current === session) rfb.focus({ preventScroll: true });
+      show(session, "live", "screen.live");
+      resolve();
+    });
+    rfb.addEventListener("disconnect", () => {
+      if (attempt.live) return ended("screen.screenClosed");
+      link.close();
+      reject(Object.assign(new Error("the screen closed before it showed"), { closed: true }));
+    });
+  });
 }
 
 export async function showScreen(device) {
@@ -39,26 +91,10 @@ export async function showScreen(device) {
   showView("screen");
   show(session, "connecting", "screen.connecting");
   try {
-    const link = await openChannel(device.id, "screen", () => show(session, "ended", "screen.linkClosed"));
-    if (current !== session) return link.close(); // left while it was connecting
-    // No await between the channel opening and noVNC taking it: the server speaks first, and a
-    // message that comes before noVNC listens is lost.
-    const rfb = new RFB($("screen"), link.channel);
-    sizePicture(rfb);
-    // noVNC draws the PC's own pointer, whose shape the PC sends, here at the picture's scale. The
-    // dot shows only while that pointer is hidden (no mouse at the PC, or before the first shape).
-    scalePointer(rfb);
-    rfb.showDotCursor = true;
-    rfb.addEventListener("connect", () => {
-      // The keyboard goes to the PC at once, on a first open and after "Try again" alike; first,
-      // so a dialog the live screen opens (touch/hint.js) hands it back here when it closes.
-      if (current === session) rfb.focus({ preventScroll: true });
-      show(session, "live", "screen.live");
-    });
-    rfb.addEventListener("disconnect", () => show(session, "ended", "screen.screenClosed"));
-    Object.assign(session, { rfb, close: link.close });
+    await connect(session);
   } catch (error) {
-    show(session, "ended", "screen.failed", { reason: reasonOf(error) });
+    if (error.closed) show(session, "ended", "screen.screenClosed");
+    else show(session, "ended", "screen.failed", { reason: reasonOf(error) });
   }
 }
 

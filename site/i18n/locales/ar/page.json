@@ -38,6 +38,7 @@
     "fullscreen": "ملء الشاشة",
     "retry": "حاول مرة أخرى",
     "connecting": "جارٍ الاتصال بـ {{name}}...",
+    "reconnecting": "جارٍ إعادة الاتصال بـ {{name}}...",
     "live": "متصل بـ {{name}}",
     "linkClosed": "أُغلق الاتصال بـ {{name}}",
     "screenClosed": "أُغلقت شاشة {{name}}",

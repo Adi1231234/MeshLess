@@ -35,6 +35,7 @@
     "fullscreen": "Во весь экран",
     "retry": "Попробовать снова",
     "connecting": "Подключение к {{name}}...",
+    "reconnecting": "Повторное подключение к {{name}}...",
     "live": "Подключено к {{name}}",
     "linkClosed": "Соединение с {{name}} закрыто",
     "screenClosed": "Экран {{name}} закрыт",

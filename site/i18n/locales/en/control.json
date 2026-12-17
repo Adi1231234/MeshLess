@@ -14,6 +14,7 @@
     "desktop": "Show the desktop",
     "taskView": "Task view",
     "settings": "Settings",
+    "emoji": "Emoji",
     "hint": "Your own computer took the Windows key. To send it, use the Windows key button above.",
     "hintCapture": "Your own computer took the Windows key. To send it, use the Windows key button above, or turn on all keyboard shortcuts to the computer."
   },

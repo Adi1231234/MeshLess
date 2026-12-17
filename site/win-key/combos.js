@@ -13,6 +13,7 @@ export const COMBOS = [
   ["winKey.desktop", [KeyTable.XK_d, "KeyD"], "Win+D"],
   ["winKey.taskView", [KeyTable.XK_Tab, "Tab"], "Win+Tab"],
   ["winKey.settings", [KeyTable.XK_i, "KeyI"], "Win+I"],
+  ["winKey.emoji", [KeyTable.XK_period, "Period"], "Win+."],
 ];
 
 export function sendWinCombo(rfb, key) {
