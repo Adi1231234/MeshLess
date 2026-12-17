@@ -49,7 +49,13 @@ func (p *program) Stop(service.Service) error {
 
 // New describes the service that runs `service run --config <configPath>`.
 func New(configPath string, cfg serve.Config) (service.Service, error) {
-	return service.New(&program{cfg: cfg}, &service.Config{
+	return service.New(&program{cfg: cfg}, registration(configPath))
+}
+
+// registration is the service's registration with Windows: made by `service install` on a first
+// install, and given again to the service already there by Configure on every update.
+func registration(configPath string) *service.Config {
+	return &service.Config{
 		Name:        name,
 		DisplayName: "MeshLess pipe",
 		Description: "Direct peer-to-peer access to this computer for its administrators (MeshLess).",
@@ -60,7 +66,7 @@ func New(configPath string, cfg serve.Config) (service.Service, error) {
 			"OnFailureDelayDuration": "5s",
 			"OnFailureResetPeriod":   60,
 		},
-	})
+	}
 }
 
 // LogBeside sends the log to pipe.log next to the config file, rotated at 5 MB, 3 kept.

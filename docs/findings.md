@@ -108,6 +108,12 @@ default UAC, execution policy left at its default (`Restricted`).
 - The Win+R line, run as that user, opened the UAC prompt (`consent.exe`) for the elevated window,
   as designed. Answered yes, the install took 6 s: release downloaded and its SHA-256 checked, the
   service running and in the list with its version, the file deleted.
+- Run from a mapped network drive (a share mapped as `M:` in the user's session), the installer
+  did nothing: its elevated window closed at once. The administrator's process is of the other,
+  linked logon, which does not have that session's mapped drives (`Test-Path M:\` was False in
+  it, `EnableLinkedConnections` unset), so `-File M:\...` failed with "The argument ... to the
+  -File parameter does not exist" and exit code -196608. The installer now has the administrator
+  run a copy in the user's own temporary folder.
 - Windows PowerShell 5.1 logs a script it deems suspicious, whole, as event 4104 (Warning) in
   `Microsoft-Windows-PowerShell/Operational` with no policy set, and that log is readable by every
   interactive user. The installer was logged so, with the PC's token in it. The file now carries a

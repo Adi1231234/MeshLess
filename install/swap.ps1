@@ -1,10 +1,12 @@
 # An update: the service's program replaced by a new one, without ever leaving the PC with no
 # working MeshLess. Windows will not overwrite or delete a program that some process runs, but
-# lets it be renamed: so the old program is renamed aside, the new one takes its name, and the
-# service, registered as it was, starts the new one. The names and paths are pipe.ps1's.
+# lets it be renamed: so the old program is renamed aside, the new one takes its name, gives the
+# service that is there its own registration (start type, recovery, description, dependencies),
+# and the service starts it. The names and paths are pipe.ps1's.
 
 # Puts the program at $New in the service's place and starts it. Whatever goes wrong, the service
-# is left running a program: the old one when the new one cannot take its place or does not start.
+# is left running a program: the old one when the new one cannot take its place, cannot give the
+# service its registration, or does not start.
 function Update-PipeProgram([string] $New) {
     Stop-PipeService
     try { $old = Move-PipeProgramAside }
@@ -16,6 +18,7 @@ function Update-PipeProgram([string] $New) {
     }
     try {
         Move-Item -LiteralPath $New $PipeProgram
+        Invoke-Checked $PipeProgram @('service', 'configure', '--config', $PipeConfig)
         Start-Service $PipeService
     } catch {
         if (-not $old) { throw }

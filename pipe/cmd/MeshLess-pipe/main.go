@@ -1,7 +1,7 @@
 // MeshLess-pipe: the device service, and the client that forwards a device's port to this machine.
 //
 //	MeshLess-pipe serve   --config FILE
-//	MeshLess-pipe service install|uninstall|start|stop|run --config FILE
+//	MeshLess-pipe service install|configure|uninstall|start|stop|run --config FILE
 //	MeshLess-pipe forward --device ID [--target ssh|screen] [--listen 127.0.0.1:0] [--until-stdin-closes]
 //	MeshLess-pipe screen-helper   (started by the service itself, see internal/session)
 //	MeshLess-pipe report-uninstall --config FILE   (tell the hub this PC is being uninstalled)
@@ -56,17 +56,20 @@ func main() {
 
 func runService(args []string) {
 	if len(args) < 1 {
-		fail("usage: MeshLess-pipe service install|uninstall|start|stop|run --config FILE")
+		fail("usage: MeshLess-pipe service install|configure|uninstall|start|stop|run --config FILE")
 	}
 	path, cfg := loadConfig(args[1:])
 	s, err := svc.New(path, cfg)
 	if err != nil {
 		fail(err.Error())
 	}
-	if args[0] == "run" {
+	switch args[0] {
+	case "run":
 		svc.LogBeside(path)
 		err = s.Run()
-	} else {
+	case "configure": // the service already there takes this program's registration (an update)
+		err = svc.Configure(path)
+	default:
 		err = service.Control(s, args[0])
 	}
 	if err != nil {
