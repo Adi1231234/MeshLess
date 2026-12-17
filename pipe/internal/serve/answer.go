@@ -8,6 +8,8 @@ import (
 	"github.com/pion/webrtc/v4"
 )
 
+var errSessionTaken = errors.New("a session with this id is open already")
+
 // answer makes the session a client's offer asks for, and sends the answer.
 func (d *device) answer(m hub.Message) error {
 	if m.SDP == nil {
@@ -48,7 +50,9 @@ func (d *device) newSession(m hub.Message) (*webrtc.PeerConnection, func(), erro
 	ended := func(s webrtc.PeerConnectionState) {
 		if s == webrtc.PeerConnectionStateFailed || s == webrtc.PeerConnectionStateClosed {
 			d.mu.Lock()
-			delete(d.sessions, m.Session)
+			if d.sessions[m.Session] == pc { // not another session's, refused under this id
+				delete(d.sessions, m.Session)
+			}
 			d.mu.Unlock()
 			_ = pc.Close()
 		}
@@ -59,7 +63,14 @@ func (d *device) newSession(m hub.Message) (*webrtc.PeerConnection, func(), erro
 	}
 	pc.OnDataChannel(d.serveChannel)
 	d.mu.Lock()
-	d.sessions[m.Session] = pc
+	_, taken := d.sessions[m.Session]
+	if !taken {
+		d.sessions[m.Session] = pc
+	}
 	d.mu.Unlock()
+	if taken { // a second one would take the first's name, and the first, ending, the second's
+		_ = pc.Close()
+		return nil, nil, errSessionTaken
+	}
 	return pc, release, nil
 }

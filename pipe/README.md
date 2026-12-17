@@ -119,4 +119,6 @@ leads to the PC's screen instead (an RFB server, which any VNC viewer opens).
   sent, so the other side never gets a candidate before the description it belongs to.
 - The SSH server is the Go team's `x/crypto/ssh` used directly: `gliderlabs/ssh`, the usual
   wrapper, had no release since 2024. When a command ends, a program it left running may still
-  hold its output open; `exec.Cmd.WaitDelay` (2 s) stops waiting for that program.
+  hold its output open: once the command has ended, the output may keep the server waiting 2 s in
+  all before it is cut (`sshd/output.go`). Time the client takes to read does not count, so a
+  slow link gets the last output too; `exec.Cmd.WaitDelay` counted it and lost that output.

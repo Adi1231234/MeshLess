@@ -12,8 +12,8 @@ import (
 
 // Start runs uninstall.ps1, which the installer leaves beside this program, in a process of its
 // own: it stops this service, so it must outlive it, and a running program cannot delete its own
-// file. Its output goes to MeshLess-uninstall.log in the system's temporary folder, since the
-// uninstall deletes MeshLess's own folders and the log in them.
+// file. Its output goes to a log in the system's temporary folder (logfile_windows.go), since
+// the uninstall deletes MeshLess's own folders and the log in them.
 func Start() error {
 	exe, err := os.Executable()
 	if err != nil {
@@ -23,7 +23,7 @@ func Start() error {
 	if _, err := os.Stat(script); err != nil {
 		return fmt.Errorf("no uninstaller beside the program: %w", err)
 	}
-	logFile, err := os.Create(filepath.Join(os.TempDir(), "MeshLess-uninstall.log"))
+	logFile, err := createLog()
 	if err != nil {
 		return err
 	}

@@ -22,31 +22,32 @@ func Run(dc *webrtc.DataChannel, raw io.ReadWriteCloser, conn io.ReadWriteCloser
 		defer watched.Add(-1)
 	}
 	drained := make(chan struct{}, 1)
-	closed := make(chan struct{})
 	dc.OnBufferedAmountLow(func() {
 		select {
 		case drained <- struct{}{}:
 		default:
 		}
 	})
-	dc.OnClose(func() { close(closed) })
-
+	// Pion never reports the end of a detached channel (dc.OnClose stays silent), and a channel
+	// whose peer connection ended never drains: the side waiting for room stops when Run does.
+	ended := make(chan struct{})
 	done := make(chan struct{}, 2)
-	go func() { toChannel(dc, raw, conn, w.limit(), drained, closed); done <- struct{}{} }()
+	go func() { toChannel(dc, raw, conn, w.limit(), drained, ended); done <- struct{}{} }()
 	go func() { fromChannel(conn, raw); done <- struct{}{} }()
 	<-done
+	close(ended)
 	_ = conn.Close()
 	_ = raw.Close()
 }
 
 func toChannel(dc *webrtc.DataChannel, raw io.Writer, conn io.Reader, lim limit,
-	drained, closed <-chan struct{}) {
+	drained, ended <-chan struct{}) {
 	buf := make([]byte, chunk)
 	var sent uint64
 	for {
 		n, err := conn.Read(buf)
 		if n > 0 {
-			if !room(dc, lim, sent, drained, closed) {
+			if !room(dc, lim, sent, drained, ended) {
 				return
 			}
 			if _, werr := raw.Write(buf[:n]); werr != nil {
@@ -62,8 +63,8 @@ func toChannel(dc *webrtc.DataChannel, raw io.Writer, conn io.Reader, lim limit,
 }
 
 // room waits while more than the limit waits in the channel, and tells the limit each time the
-// channel drains to it; false once the channel closed.
-func room(dc *webrtc.DataChannel, lim limit, sent uint64, drained, closed <-chan struct{}) bool {
+// channel drains to it; false once Run ended.
+func room(dc *webrtc.DataChannel, lim limit, sent uint64, drained, ended <-chan struct{}) bool {
 	for {
 		high := lim.high()
 		dc.SetBufferedAmountLowThreshold(high)
@@ -77,7 +78,7 @@ func room(dc *webrtc.DataChannel, lim limit, sent uint64, drained, closed <-chan
 		select {
 		case <-drained:
 			lim.acked(sent-dc.BufferedAmount(), time.Now())
-		case <-closed:
+		case <-ended:
 			return false
 		}
 	}
