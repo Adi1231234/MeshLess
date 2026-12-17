@@ -20,7 +20,9 @@ Libraries: [mcp](https://pypi.org/project/mcp/) 2 (`MCPServer`), [asyncssh](http
   deletes no file the cut session still holds open; only a PC out of reach keeps them
   (`*.meshless-part`). A file that replaces another takes its folder's permissions, not the old
   file's. A cancelled call cancels the transfer once, so it can close its files and clean up
-  (`cancel.py`).
+  (`cancel.py`). A path on the PC must be absolute (`paths.py`): pkg/sftp resolves any other from
+  a drive's root. The reply names where the file landed (inside a folder it was given), and a
+  transfer cut because the connection was lost says so, as `run_command` does (`lost.py`).
 - `probe_devices`, `device_info` (with the PC's MeshLess-pipe version), `device_power` (refuses
   without `confirm=True`).
 
@@ -64,10 +66,13 @@ A command for the person at the screen first checks that it is not running as SY
 too old to run it as them would have, so it refuses instead (`as_user.ps1`).
 
 The command runs in the runner's own PowerShell (`invoke.ps1`), so `exit N` gives its code and
-every stream is merged in order, with what goes straight to the process's stderr (`[Console]::Error`,
-a program started with `-NoNewWindow`). As in a script, an error that stops one statement lets the
-next one run; no `try` encloses the command, since inside one it would stop the whole command. Its
-output is written as UTF-8, so Hebrew arrives intact. The exit code is all 32 bits, signed as
+every stream arrives in order, with what goes straight to the process's stderr (`[Console]::Error`,
+a program started with `-NoNewWindow`). It runs as `powershell.exe -File` runs a script: it is the
+function `command`, alone in a pipeline ending in `Out-Default`, so the console host shows errors
+and warnings (`WARNING: ...`) as for a script, 160 columns wide, and a top-level `Write-Error`
+names `command` as its source, not the whole text and no line of the runner. As in a script, an
+error that stops one statement lets the next one run; no `try` encloses the command, since inside
+one it would stop the whole command. Its output is written as UTF-8, so Hebrew arrives intact. The exit code is all 32 bits, signed as
 PowerShell shows it (-1073741819 for a crashed program): asyncssh keeps only 8 bits of an SSH exit
 status, as on POSIX, so the runner writes the code on stderr last and `run.py` takes it from there.
 How long a warm command takes depends on the line's round trip: see "The command channel" in

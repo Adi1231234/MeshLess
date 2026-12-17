@@ -74,3 +74,26 @@ class FakeSFTP:
 
 def _child(prefix: str, path: str) -> bool:
     return path.startswith(prefix) and "/" not in path[len(prefix):]
+
+
+class FakeConnection:
+    """The SSH connection an SFTP session runs on; `close` is the PC's service going away."""
+
+    def __init__(self, sftp: FakeSFTP):
+        self.sftp, self.closed = sftp, False
+
+    async def start_sftp_client(self) -> FakeSFTP:
+        return self.sftp
+
+    def is_closed(self) -> bool:
+        return self.closed
+
+
+def reach(monkeypatch, files_module, sftp: FakeSFTP) -> FakeConnection:
+    """Every SFTP session files.py opens is `sftp`, on the connection returned."""
+    conn = FakeConnection(sftp)
+
+    async def channel(_device, opening):
+        return await opening(conn)
+    monkeypatch.setattr(files_module, "channel", channel)
+    return conn

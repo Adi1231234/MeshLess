@@ -51,3 +51,27 @@ def test_what_goes_straight_to_stderr_joins_the_output_in_order():
     assert [line.strip() for line in out.splitlines()][:1] == ["one"]
     assert "two" in out and out.endswith("three\r\n")
     assert stderr == "MeshLess-exit 0\r\n"
+
+
+def test_warnings_and_verbose_lines_keep_their_prefix_as_powershell_shows_them():
+    _, out, _ = ran("Write-Warning 'careful'; Write-Verbose 'detail' -Verbose; 'end'")
+    assert out.splitlines() == ["WARNING: careful", "VERBOSE: detail", "end"]
+
+
+def test_an_error_names_where_it_came_from_and_never_the_runner_or_the_whole_command():
+    """As powershell.exe -File names the script and shows no line of it for a top-level error."""
+    code, out, _ = ran("Write-Error 'top'\nfunction f { Write-Error 'inside' }\nf\n'end'")
+    assert code == 0 and out.endswith("end\r\n")
+    assert "meshless" not in out.lower() and "Write-Error 'top'" not in out
+    assert out.startswith("command : top\r\n") and "f : inside\r\nAt line:3 char:1\r\n+ f\r\n" in out
+
+
+def test_output_and_errors_keep_hebrew_and_their_order():
+    _, out, _ = ran("'שלום'; Write-Error 'שגיאה'; Write-Warning 'אזהרה'; 'סוף'")
+    lines = [line for line in out.splitlines() if line.strip()]
+    assert lines[0] == "שלום" and "שגיאה" in lines[1]
+    assert "WARNING: אזהרה" in lines and lines[-1] == "סוף"
+
+
+def test_output_is_laid_out_160_wide():
+    assert ran("$Host.UI.RawUI.BufferSize.Width")[1] == "160\r\n"
