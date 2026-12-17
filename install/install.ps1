@@ -18,6 +18,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib.ps1"
+Assert-NativePowerShell
 . "$PSScriptRoot\pipe.ps1"
 . "$PSScriptRoot\release.ps1"
 . "$PSScriptRoot\sas.ps1"

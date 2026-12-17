@@ -4,6 +4,12 @@
 # (worker/src/claim), runs install.ps1 with those values, and deletes itself once the install
 # succeeded.
 $ErrorActionPreference = 'Stop'
+# 32-bit Windows PowerShell on 64-bit Windows hands over to the 64-bit one (install.ps1 refuses
+# it), through Sysnative: from a 32-bit program System32 leads to the 32-bit copy.
+if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
+    & "$env:SystemRoot\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath
+    exit $LASTEXITCODE
+}
 $me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     # -NoExit keeps the new window open, so what happened can be read there.

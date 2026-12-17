@@ -22,10 +22,13 @@ PIPE_PS1 = (HERE.parent.parent / "install" / "pipe.ps1").read_text(encoding="utf
 RELEASE_PS1 = (HERE.parent.parent / "install" / "release.ps1").read_text(encoding="utf-8")
 REPO = re.search(r"^\$PipeRepo = '([\w.-]+/[\w.-]+)'", RELEASE_PS1, re.MULTILINE)[1]
 ASSET = re.search(r"^\$PipeAsset = '([\w.-]+)'", RELEASE_PS1, re.MULTILINE)[1]
-STATUS = PIPE_PS1 + "\n" + (HERE / "status.ps1").read_text(encoding="utf-8")
-# Where both the update and the calls that follow it find its files: SYSTEM's temporary folder.
-PATHS = ("$updateResult = Join-Path ([IO.Path]::GetTempPath()) 'MeshLess-update.result'\n"
-         "$updateScript = Join-Path ([IO.Path]::GetTempPath()) 'MeshLess-update.ps1'\n")
+STATUS_PS1 = (HERE / "status.ps1").read_text(encoding="utf-8")
+STATUS = PIPE_PS1 + "\n" + STATUS_PS1
+# Where both the update and the calls that follow it find its files: MeshLess's data folder, which
+# only SYSTEM and administrators can write. Not SYSTEM's temporary folder (C:\Windows\Temp), where
+# any user can make a file of a name known in advance, keep it writable, and so have SYSTEM run it.
+PATHS = (PIPE_PS1 + "\n$updateResult = Join-Path $MeshLessData 'update.result'\n"
+         "$updateScript = Join-Path $MeshLessData 'update.ps1'\n")
 
 
 def launch_command(ref: str, version: str) -> str:
@@ -46,7 +49,7 @@ WAIT_AND_REPORT = (
     "    Where-Object CommandLine -like \"*$updateScript*\" |\n"
     "    ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue } |\n"
     "    ForEach-Object { $_.WaitForExit() }\n"
-    + STATUS)
+    + STATUS_PS1)
 
 
 def parsed(reply: Reply) -> dict | None:

@@ -8,6 +8,8 @@ On each PC, at once:
 1. It writes `update.ps1` there and starts it in a process of its own: installing restarts the
    service that ran the command. `update.ps1` downloads this repo at `--ref` from GitHub and runs
    its `install/install.ps1 -Version <tag>`, which keeps the PC's own settings.
+   Its files live in `%ProgramData%\MeshLess`, which only SYSTEM and administrators can write,
+   not in SYSTEM's temporary folder, where any user can plant a file SYSTEM then runs.
 2. It waits for that process to end (a call that blocks on it) and reports with `status.ps1`,
    which reuses `install/pipe.ps1`'s paths and names: the pipe's version and SHA-256, checked
    against the release's (GitHub's asset digest), the service's state, and how the update ended.

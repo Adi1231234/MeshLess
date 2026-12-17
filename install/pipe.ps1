@@ -19,9 +19,10 @@ function Save-NewPipeProgram([string] $Version, [string] $PipeExe) {
     $new
 }
 
-# The config of the earlier install, or $null.
+# The config of the earlier install, or $null. UTF-8 as Set-PlainText wrote it: Windows PowerShell
+# reads a file without a byte order mark as the PC's ANSI code page.
 function Read-PipeConfig {
-    if (Test-Path $PipeConfig) { Get-Content $PipeConfig -Raw | ConvertFrom-Json }
+    if (Test-Path $PipeConfig) { Get-Content $PipeConfig -Raw -Encoding UTF8 | ConvertFrom-Json }
 }
 
 # The earlier install's config with the values given put in: every field not given is kept, and
