@@ -5,12 +5,16 @@
 
 On each PC, at once:
 
-1. It writes `update.ps1` there and starts it in a process of its own: installing restarts the
+1. It reports the PC first (`status.ps1`, below). A PC that already runs the release (its
+   SHA-256 is the one GitHub published) with its service running is left alone and reported
+   `"skipped": "already at <tag>"`: reinstalling would only restart its service and cut what
+   runs through it. `--force` reinstalls it anyway.
+2. It writes `update.ps1` there and starts it in a process of its own: installing restarts the
    service that ran the command. `update.ps1` downloads this repo at `--ref` from GitHub and runs
    its `install/install.ps1 -Version <tag>`, which keeps the PC's own settings.
    Its files live in `%ProgramData%\MeshLess`, which only SYSTEM and administrators can write,
    not in SYSTEM's temporary folder, where any user can plant a file SYSTEM then runs.
-2. It waits for that process to end (a call that blocks on it) and reports with `status.ps1`,
+3. It waits for that process to end (a call that blocks on it) and reports with `status.ps1`,
    which reuses `install/pipe.ps1`'s paths and names: the pipe's version and SHA-256, checked
    against the release's (GitHub's asset digest), the service's state, and how the update ended.
 
@@ -20,7 +24,9 @@ connected to the hub anew: `GET /api/devices/connected` (`docs/protocol.md`), wi
 the PC connects, so nothing asks again and again. 10 minutes bound the whole wait.
 
 `--dry-run` only reports and changes nothing. The exit code is 1 unless every PC runs the release
-and no update failed.
+and no update failed. When GitHub published no SHA-256 for the release, no PC counts as running
+it (`at_release` is false), and the installer refuses to install it. `github.py` finds the
+release as `install/release.ps1` does.
 
 ## Run
 
