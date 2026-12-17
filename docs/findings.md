@@ -96,3 +96,9 @@ here are placeholders.
   character in its keysymdef table noVNC sends the old X11 keysym (Cyrillic 0x06xx, Greek 0x07xx,
   Arabic 0x05xx), which the helper maps back from the same table. noVNC has no local zoom: a
   pinch reaches the PC as Ctrl+wheel.
+- Typed text that shows late in the new Windows 11 Notepad is not the pipe's lag (tested
+  2026-12-17): a low-level keyboard hook on the PC saw every key `SendInput`ed within about
+  0.1 s of the viewer sending it, in order, yet Notepad (`RichEditD2DPT`) took some keys only
+  when later ones came, and Ctrl+W not at all; a classic Edit control (the Run box) got the same
+  keys at once. To tell the two apart, read the control's text on the PC (`WM_GETTEXT`), not the
+  picture.
