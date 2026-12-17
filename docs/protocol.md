@@ -160,14 +160,17 @@ A client opens channels on the direct connection by label:
   runs it as that person too and also shows it on their screen: a console window titled
   `MeshLess: <command line>` shows its output as it runs and closes when it ends; its stdin is
   still the session's, so typing in the window reaches nothing. The output and the exit code
-  still come back over SSH. A pipe before v0.8.9 ignores `MESHLESS_SHOW`. SFTP paths are
-  written `/C:/...`; `/` is the root of the service's current drive, not a list of drives (the
-  `control` channel's `info` names the disks). An upload goes to `<target>.meshless-part`
-  beside its target (a gzip copy to `<target>.gz.meshless-part`, unpacked on the PC into the
-  first) and is renamed over it with `posix-rename@openssh.com` once complete, which pkg/sftp
-  offers and serves with Go's `os.Rename` (it replaces an existing file; plain SFTP rename
-  refuses to). A part of 1 MiB or more stays when cut, and the next try goes on from it. The MCP
-  hashes and packs files on the PC with PowerShell over the same channel
+  still come back over SSH. A pipe before v0.8.9 ignores `MESHLESS_SHOW`. A command runs in a
+  Windows job with everything it starts: a channel that closes before the command ends (a
+  timeout, a cut connection) ends them all, while what an ended command left running goes on.
+  EOF only closes the command's stdin (a pipe before v0.8.12 left the command running). SFTP
+  paths are written `/C:/...`; `/` is the root of the service's current drive, not a list of
+  drives (the `control` channel's `info` names the disks). An upload goes to
+  `<target>.meshless-part` beside its target (a gzip copy to `<target>.gz.meshless-part`,
+  unpacked on the PC into the first) and is renamed over it with `posix-rename@openssh.com` once
+  complete, which pkg/sftp offers and serves with Go's `os.Rename` (it replaces an existing file;
+  plain SFTP rename refuses to). A part of 1 MiB or more stays when cut, and the next try goes on
+  from it. The MCP hashes and packs files on the PC with PowerShell over the same channel
   (`mcp/src/meshless_mcp/transfer/pc/`); a download's gzip copy waits in
   `%ProgramData%\MeshLess\transfers` until fetched, at most two days.
 - `screen`: RFB (VNC) from a screen helper started for that channel in the signed-in session.

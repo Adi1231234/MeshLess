@@ -29,13 +29,22 @@ here are placeholders.
   inside MeshLess-pipe does it, as SYSTEM, for the keys in its config only. Nothing listens on
   the network.
 - Windows' sshd put each command in a job (flags 0x2800) that ended everything it left running,
-  and starting the runner outside that job cost 1.5-3 s per command. Our server has no such job.
-  Two more of its lessons stay in the MCP's runner: a
+  and starting the runner outside that job cost 1.5-3 s per command. Our server puts each command
+  in a job of its own instead, created suspended, put in the job, then resumed, also as the person
+  at the screen (a job of the service, in session 0, takes a process of the user's session). The
+  job ends everything when the channel closes before the command ends, and lets go when it ends.
+  Two more of sshd's lessons stay in the MCP's runner: a
   `[Console]::In` read started before data arrived never returned (it reads a `FileStream`), and
   `[Environment]::Exit` took 2.2 s (it ends its own process).
-- A warm command costs about 3 round trips plus about 0.2 s on the PC (PowerShell starts in
-  ~87 ms, the MCP's runner takes ~100-150 ms). So it takes about 0.25 s only on an idle line with
-  a ~10 ms round trip; while a store's upload is full (round trip ~320 ms) it takes about 1 s.
+- A command used to cost about 3 round trips plus about 0.2 s on the PC (PowerShell starts in
+  ~87 ms, the runner took ~100-150 ms): on main-computer, 20 warm calls of `1`, median 331 ms and
+  p90 365 ms as SYSTEM, 328 and 355 ms as the user (round trip ~25-30 ms). Now the MCP starts each
+  PC's next PowerShell and runner ahead (`mcp/src/meshless_mcp/spare.py`), so a call costs one
+  round trip plus the command: median 53 ms and p90 62 ms as SYSTEM, 63 and 79 ms as the user.
+  A call that comes before the one started ahead is ready waits for the rest of its start (about
+  0.2 s); five at once took 53 ms for one and about 310 ms for the others, as before.
+- A PowerShell that ends with `exit` was gone ~75 ms after the command was written to it locally;
+  ending it with `TerminateProcess` instead took longer (~145 ms), so the runner uses `exit`.
 - Uploading 8 MB to a store PC takes about 1 s over SFTP.
 - A stopping service used to drop its direct connections without a word, so a client noticed
   only after 25 s of silence and the first call in that time failed. Now the service closes

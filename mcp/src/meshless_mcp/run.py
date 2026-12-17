@@ -1,24 +1,20 @@
 """Running one PowerShell command on one PC, with a real timeout."""
 
 import asyncio
-import contextlib
 import re
 from typing import TypedDict
 
 import asyncssh
 
-from .link import channel
+from . import spare
 from .lost import told
-from .remote import LAUNCH, stdin_for
+from .remote import command_line
 
 QUICK_SECONDS = 30  # a short command of our own: a probe, device info, power, a toast
-STOP_SECONDS = 10  # for the PC to end a timed-out command once its stdin closes
-# Asks the SSH server inside MeshLess-pipe to run the command as the person at the screen,
-# and also to show it in a window on that screen (docs/protocol.md).
-_AS_USER = {"MESHLESS_AS": "user"}
-_SHOWN = {**_AS_USER, "MESHLESS_SHOW": "1"}
 # The runner's last line on stderr: the command's exit code, all 32 bits (remote/runner.ps1).
 _EXIT_LINE = re.compile(r"^MeshLess-exit (-?\d+)\r?\n?", re.MULTILINE)
+# The runner's line when the screen went to another session after it started (remote/as_user.ps1).
+_MOVED = "MeshLess-moved"
 
 
 class Reply(TypedDict):
@@ -53,25 +49,6 @@ async def _collect(stream: asyncssh.SSHReader, into: list[str]) -> None:
         into.append(chunk)
 
 
-def _env(as_user: bool, show: bool) -> dict[str, str]:
-    if show:
-        return _SHOWN
-    return _AS_USER if as_user else {}
-
-
-async def _start(device: str, as_user: bool, show: bool = False) -> asyncssh.SSHClientProcess:
-    """The command's process on `device`: its channel open, nothing sent to it yet."""
-    return await channel(device, lambda conn: conn.create_process(
-        LAUNCH, env=_env(as_user, show), encoding="utf-8", errors="replace"))
-
-
-async def _stop(proc: asyncssh.SSHClientProcess) -> None:
-    """Closes stdin, so the PC stops the command with everything it started, and waits for that."""
-    proc.stdin.write_eof()
-    with contextlib.suppress(TimeoutError):
-        await asyncio.wait_for(proc.wait_closed(), STOP_SECONDS)
-
-
 async def run(device: str, command: str, timeout: float, as_user: bool = False,
               show: bool = False) -> Reply:
     """`command` run on `device`, as SYSTEM or, with `as_user`, as the person signed in at its screen.
@@ -80,30 +57,44 @@ async def run(device: str, command: str, timeout: float, as_user: bool = False,
     The command's output, every stream, comes on stdout (remote/runner.ps1). stderr carries only
     the runner's own failures, shown when there is no output, and the exit code (`_exit_code`)."""
     try:
-        proc = await _start(device, as_user or show, show)
-        proc.stdin.write(stdin_for(command, as_user or show))  # stdin stays open: closing it stops the command
+        proc, ahead = await spare.take(device, as_user or show, show)
+        reply = await _run_in(proc, device, command, timeout)
+        if reply is None and ahead:  # started ahead for a session no longer at the screen
+            reply = await _run_in(await spare.fresh(device, as_user or show, show), device, command, timeout)
     except (TimeoutError, OSError, asyncssh.Error) as error:
         return _reply(f"could not reach {device}: {error}")
+    return reply or _reply(f"Not run: the session at {device}'s screen changed as it started. Run it again.")
+
+
+async def _run_in(proc: asyncssh.SSHClientProcess, device: str, command: str, timeout: float) -> Reply | None:
+    """The reply of `command` sent to `proc`, a PowerShell waiting for it (spare.py), or None
+    when it did not run there because the screen went to another session."""
     output: list[str] = []
     errors: list[str] = []
-    # A connection lost mid-command ends both streams with its error; the missing exit status
-    # below is what reports it, so the error itself is only collected here.
-    reading = asyncio.gather(_collect(proc.stdout, output), _collect(proc.stderr, errors),
-                             return_exceptions=True)
     try:
-        await asyncio.wait_for(proc.wait_closed(), timeout)
-        await reading
+        # Its stdin closes after it: a command that reads stdin gets its end, not a wait.
+        proc.stdin.write(command_line(command))
+        proc.stdin.write_eof()
+        # A connection lost mid-command ends both streams with its error; the missing exit status
+        # below is what reports it, so the error itself is only collected here.
+        reading = asyncio.gather(_collect(proc.stdout, output), _collect(proc.stderr, errors),
+                                 return_exceptions=True)
+        try:
+            await asyncio.wait_for(proc.wait_closed(), timeout)
+            await reading
+        finally:
+            reading.cancel()
     except TimeoutError:
-        await _stop(proc)
         return _unfinished(f"Timed out after {timeout:g} s and was stopped, with everything it started.", output)
     finally:
-        # Also when this call is cancelled (its client gave up on it): the closed channel closes
-        # the command's stdin on the PC, which stops it. After a normal end both do nothing.
+        # Also on a timeout or when this call is cancelled (its client gave up on it): the PC ends
+        # the command with everything it started once its channel closes (pipe/internal/sshd/cut.go).
         proc.close()
-        reading.cancel()
     if proc.exit_status is None:  # the PC's SSH server reports every command's end (pipe/internal/sshd)
         return _unfinished(f"{told(device, 'the command')}, so it may or may not have finished.", output)
     code, stderr = _exit_code(proc.exit_status, "".join(errors))
+    if code and stderr.strip() == _MOVED:
+        return None
     result = "".join(output)
     if code and not result:
         result = stderr

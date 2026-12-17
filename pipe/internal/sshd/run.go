@@ -8,6 +8,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
+	"github.com/Adi1231234/MeshLess/pipe/internal/job"
 	"github.com/Adi1231234/MeshLess/pipe/internal/session"
 	shown "github.com/Adi1231234/MeshLess/pipe/internal/show"
 )
@@ -20,9 +21,10 @@ const linger = 2 * time.Second
 // service's account or, with asUser, as the person signed in at the PC's screen (with show, in
 // a window on that screen as well, see internal/show). It joins
 // its standard streams to the channel, and returns its exit code once all output is sent.
-// When the client closes its side, the command's input closes too and the command decides
-// what that means; it is not killed here.
-func run(ch ssh.Channel, command string, asUser, show bool) int {
+// The client's EOF only closes the command's input. A channel closed before the command ended
+// (the client gave up on it, or the connection was lost) ends the command and everything it
+// started (cut.go); what a command that ended left running goes on.
+func run(ch ssh.Channel, reqs <-chan *ssh.Request, command string, asUser, show bool) int {
 	cmd := shellCommand(command)
 	if asUser {
 		release, err := asUserShown(cmd, show)
@@ -39,8 +41,9 @@ func run(ch ssh.Channel, command string, asUser, show bool) int {
 	}
 	cmd.Stdout, cmd.Stderr = outs[0].child, outs[1].child
 	stdin, err := cmd.StdinPipe() // closed by Wait, so a client that never sends EOF cannot block it
+	var started *job.Job
 	if err == nil {
-		err = cmd.Start()
+		started, err = job.Start(cmd)
 	}
 	if err != nil {
 		for _, o := range outs {
@@ -49,6 +52,8 @@ func run(ch ssh.Channel, command string, asUser, show bool) int {
 		fmt.Fprintf(ch.Stderr(), "MeshLess: cannot start the command: %v\n", err)
 		return 127
 	}
+	ended := make(chan struct{})
+	go cut(reqs, ended, started)
 	outs[0].start(ch)
 	outs[1].start(ch.Stderr())
 	go func() {
@@ -56,6 +61,8 @@ func run(ch ssh.Channel, command string, asUser, show bool) int {
 		_ = stdin.Close()
 	}()
 	err = cmd.Wait()
+	close(ended)
+	started.Release()
 	for _, o := range outs {
 		o.end()
 	}

@@ -25,15 +25,16 @@ func link(t *testing.T, server *Server) net.Conn {
 		t.Fatal(err)
 	}
 	defer ln.Close()
-	go func() {
-		if conn, err := ln.Accept(); err == nil {
-			server.Serve(conn)
-		}
-	}()
 	conn, err := net.Dial("tcp", ln.Addr().String())
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Taken before the listener closes: on Windows, closing it resets a connection not yet taken.
+	theirs, err := ln.Accept()
+	if err != nil {
+		t.Fatal(err)
+	}
+	go server.Serve(theirs)
 	return conn
 }
 

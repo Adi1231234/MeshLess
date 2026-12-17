@@ -65,13 +65,15 @@ The SSH server inside MeshLess-pipe runs it as SYSTEM, the way Windows' own sshd
 
 - It starts a command through `cmd.exe`, whose line holds 8191 characters. Only a short
   launch line (the reader) goes there; the runner and the command follow on stdin, of any length.
-- It leaves a command running when its channel closes and only closes its stdin. So the runner
-  holds its own job and watches stdin: when stdin closes before the command ends (a timeout, a
-  cut connection, the MCP gone), it ends the job, which stops everything the command started.
-  When the command ends normally, what it left running on purpose (`Start-Process`) is kept.
+- It runs each command in a Windows job: when the channel closes before the command ends (a
+  timeout, a cut connection, the MCP gone), it ends the command and everything it started. When
+  the command ends normally, what it left running on purpose (`Start-Process`) is kept.
 
-A command for the person at the screen first checks that it is not running as SYSTEM: a pipe
-too old to run it as them would have, so it refuses instead (`as_user.ps1`).
+Starting PowerShell and the runner takes about 0.25 s, so `spare.py` does it ahead: for each PC
+and account the next call's PowerShell is started, gets ready (`ready.ps1`) and waits for its
+command line, so a warm call costs one round trip plus the command. One unused for 10 minutes is
+closed. One for the person at the screen checks, once its command arrives, that its session is
+still the one at the screen (`as_user.ps1`); if not, `run.py` runs the command in a new one.
 
 The command runs in the runner's own PowerShell (`invoke.ps1`), so `exit N` gives its code and
 every stream arrives in order, with what goes straight to the process's stderr (`[Console]::Error`,
