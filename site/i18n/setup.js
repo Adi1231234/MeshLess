@@ -19,7 +19,9 @@ export async function setupLanguage() {
     supportedLngs: Object.keys(languages),
     fallbackLng: "en",
     load: "languageOnly",
-    interpolation: { escapeValue: false }, // texts are set as textContent, never as HTML
+    // Texts are set as textContent, so a value needs no HTML escaping; it is isolated instead, so
+    // a Latin name in a Hebrew or Arabic sentence keeps the punctuation around it in place.
+    interpolation: { escape: (value) => `\u2068${value}\u2069` },
     backend: { loadPath: "i18n/locales/{{lng}}.json" },
     // Only a choice made in the picker is stored (picker.js), so a detected language never
     // hides the Google account's language when Access starts to pass it.

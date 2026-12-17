@@ -27,6 +27,8 @@ as ES modules from jsDelivr. The texts are `i18n/locales/<language>.json`; Engli
   account's, else the browser's, else English. Only the picker stores a choice.
 - Every text lives on its element as `data-i18n` (and `data-i18n-label` for an `aria-label`), so a
   change of language rewrites the page in place and sets `<html lang dir>` (`i18n/text.js`).
+  Each value put into a text is bidi-isolated (U+2068/U+2069), so in "מתחבר ל-PC-1..." the dots
+  stay after the Latin name.
 - The Google account's language comes from `/cdn-cgi/access/get-identity` as `oidc_fields.locale`
   (`i18n/google.js`). Access adds it only when the Google login method lists `locale` among its
   OIDC claims (API: `config.claims: ["locale"]` on the identity provider); then its Test shows
