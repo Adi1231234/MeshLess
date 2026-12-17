@@ -36,7 +36,9 @@ h1 {
   display: grid; gap: 14px; margin: 0; padding: 0; list-style: none;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
 }
-#devices > li { animation: rise .5s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+/* A PC added while the list is on show rises in (devices.js); the first cards take the skeleton's
+   place as they are, and a refresh leaves a card where it is. */
+#devices > .enter { animation: rise .5s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
 
 .card {
   width: 100%; min-height: 92px; display: grid; align-items: center; gap: 4px 14px; padding: 18px;

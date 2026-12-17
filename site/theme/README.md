@@ -29,7 +29,7 @@ The default is Navy (`navy`) following the computer's light or dark.
   computer's setting, and turns transitions off for the moment of a change.
 - `switcher.js` (+ `dialog.js`, `palettes.js`, `switcher.css`): the button and the dialog. A pick
   is sent to `boot.js` as an `appearance` event. `browser-bar.js`: a phone's browser bar takes the
-  page's colour.
+  page's colour, a classic script in `<head>` after the style sheets, so it is right from the first paint.
 
 ## Contrast
 

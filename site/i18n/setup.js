@@ -1,5 +1,7 @@
 // The page's language: the one chosen in the picker, else the browser's, else English. Each
-// change sets the page's language and direction and every text.
+// change sets the page's language and direction and every text. index.html also loads this file as
+// a module script of its own, so the texts start loading at once, not after the rest of the page's
+// code (the screen's noVNC above all); app.js waits for `languageReady` before writing any text.
 import { HttpBackend, i18next, LanguageDetector } from "./i18next.js";
 import { languages } from "./languages.js";
 import { renderTexts } from "./text.js";
@@ -11,7 +13,7 @@ function applyLanguage() {
   renderTexts();
 }
 
-export async function setupLanguage() {
+async function setupLanguage() {
   i18next.on("languageChanged", applyLanguage);
   await i18next.use(LanguageDetector).use(HttpBackend).init({
     supportedLngs: Object.keys(languages),
@@ -31,3 +33,5 @@ export async function setupLanguage() {
     detection: { order: ["localStorage", "navigator"], caches: [], lookupLocalStorage: "meshless.language" },
   });
 }
+
+export const languageReady = setupLanguage();

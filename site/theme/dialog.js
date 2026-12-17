@@ -5,7 +5,7 @@
 // the page is in now, not a copy of them. Built from the constants in palettes.js only.
 import { MODES, PALETTES } from "./palettes.js";
 
-const icon = (id) => `<svg class="i" aria-hidden="true"><use href="icons.svg#${id}"/></svg>`;
+const icon = (id) => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 
 const card = (state) =>
   `<span class="p-card ${state}"><span class="p-tile"></span><span class="p-ink"></span><span class="p-dot"></span></span>`;

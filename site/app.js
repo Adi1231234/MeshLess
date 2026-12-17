@@ -1,10 +1,11 @@
 // The page: the list of PCs, and one PC's screen in a view of its own. Opening a screen adds a
 // history entry, so the phone's Back button returns to the list as well.
 import { setupPicker } from "./i18n/picker.js";
-import { setupLanguage } from "./i18n/setup.js";
+import { languageReady } from "./i18n/setup.js";
 import { setText } from "./i18n/text.js";
 import { setupKeyCapture } from "./keyboard/capture.js";
 import { $, showView } from "./lib/dom.js";
+import { revealPage } from "./lib/reveal.js";
 import { listDevices } from "./list/devices.js";
 import { setupAddPc } from "./manage/add-pc.js";
 import { DEVICES_CHANGED } from "./manage/changed.js";
@@ -34,7 +35,7 @@ function backToList() {
   refresh();
 }
 
-await setupLanguage(); // before any text is written
+await languageReady; // before any text is written
 setupPicker($("language"));
 $("refresh").onclick = refresh;
 $("disconnect").onclick = () => (history.state?.screen ? history.back() : backToList());
@@ -55,3 +56,4 @@ setupAddPc();
 setupSwitcher();
 greet();
 refresh();
+revealPage();
