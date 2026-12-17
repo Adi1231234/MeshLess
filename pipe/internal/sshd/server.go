@@ -22,12 +22,9 @@ type Server struct {
 // creating that key on first use, and as "SSH-2.0-MeshLess-pipe_<version>", so a client can tell
 // which pipe it reached.
 func New(hostKeyPath string, adminKeys []string, version string) (*Server, error) {
-	allowed, err := parseKeys(adminKeys)
-	if err != nil {
-		return nil, err
-	}
+	allowed := parseKeys(adminKeys)
 	if len(allowed) == 0 {
-		return nil, errors.New("no administrator keys in the config")
+		return nil, errors.New("no valid administrator keys in the config")
 	}
 	hostKey, err := loadOrCreateHostKey(hostKeyPath)
 	if err != nil {
@@ -67,16 +64,4 @@ func (s *Server) Serve(conn net.Conn) {
 		}
 		go serveSession(ch, reqs)
 	}
-}
-
-func parseKeys(lines []string) (map[string]bool, error) {
-	allowed := map[string]bool{}
-	for _, line := range lines {
-		key, _, _, _, err := ssh.ParseAuthorizedKey([]byte(line))
-		if err != nil {
-			return nil, fmt.Errorf("administrator key %q: %w", line, err)
-		}
-		allowed[string(key.Marshal())] = true
-	}
-	return allowed, nil
 }

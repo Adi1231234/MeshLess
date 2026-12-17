@@ -295,6 +295,10 @@ why). Methods:
 
 `%ProgramData%\MeshLess\pipe.json` holds `hub`, `id`, `token` and `admin_keys`; beside it the SSH
 host key (`ssh_host_ed25519_key`, made on first start) and `pipe.log`.
+`admin_keys` is a list of authorized_keys lines. As in OpenSSH, a line that does not parse is
+skipped and logged as `ssh: admin_keys[<index>] skipped: <reason>` (never with the key), and the
+other keys still work; the SSH server is off only when no line is a valid key. Options on a line
+are ignored, so a security key (`sk-ssh-ed25519@openssh.com`) always has to be touched.
 
 ## Versions
 
