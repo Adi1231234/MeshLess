@@ -30,9 +30,10 @@ as ES modules from jsDelivr. The texts are `i18n/locales/<language>.json`; Engli
   Each value put into a text is bidi-isolated (U+2068/U+2069), so in "מתחבר ל-PC-1..." the dots
   stay after the Latin name.
 - The Google account's language comes from `/cdn-cgi/access/get-identity` as `oidc_fields.locale`
-  (`i18n/google.js`). Access adds it only when the Google login method lists `locale` among its
-  OIDC claims (API: `config.claims: ["locale"]` on the identity provider); then its Test shows
-  `oidc_fields.locale`. Without it the browser's language decides.
+  (`i18n/google.js`). Access adds it only when the Google login method lists `locale` under
+  "OIDC Claims". Measured in December 2026: with `locale` listed, the method's Test still shows
+  `"oidc_fields": {}`, because Google's ID token carries no `locale` claim. So today the browser's
+  language decides; the detector stays for the day Google sends it again.
 - A new language: its name in `i18n/languages.js` and a `locales/<code>.json` with every key.
 
 The page lives on its own address, behind Cloudflare Access: only people allowed in by Google

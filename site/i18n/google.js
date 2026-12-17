@@ -1,6 +1,6 @@
 // The language of the Google account the page is signed in with, as an i18next detector.
-// Cloudflare Access puts the account's OIDC `locale` claim in the identity once its Google
-// login method is set to pass that claim (see site/README.md); until then this finds nothing.
+// Cloudflare Access puts the account's OIDC `locale` claim in the identity when its Google
+// login method lists that claim and Google's ID token has one (see site/README.md).
 async function accountLocale() {
   try {
     const reply = await fetch("/cdn-cgi/access/get-identity");
