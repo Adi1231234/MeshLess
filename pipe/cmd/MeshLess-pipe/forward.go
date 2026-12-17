@@ -5,14 +5,18 @@ import (
 	"flag"
 	"io"
 	"os"
+	"slices"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/forward"
 )
 
+// The device's channels (docs/protocol.md).
+var targets = []string{"ssh", "screen", "control", "files", "shell"}
+
 func runForward(ctx context.Context, args []string) {
 	flags := flag.NewFlagSet("forward", flag.ExitOnError)
 	device := flags.String("device", "", "device id")
-	target := flags.String("target", "ssh", `"ssh" for the device's SSH server, or "screen" for its screen (RFB)`)
+	target := flags.String("target", "ssh", `the device's "ssh" server, its "screen" (RFB), or the site's "control", "files" or "shell"`)
 	listen := flags.String("listen", "127.0.0.1:0", "local address to listen on")
 	owned := flags.Bool("until-stdin-closes", false, "stop when stdin closes: for a program that owns this one")
 	_ = flags.Parse(args)
@@ -24,8 +28,8 @@ func runForward(ctx context.Context, args []string) {
 	if cfg.Hub == "" || cfg.Token == "" || cfg.Device == "" {
 		fail("forward needs --device, and MESHLESS_HUB and MESHLESS_TOKEN in the environment")
 	}
-	if cfg.Target != "ssh" && cfg.Target != "screen" {
-		fail(`--target is "ssh" or "screen"`)
+	if !slices.Contains(targets, cfg.Target) {
+		fail(`--target is "ssh", "screen", "control", "files" or "shell"`)
 	}
 	if err := forward.Run(ctx, cfg); err != nil {
 		fail(err.Error())

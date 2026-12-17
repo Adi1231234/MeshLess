@@ -161,9 +161,11 @@ A client opens channels on the direct connection by label:
   `MeshLess: <command line>` shows its output as it runs and closes when it ends; its stdin is
   still the session's, so typing in the window reaches nothing. The output and the exit code
   still come back over SSH. A pipe before v0.8.9 ignores `MESHLESS_SHOW`. SFTP paths are
-  written `/C:/...`; `/` lists the drives. An upload goes to `<target>.<8 hex digits>.meshless-part` beside its target
-  and is renamed over it with `posix-rename@openssh.com` once complete, which pkg/sftp offers and
-  serves with Go's `os.Rename` (it replaces an existing file; plain SFTP rename refuses to).
+  written `/C:/...`; `/` is the root of the service's current drive, not a list of drives (the
+  `control` channel's `info` names the disks). An upload goes to
+  `<target>.<8 hex digits>.meshless-part` beside its target and is renamed over it with
+  `posix-rename@openssh.com` once complete, which pkg/sftp offers and serves with Go's
+  `os.Rename` (it replaces an existing file; plain SFTP rename refuses to).
 - `screen`: RFB (VNC) from a screen helper started for that channel in the signed-in session.
   Its clipboard is RFB's Extended Clipboard (pseudo-encoding `0xC0A1E5CE`,
   [rfbproto](https://github.com/rfbproto/rfbproto/blob/master/rfbproto.rst#extended-clipboard-pseudo-encoding)),
@@ -234,7 +236,7 @@ more. Each runs as SYSTEM unless said otherwise. A channel's end ends what it st
 pkg/sftp), one channel message per SFTP packet in each direction, with no SSH around it. List,
 download, upload, delete, rename and make folder are its own requests (`opendir`/`readdir`,
 `open`/`read`, `open`/`write`, `remove`/`rmdir`, `rename` or `posix-rename@openssh.com`,
-`mkdir`). Paths as on `ssh`: `/` lists the drives, `/C:/Users`.
+`mkdir`). Paths as on `ssh`: `/C:/Users`; the drives to start from are `info`'s `disks`.
 
 `shell`: Windows PowerShell in a ConPTY, as SYSTEM, started in `%SystemDrive%\`, 80 by 24.
 The framing is [ttyd](https://github.com/tsl0922/ttyd)'s: each message from the site is one
@@ -258,7 +260,7 @@ why). Methods:
   of the screen of the session at the PC's screen, with one OK button, as `msg.exe` shows it.
   `text` is 1 to 4000 characters, `title` 1 to 100. It closes itself after `seconds` (at most
   86400; 0 keeps it until closed). Answers `{"answer"}`: `"sent"` at once, or with `wait`
-  `"ok"` once closed or `"timeout"`.
+  `"closed"` once the person or the timeout closed it (Windows answers both alike).
 - `power`, `{"action": "restart" | "shutdown" | "sleep", "confirm"}`: without `"confirm": true`
   nothing is done and the answer is error `1` whose `data` is the plan, `{"action", "user"
   (who is signed in, `""` for no one), "seconds" (until it happens)}`, for the site to show

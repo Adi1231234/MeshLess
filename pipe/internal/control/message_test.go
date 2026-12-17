@@ -10,7 +10,7 @@ func TestMessage(t *testing.T) {
 	old := popup
 	popup = func(title, text string, seconds uint32, wait bool) (string, error) {
 		got = messageParams{title, text, seconds, wait}
-		return "ok", nil
+		return "closed", nil
 	}
 	t.Cleanup(func() { popup = old })
 	c := dial(t)
@@ -18,7 +18,7 @@ func TestMessage(t *testing.T) {
 	if code, err := call(t, c, "message", map[string]any{"text": "hi", "seconds": 5, "wait": true}, &r); code != -1 {
 		t.Fatal(err)
 	}
-	if r.Answer != "ok" || got != (messageParams{"MeshLess", "hi", 5, true}) {
+	if r.Answer != "closed" || got != (messageParams{"MeshLess", "hi", 5, true}) {
 		t.Fatalf("answer %q, shown %+v", r.Answer, got)
 	}
 	for _, bad := range []map[string]any{

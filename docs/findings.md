@@ -151,6 +151,9 @@ Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, thr
   no faster than 32. More SFTP sessions in parallel did not help.
 - asyncssh's `makedirs` tries each folder from the drive down, two round trips each, even when
   all exist (215 ms); an `isdir` first makes one 1 KB `upload_file` 134 ms instead of 351.
+- pkg/sftp's `WindowsRootEnumeratesDrives` (`/` lists the drives) is not used: its `stat` of
+  `/` fails (v1.13.13 serves STAT with `os.Stat` of `\\.\`, only LSTAT knows the drive list), so
+  `makedirs`, which stats `/` after its `mkdir` fails, would fail every upload to a new folder.
 - Other traffic on the same lines slows a transfer more than it would slow TCP. pion's SCTP sends
   each window as one burst (no pacing) and grows it Reno-style, by one packet per round trip:
   traced uploads lost runs of 4-23 packets at a time and each run halved the window, so uploads
