@@ -21,6 +21,7 @@ it("hands out a code that buys the PC's token until the PC connects", async () =
   expect(script).not.toMatch(/^\$DeviceToken = '/m);
   const code = script.match(/^\$ClaimCode = '([^']+)'$/m)?.[1] ?? "";
   expect(code).not.toBe("");
+  expect(script).toMatch(/^\$AdminKey = @\('ssh-ed25519 AAAAtest operator'\)$/m);
 
   expect((await claimWith("front-desk", "not-the-code")).status).toBe(401);
   const { token } = await (await claimWith("front-desk", code)).json<{ token: string }>();

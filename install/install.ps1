@@ -4,15 +4,15 @@
 #   -Hub          the hub URL, e.g. https://hub.example.workers.dev
 #   -DeviceId     this PC's id in the hub (enroll it first: POST /api/devices)
 #   -DeviceToken  the token the hub returned when it was enrolled
-#   -AdminKey     an operator's SSH public key (one line, "ssh-ed25519 AAAA... name"), added to
-#                 the keys the SSH server inside MeshLess-pipe accepts
+#   -AdminKey     an operator's SSH public key (one line, "ssh-ed25519 AAAA... name"), or from
+#                 PowerShell several, added to the keys the SSH server inside MeshLess-pipe accepts
 #   -Version      the release to install (a tag such as v0.8.4); without it the latest
 #   -PipeExe      a local MeshLess-pipe.exe to install instead of a release
 param(
     [string] $Hub,
     [string] $DeviceId,
     [string] $DeviceToken,
-    [string] $AdminKey,
+    [string[]] $AdminKey,
     [string] $Version,
     [string] $PipeExe
 )
