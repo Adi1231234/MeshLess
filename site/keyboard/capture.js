@@ -20,6 +20,7 @@ export function setupKeyCapture(focusScreen) {
   };
 
   button.hidden = !supported;
+  if (!supported) return; // and navigator.keyboard may not exist, so nothing below may run
   hint.onanimationend = () => (hint.hidden = true);
   // The lock works only in full screen that the page asked for, so leaving it ends the lock.
   document.addEventListener("fullscreenchange", () => document.fullscreenElement || release());

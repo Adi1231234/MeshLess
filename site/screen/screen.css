@@ -10,10 +10,10 @@ body[data-view="screen"] { height: 100dvh; overflow: hidden; overscroll-behavior
 #viewer:fullscreen { background: #000; }
 
 .bar {
-  display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--color-border);
   padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px
     max(10px, env(safe-area-inset-left));
-  background: var(--surface); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  background: var(--glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
 }
 .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; margin: 0 6px; font-size: 17px; }
 /* A name keeps its own direction, so a long English name is cut at its end. */
@@ -29,7 +29,7 @@ body[data-view="screen"] { height: 100dvh; overflow: hidden; overscroll-behavior
   position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px;
   padding: 24px; text-align: center; color: var(--color-band-ink); /* the palette's band, as is its button */
   background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--color-band-accent) 22%, var(--color-band)), var(--color-band) 70%);
-  --accent: var(--color-band-accent); --brand: var(--color-band-accent); --on-brand: var(--color-band);
+  --color-accent: var(--color-band-accent); --color-on-accent: var(--color-band);
   transition: opacity .35s, visibility .35s;
 }
 #viewer[data-state="live"] .overlay { opacity: 0; visibility: hidden; }

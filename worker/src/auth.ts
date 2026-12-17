@@ -2,12 +2,11 @@
 
 export async function sha256(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return new Uint8Array(digest).toHex();
 }
 
 export function newToken(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, (c) => ({ "+": "-", "/": "_", "=": "" })[c]!);
+  return crypto.getRandomValues(new Uint8Array(32)).toBase64({ alphabet: "base64url", omitPadding: true });
 }
 
 export function bearer(request: Request): string | null {
@@ -15,12 +14,10 @@ export function bearer(request: Request): string | null {
   return header.startsWith("Bearer ") ? header.slice(7) : null;
 }
 
-/** Constant-time comparison of two hex digests of equal length. */
+/** Constant-time comparison of two hex digests (Workers' own timingSafeEqual). */
 export function sameDigest(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
+  const encoder = new TextEncoder();
+  return a.length === b.length && crypto.subtle.timingSafeEqual(encoder.encode(a), encoder.encode(b));
 }
 
 /** Is this request from a client program (the MCP, `forward`)? Checked against CLIENT_TOKEN. */

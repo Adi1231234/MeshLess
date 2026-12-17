@@ -4,7 +4,7 @@ import { reasonOf, setText } from "../i18n/text.js";
 import { api } from "../lib/api.js";
 import { $ } from "../lib/dom.js";
 import { setupActions } from "../manage/actions.js";
-import { deviceStatus } from "../manage/state.js";
+import { deviceStatus, standing } from "../manage/state.js";
 
 const connectedFirst = (a, b) =>
   b.online - a.online || a.name.localeCompare(b.name, i18next.resolvedLanguage, { numeric: true });
@@ -15,8 +15,9 @@ function card(device, index, onOpen) {
   item.style.setProperty("--i", index); // staggers the cards' entrance
   button.querySelector(".name").textContent = device.name;
   setText(button.querySelector(".label"), ...deviceStatus(device));
-  button.classList.toggle("online", device.online && !device.state);
-  button.disabled = !device.online || Boolean(device.state); // one being removed is not opened
+  const openable = standing(device) === "online"; // one being removed is not opened
+  button.classList.toggle("online", openable);
+  button.disabled = !openable;
   button.onclick = () => onOpen(device);
   item.dataset.state = device.state ?? "";
   setupActions(item.querySelector(".more"), device);

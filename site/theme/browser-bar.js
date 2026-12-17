@@ -4,7 +4,7 @@ const root = document.documentElement;
 
 export function followInBrowserBar() {
   const meta = document.querySelector('meta[name="theme-color"]');
-  const paint = () => (meta.content = getComputedStyle(root).getPropertyValue("--bg").trim());
+  const paint = () => (meta.content = getComputedStyle(root).getPropertyValue("--color-surface").trim());
   new MutationObserver(paint).observe(root, { attributeFilter: ["data-theme", "class"] });
   paint();
 }

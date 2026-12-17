@@ -36,14 +36,16 @@ export async function openChannel(device, target, onEnd) {
   send({ type: "offer", sdp: pc.localDescription, ice });
   offered = true;
   held.forEach(send);
+  let timer;
   try {
     await new Promise((resolve, reject) => {
-      setTimeout(() => reject(new TextError("error.noPath")), CONNECT_MS);
+      timer = setTimeout(() => reject(new TextError("error.noPath")), CONNECT_MS);
       channel.onopen = resolve;
-      ws.onmessage = async ({ data }) => {
+      ws.onmessage = ({ data }) => {
         const m = JSON.parse(data);
-        if (m.type === "answer") await pc.setRemoteDescription(m.sdp);
-        else if (m.type === "candidate" && m.candidate) await pc.addIceCandidate(m.candidate);
+        if (m.type === "answer") pc.setRemoteDescription(m.sdp).catch(reject);
+        // One candidate this browser cannot use leaves the others, so it is only logged.
+        else if (m.type === "candidate" && m.candidate) pc.addIceCandidate(m.candidate).catch(console.warn);
         else if (m.type === "error") reject(m.error === "unreachable" ? new TextError("error.unreachable") : new Error(m.error));
       };
     });
@@ -51,6 +53,7 @@ export async function openChannel(device, target, onEnd) {
     pc.close();
     throw error;
   } finally {
+    clearTimeout(timer);
     ws.close(); // the hub is needed only until the path is up
   }
   pc.onconnectionstatechange = () => ["failed", "closed"].includes(pc.connectionState) && onEnd();

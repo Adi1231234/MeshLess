@@ -4,6 +4,7 @@
     "name": "שם המחשב",
     "nameNeeded": "צריך לכתוב שם",
     "actionsFor": "פעולות על {{name}}",
+    "version": "גרסת MeshLess {{version}}",
     "add": {
       "button": "הוספת מחשב",
       "title": "הוספת מחשב",

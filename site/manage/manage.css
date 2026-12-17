@@ -4,22 +4,23 @@
 #devices .card { padding-inline-end: 64px; }
 .more {
   position: absolute; inset-inline-end: 10px; top: 50%; translate: 0 -50%;
-  border-color: transparent; background: transparent; color: var(--muted);
+  border-color: transparent; background: transparent; color: var(--color-muted);
 }
 [data-state="uninstalled"] .card { filter: grayscale(1); opacity: .55; }
-[data-state="removing"] .state { color: var(--danger); }
+[data-state="removing"] .state { color: var(--color-danger); }
 
 .sheet ol { padding-inline-start: 20px; display: grid; gap: 10px; }
 .sheet label { display: grid; gap: 6px; font-weight: 500; }
 .sheet input {
-  min-height: 44px; padding: 0 12px; font: inherit; color: var(--text); background: var(--bg);
-  border: 1px solid var(--line); border-radius: 12px;
+  min-height: var(--tap); padding: 0 12px; font: inherit; color: var(--color-ink); background: var(--color-surface);
+  border: 1px solid var(--color-border); border-radius: 12px;
 }
-.sheet .error { min-height: 1.4em; margin: 8px 0 0; color: var(--danger); }
-.sheet .warn { color: var(--danger); font-weight: 500; }
+.sheet .error { min-height: 1.4em; margin: 8px 0 0; color: var(--color-danger); }
+.sheet .warn { color: var(--color-danger); font-weight: 500; }
+.sheet .version { margin-top: -8px; font-size: 13px; }
 .sheet code {
-  display: block; margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: var(--bg);
-  font: 14px/1.5 ui-monospace, Consolas, monospace; color: var(--text); word-break: break-all;
+  display: block; margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: var(--color-surface);
+  font: 14px/1.5 ui-monospace, Consolas, monospace; color: var(--color-ink); word-break: break-all;
 }
 .stack { display: grid; gap: 8px; margin-top: 8px; }
-.stack .btn.danger { color: var(--danger); background: var(--solid); border: 1px solid var(--line); }
+.stack .btn.danger { color: var(--color-danger); background: var(--color-card); border: 1px solid var(--color-border); }

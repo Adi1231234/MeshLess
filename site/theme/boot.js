@@ -3,7 +3,7 @@
 // first paint is already in the choice. It is the one keeper of the choice (this browser's
 // storage): the switcher only sends a change as an "appearance" event.
 (() => {
-  const KEY = "meshless:appearance";
+  const KEY = "meshless.appearance";
   const MODES = ["light", "dark", "system"];
   const root = document.documentElement;
   const systemDark = matchMedia("(prefers-color-scheme: dark)");

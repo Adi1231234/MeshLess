@@ -1,29 +1,35 @@
 // The one Durable Object: every device keeps a hibernating WebSocket here, clients connect when
-// they need a device, and the hub only passes signaling messages between them.
+// they need a device, and the hub only passes signaling messages between them. A socket's tag
+// ("device:<id>" or "client:<uuid>") is who it is; it lasts through hibernation with the socket.
 import { DurableObject } from "cloudflare:workers";
 import { bearer, sameDigest, sha256 } from "./auth";
 import type { Env } from "./env";
+import type { DeviceLinks } from "./links";
 import { type Body, enroll, rename } from "./manage/manage";
 import { Registry } from "./registry";
-import { Removal } from "./removal/removal";
 import { reply } from "./reply";
-import { type Peer, relay, sendJson } from "./signal";
+import { CloseCode } from "./signal/protocol";
+import { relay, sendJson } from "./signal/relay";
+import { Uninstall } from "./uninstall/uninstall";
 
 const body = (request: Request): Promise<Body> => request.json<Body>().catch(() => ({}));
 const DEVICE = "device:";
 const isoTime = (time: number | null) => (time === null ? null : new Date(time).toISOString());
+// The version a device says it runs (`/ws/device?v=0.8.4`); anything else is not kept.
+const versionOf = (url: URL) => url.searchParams.get("v")?.match(/^[\w.+-]{1,32}$/)?.[0] ?? null;
 
 export class Hub extends DurableObject<Env> {
   private devices: Registry;
-  private removal: Removal;
+  private links: DeviceLinks = {
+    send: (id, message) => this.sockets(id).forEach((ws) => sendJson(ws, message)),
+    close: (id, reason) => this.sockets(id).forEach((ws) => ws.close(CloseCode.ended, reason)),
+  };
+  private uninstall: Uninstall;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.devices = new Registry(ctx.storage.sql);
-    this.removal = new Removal(this.devices, {
-      send: (id, message) => this.sockets(id).forEach((ws) => sendJson(ws, message)),
-      close: (id, reason) => this.disconnect(id, reason),
-    });
+    this.uninstall = new Uninstall(this.devices, this.links);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); // keepalives never wake it
     this.recordOpenSockets();
   }
@@ -32,8 +38,8 @@ export class Hub extends DurableObject<Env> {
   // before the hub kept connected_at has no time in its record although its device has connected.
   private recordOpenSockets(): void {
     for (const ws of this.ctx.getWebSockets()) {
-      const tag = this.ctx.getTags(ws).find((t) => t.startsWith(DEVICE));
-      if (tag) this.devices.connected(tag.slice(DEVICE.length), true);
+      const tag = this.tag(ws);
+      if (tag.startsWith(DEVICE)) this.devices.hasConnected(tag.slice(DEVICE.length));
     }
   }
 
@@ -41,16 +47,16 @@ export class Hub extends DurableObject<Env> {
     const url = new URL(request.url);
     const id = url.searchParams.get("id") ?? "";
     switch (`${request.method} ${url.pathname}`) {
-      case "GET /ws/device": return this.acceptDevice(request, id);
+      case "GET /ws/device": return this.acceptDevice(request, id, versionOf(url));
       case "GET /ws/client": return this.accept(`client:${crypto.randomUUID()}`);
       case "GET /api/devices": return Response.json(this.list());
-      case "POST /api/devices": return enroll(this.devices, await body(request));
+      case "POST /api/devices": return enroll(this.devices, this.links, await body(request));
       case "PATCH /api/devices": return rename(this.devices, id, await body(request));
-      case "DELETE /api/devices": return this.remove(id);
-      case "POST /api/devices/uninstall": return this.removal.request(id);
-      case "DELETE /api/devices/uninstall": return this.removal.cancel(id);
+      case "DELETE /api/devices": return this.forget(id);
+      case "POST /api/devices/uninstall": return this.uninstall.request(id);
+      case "DELETE /api/devices/uninstall": return this.uninstall.cancel(id);
       case "POST /api/uninstalled":
-        return (await this.isDevice(request, id)) ? this.removal.uninstalled(id) : reply.unauthorized();
+        return (await this.isDevice(request, id)) ? this.uninstall.uninstalled(id) : reply.unauthorized();
     }
     return reply.noRoute();
   }
@@ -60,49 +66,53 @@ export class Hub extends DurableObject<Env> {
     return device !== undefined && sameDigest(await sha256(bearer(request) ?? ""), device.token_hash);
   }
 
+  private tag(ws: WebSocket): string {
+    return this.ctx.getTags(ws)[0];
+  }
+
   private sockets(id: string): WebSocket[] {
     return this.ctx.getWebSockets(`${DEVICE}${id}`);
   }
 
-  private disconnect(id: string, reason: string): void {
-    for (const ws of this.sockets(id)) ws.close(4001, reason);
-  }
-
-  private async acceptDevice(request: Request, id: string): Promise<Response> {
+  private async acceptDevice(request: Request, id: string, version: string | null): Promise<Response> {
     if (!(await this.isDevice(request, id))) return reply.unauthorized();
-    for (const old of this.sockets(id)) old.close(4000, "replaced by a newer connection");
+    for (const old of this.sockets(id)) old.close(CloseCode.replaced, "replaced by a newer connection");
     const response = this.accept(`${DEVICE}${id}`);
-    this.devices.connected(id);
-    this.removal.connected(id);
+    this.devices.connected(id, version);
+    this.uninstall.connected(id);
     return response;
   }
 
   private accept(tag: string): Response {
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server, [tag]);
-    server.serializeAttachment({ id: tag } satisfies Peer);
     return new Response(null, { status: 101, webSocket: client });
   }
 
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    relay(ws, message, (tag) => this.ctx.getWebSockets(tag));
+    relay(ws, this.tag(ws), message, (tag) => this.ctx.getWebSockets(tag));
   }
 
-  async webSocketClose(ws: WebSocket, code: number): Promise<void> {
-    ws.close(code === 1005 ? 1000 : code, "closed");
+  // A hibernated socket's Close frame is not answered by the runtime (measured with workerd
+  // 1.20261210 despite web_socket_auto_reply_to_close), so the hub answers it, with the peer's code
+  // when that code may be sent (Cloudflare's own example); 1005 and 1006 may not.
+  async webSocketClose(ws: WebSocket, code: number, reason: string): Promise<void> {
+    if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) ws.close(code, reason);
+    else ws.close();
   }
 
   private list() {
     return this.devices.all().map((d) => ({
       id: d.id, name: d.name, online: this.sockets(d.id).length > 0,
-      state: d.state, stateAt: isoTime(d.state_at), connectedAt: isoTime(d.connected_at),
+      state: d.state, stateAt: isoTime(d.state_at), connectedAt: isoTime(d.connected_at), version: d.version,
     }));
   }
 
-  /** Forget a device: its token stops working at once, and its open connection is closed. */
-  private remove(id: string): Response {
+  /** Takes a device off the list: its token stops working at once, and its open connection is
+   *  closed. Nothing is uninstalled (that is `uninstall`). */
+  private forget(id: string): Response {
     if (!this.devices.delete(id)) return reply.notFound();
-    this.disconnect(id, "removed from the hub");
+    this.links.close(id, "removed from the hub");
     return Response.json({ id, removed: true });
   }
 }

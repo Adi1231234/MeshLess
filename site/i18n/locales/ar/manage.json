@@ -4,6 +4,7 @@
     "name": "اسم الحاسوب",
     "nameNeeded": "اكتب اسمًا",
     "actionsFor": "إجراءات على {{name}}",
+    "version": "إصدار MeshLess {{version}}",
     "add": {
       "button": "إضافة حاسوب",
       "title": "إضافة حاسوب",

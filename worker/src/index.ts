@@ -27,7 +27,7 @@ async function clientRoute(request: Request, env: Env, hub: DurableObjectStub): 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    const hub = env.HUB.get(env.HUB.idFromName("hub"));
+    const hub = env.HUB.getByName("hub");
     if (isSite(url, env)) {
       if (!(await isSignedIn(request, env))) return reply.unauthorized();
       return (await clientRoute(request, env, hub)) ?? env.ASSETS.fetch(request);

@@ -2,12 +2,12 @@
    the palette's card, from the bottom on a phone, within the thumb's reach. */
 dialog::backdrop { background: color-mix(in oklab, var(--color-band) 45%, transparent); }
 dialog.sheet {
-  width: min(100% - 32px, 440px); padding: 24px; color: var(--text); background: var(--solid);
-  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  width: min(100% - 32px, 440px); padding: 24px; color: var(--color-ink); background: var(--color-card);
+  border: 1px solid var(--color-border); border-radius: var(--radius); box-shadow: var(--shadow);
 }
 dialog.sheet::backdrop { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .sheet h2 { margin: 0 0 8px; font-size: 21px; overflow-wrap: anywhere; }
-.sheet p, .sheet ol, .sheet ul { margin: 0 0 12px; color: var(--muted); }
+.sheet p, .sheet ol, .sheet ul { margin: 0 0 12px; color: var(--color-muted); }
 .sheet .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
 @media (max-width: 479px) {

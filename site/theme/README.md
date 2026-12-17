@@ -3,7 +3,7 @@
 The page is drawn in one of six palettes, each in light and dark. The palette button in the list's
 header opens a dialog with the mode (light, dark, or the computer's setting) and a card per
 palette, each with a small drawing of the PC list in its colours. A choice redraws the page at
-once and is kept in this browser (`localStorage`, key `meshless:appearance`, `{palette, mode}`).
+once and is kept in this browser (`localStorage`, key `meshless.appearance`, `{palette, mode}`).
 The default is Navy (`navy`) following the computer's light or dark.
 
 - **Navy** (`navy`, the default): slate greys under a navy accent.
@@ -21,8 +21,9 @@ The default is Navy (`navy`) following the computer's light or dark.
   `ink`, `muted`, `faint`, `accent`, `accent-soft`, `on-accent`, `overlay`, `overlay-line`,
   `danger`, `success`, and the dark band: `band`, `band-ink`, `band-accent` (the screen view's
   backdrop and its connecting overlay).
-- `../style.css` names those tokens for the page (`--bg`, `--text`, `--accent`, ...), so the rest
-  of the CSS never writes a colour of its own. The remote screen's picture is never tinted.
+- The page's CSS uses those tokens as they are (`var(--color-ink)`), so it never writes a colour
+  of its own; the screen view's connecting overlay points `--color-accent` and `--color-on-accent`
+  at the band's. The remote screen's picture is never tinted.
 - `boot.js`: a classic script in `<head>`, so the first paint is already in the choice. It puts
   `data-theme`, `data-mode` and the `dark` class on `<html>`, keeps the choice, follows the
   computer's setting, and turns transitions off for the moment of a change.
