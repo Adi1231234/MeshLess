@@ -1,0 +1,119 @@
+package screen
+
+import (
+	"bufio"
+	"image"
+	"time"
+)
+
+// sender is the only writer to the viewer. It sends what changed when the viewer asks
+// (FramebufferUpdateRequest) or, once the viewer turned continuous updates on, as soon as the
+// screen changes. It asks the source for a new look only after the last update was written,
+// and the bridge takes an update only while little waits to go out (bridge.Live), so a slow
+// link gets the newest screen and never a queue of old ones.
+type sender struct {
+	w          *bufio.Writer
+	shown      *image.RGBA // what the viewer has
+	size       image.Point // the size the viewer has
+	resizable  bool
+	copyRect   bool
+	pointers   bool    // the viewer draws the pointer: its shape is sent when it changes
+	pointer    *cursor // the pointer's shape, sent again with every whole screen
+	continuous bool    // the viewer turned continuous updates on
+	announced  bool    // EndOfContinuousUpdates was sent to say they are supported
+	waiting    bool    // a FramebufferUpdateRequest to answer
+	quality    quality
+	pace       pacer
+}
+
+// newSender sends to w for a screen of size; cpu reads the CPU time the process has used.
+func newSender(w *bufio.Writer, size image.Point, cpu func() time.Duration) *sender {
+	return &sender{w: w, size: size, quality: newQuality(), pace: newPacer(cpu, time.Now())}
+}
+
+// run serves until controls closes. ready asks the source for the next frame; one ask is
+// outstanding at most, made once the pacer allows, and its frame is taken only while an update
+// may be sent.
+func (s *sender) run(controls <-chan message, frames <-chan frame, ready chan<- struct{}) error {
+	asked := false
+	for {
+		var next <-chan frame
+		var settled, paced <-chan time.Time
+		if s.continuous || s.waiting {
+			if !asked {
+				paced = s.ask(ready)
+				asked = paced == nil
+			}
+			next, settled = frames, s.quality.settle.C
+		}
+		var err error
+		select {
+		case m, open := <-controls:
+			if !open {
+				return nil
+			}
+			err = s.control(m)
+		case f := <-next:
+			asked = false
+			err = s.show(f)
+		case <-settled:
+			err = s.send(update{rects: s.quality.blurred(s.shown.Rect), quality: stillQuality})
+		case <-paced: // the next turn asks
+		}
+		if err != nil {
+			return err
+		}
+	}
+}
+
+// ask asks the source for a frame if the pacer allows it now, and otherwise returns when to
+// try again.
+func (s *sender) ask(ready chan<- struct{}) <-chan time.Time {
+	now := time.Now()
+	if d := s.pace.wait(now); d > 0 {
+		return time.After(d)
+	}
+	ready <- struct{}{}
+	s.pace.asked = now
+	return nil
+}
+
+func everyTile(image.Rectangle) bool { return true }
+
+// whole is an update of everything the viewer has, as if it had nothing.
+func (s *sender) whole(resized bool) update {
+	u := update{resized: resized, rects: tileRuns(s.shown.Rect, everyTile), quality: stillQuality}
+	if s.pointers {
+		u.pointer = s.pointer
+	}
+	return u
+}
+
+// show sends what changed between the viewer's screen and f.
+func (s *sender) show(f frame) error {
+	u, err := s.take(f)
+	close(f.done)
+	if f.pointer != nil {
+		s.pointer = f.pointer
+		if s.pointers {
+			u.pointer = f.pointer
+		}
+	}
+	if err != nil || u.empty() {
+		return err
+	}
+	u.quality = s.quality.choose(u.rects, s.size, time.Now())
+	return s.send(u)
+}
+
+func (s *sender) send(u update) error {
+	if u.empty() {
+		return nil
+	}
+	if err := writeUpdate(s.w, s.shown, u); err != nil {
+		return err
+	}
+	s.waiting = false
+	s.quality.sent(u, time.Now())
+	return nil
+}

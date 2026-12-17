@@ -17,6 +17,7 @@ const (
 	msgKey
 	msgPointer
 	msgEncodings
+	msgContinuous
 )
 
 type message struct {
@@ -30,6 +31,9 @@ type message struct {
 	resizable   bool   // msgEncodings: the viewer takes a new screen size mid-session
 	keycodes    bool   // msgEncodings: the viewer can send keycodes
 	pointers    bool   // msgEncodings: the viewer draws the pointer shapes it is sent
+	copyRect    bool   // msgEncodings: the viewer copies regions of its own screen
+	continuous  bool   // msgEncodings: the viewer can take continuous updates
+	enable      bool   // msgContinuous: continuous updates on, or off
 }
 
 const encodingDesktopSize = -223
@@ -96,6 +100,8 @@ func readMessages(r *bufio.Reader, out chan<- message) error {
 				x: int(binary.BigEndian.Uint16(b[1:])), y: int(binary.BigEndian.Uint16(b[3:]))}
 		case msgQEMU:
 			m, err = readQEMUMessage(r)
+		case clientEnableContinuous:
+			m, err = readEnableContinuous(r)
 		case 6: // ClientCutText: the clipboard is not shared
 			var b [7]byte
 			if _, err = io.ReadFull(r, b[:]); err == nil {
@@ -129,6 +135,8 @@ func readEncodings(r *bufio.Reader) (message, error) {
 		m.resizable = m.resizable || e == encodingDesktopSize
 		m.keycodes = m.keycodes || e == encodingQEMUKeys
 		m.pointers = m.pointers || e == encodingVMwareCursor
+		m.copyRect = m.copyRect || e == encodingCopyRect
+		m.continuous = m.continuous || e == encodingContinuousUpdates
 	}
 	return m, nil
 }
