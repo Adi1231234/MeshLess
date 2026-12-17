@@ -4,6 +4,7 @@ import ntpath
 import os
 from pathlib import Path
 
+from . import tree
 from .link import connect
 
 
@@ -17,17 +18,21 @@ def _parent(path: str) -> str:
     return _sftp(ntpath.dirname(path.replace("/", "\\")))
 
 
+async def _folder(sftp, path: str) -> None:
+    """Makes the folder `path` if missing. makedirs alone tries every level from the drive down,
+    two round trips each even when all exist (215 ms measured); one look usually settles it."""
+    if not await sftp.isdir(path):
+        await sftp.makedirs(path, exist_ok=True)
+
+
 async def upload(device: str, local: str, remote: str) -> str:
     """A file to `remote`, or a folder's contents into the folder `remote`, folders made as needed."""
     source = Path(local)
     async with (await connect(device)).start_sftp_client() as sftp:
         if source.is_dir():
-            await sftp.makedirs(_sftp(remote), exist_ok=True)
-            entries = [str(p) for p in source.iterdir()]
-            if entries:
-                await sftp.put(entries, _sftp(remote), recurse=True)
-            return f"{len(entries)} entries"
-        await sftp.makedirs(_parent(remote), exist_ok=True)
+            await _folder(sftp, _sftp(remote))
+            return f"{await tree.put(sftp, source, _sftp(remote))} files"
+        await _folder(sftp, _parent(remote))
         await sftp.put(str(source), _sftp(remote))
         return f"{source.stat().st_size:,} bytes"
 
@@ -35,7 +40,17 @@ async def upload(device: str, local: str, remote: str) -> str:
 async def download(device: str, remote: str, local: str) -> str:
     """A file, or a folder with everything in it, to `local`, folders made as needed."""
     os.makedirs(os.path.dirname(os.path.abspath(local)), exist_ok=True)
+    target = _landing(local, remote)
     async with (await connect(device)).start_sftp_client() as sftp:
-        await sftp.get(_sftp(remote), local, recurse=True)
+        if await sftp.isdir(_sftp(remote)):
+            return f"a folder, {await tree.get(sftp, _sftp(remote), target)} files"
+        await sftp.get(_sftp(remote), str(target))
+    return f"{target.stat().st_size:,} bytes"
+
+
+def _landing(local: str, remote: str) -> Path:
+    """Where a download lands: `local`, or inside it when it is a folder already, as asyncssh does."""
     target = Path(local)
-    return "a folder" if target.is_dir() else f"{target.stat().st_size:,} bytes"
+    if not target.is_dir():
+        return target
+    return target / ntpath.basename(remote.replace("/", "\\").rstrip("\\"))

@@ -19,8 +19,8 @@ here are placeholders.
   of pairs: connecting took 18 s or failed. Offering only the address the OS itself would use,
   and skipping virtual adapters (WSL, Hyper-V, VPNs), brought it to under a second
   (`pipe/internal/peer`).
-- Throughput is the lines' own: 70 MB/s on one machine, and between two ISPs the slower
-  side's upload (about 1 MB/s out of the store, 6 MB/s into it).
+- Throughput is the lines' own: 70 MB/s on one machine, and between two ISPs about 95% of the
+  slower side (see "Moving files" below).
 
 ## The command channel: an SSH server inside the pipe
 
@@ -55,6 +55,42 @@ here are placeholders.
   so the SSH server starts it directly.
 - After a service stops, Windows reports it stopped a moment before its process ends and lets
   go of the exe; replacing the exe at once failed. The installer now waits for the process.
+
+## Moving files (2026-12)
+
+Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, through the MCP.
+
+- The store's line: 11.2 MB/s down and 1.29 MB/s up over TCP (Cloudflare's speed test, both
+  PCs the same). Its upload queue adds 200-450 ms to a ping when full; its download queue none.
+  The home line carried 10.65 MB/s to the store, though its own upload tests to Cloudflare
+  said 1.7-5.5 MB/s: test the path between the two, not each side against a third.
+- One large file runs at about 95% of TCP on a quiet path, which is WebRTC's ceiling: pion's
+  SCTP packets are at most 1191 bytes (a constant in pion/webrtc) inside DTLS and UDP, so about
+  91% of each IP packet is data, against 96% for TCP. Into the store 10.0-10.65 MB/s (200 MB),
+  out of it 1.18-1.20 MB/s. The SSH, SFTP and bridge windows are never the limit.
+- Many small files were far below the line. asyncssh's recursive copy takes one file at a time
+  and each costs 3-4 round trips (open, write or read, close): 320 files of 16 KB took 15.7 s up
+  (0.33 MB/s) and 19.5 s down. The MCP now walks the folder itself and keeps 32 files in flight,
+  each still copied by asyncssh (`mcp/src/meshless_mcp/tree.py`): 1.2-1.4 s up, 5.5 s down
+  (72% of the store's upload). On an emulated link 16 in flight was 30% slower uploading and 64
+  no faster than 32. More SFTP sessions in parallel did not help.
+- asyncssh's `makedirs` tries each folder from the drive down, two round trips each, even when
+  all exist (215 ms); an `isdir` first makes one 1 KB `upload_file` 134 ms instead of 351.
+- Other traffic on the same lines slows a transfer more than it would slow TCP. pion's SCTP sends
+  each window as one burst (no pacing) and grows it Reno-style, by one packet per round trip:
+  traced uploads lost runs of 4-23 packets at a time and each run halved the window, so uploads
+  ranged 2-10 MB/s while TCP into the store measured 10-11 MB/s at the same moments. An upload
+  while a download runs crawls at 1-5 MB/s: its acknowledgements wait, and are dropped, in the
+  store's full upload queue.
+- A download also delays the screen: a small screen update took 1.4 s instead of 0.2 s during a
+  50 MB download (none during an upload). The bulk window (`bridge.Bulk`, 1 MB) lets that much
+  wait unacknowledged, and the store's router queues all of it, about 0.8 s at 10 Mbit/s.
+- Tried and rejected on an emulated link (pion's `vnet`: 13 ms, 90/10 Mbit/s, the queues above):
+  a 4 MB SCTP receive window and larger congestion-avoidance steps (`SetSCTPCwndCAStep` 16 and
+  64 KB) did not speed an upload during a download (1.22 MB/s against 1.21, 1.18 and 0.93) and
+  slowed a lone upload (6.8 MB/s against 4.2-5.9 and 2.4-2.9). pion's defaults stay. The fix is
+  pacing or a delay-based congestion control, which pion/sctp lacks (pion/sctp#458 is open);
+  a smaller fixed window would cap fast or distant paths instead.
 
 ## The screen
 

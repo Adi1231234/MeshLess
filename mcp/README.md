@@ -13,7 +13,8 @@ Libraries: [mcp](https://pypi.org/project/mcp/) (FastMCP), [asyncssh](https://py
 - `run_command`: PowerShell on one or many PCs at once, with a real timeout, as SYSTEM.
 - `run_command_as_user`: the same, as the person signed in at the screen.
 - `device_toast`: a notification on that person's screen.
-- `upload_file`, `download_file`: a file or a whole folder, folders made as needed.
+- `upload_file`, `download_file`: a file or a whole folder (32 files in flight at once, see
+  `tree.py`), folders made as needed.
 - `probe_devices`, `device_info`, `device_power` (refuses without `confirm=True`).
 
 ## Run
