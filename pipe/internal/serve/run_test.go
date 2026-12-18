@@ -58,22 +58,29 @@ func publicKey(t *testing.T, cfg Config) string {
 // fileFields is the config file as it is now.
 func fileFields(t *testing.T, cfg Config) map[string]any {
 	t.Helper()
-	data, err := os.ReadFile(cfg.Path)
+	fields, err := readFields(cfg)
 	if err != nil {
-		t.Fatal(err)
-	}
-	fields := map[string]any{}
-	if err := json.Unmarshal(data, &fields); err != nil {
 		t.Fatal(err)
 	}
 	return fields
 }
 
+func readFields(cfg Config) (map[string]any, error) {
+	data, err := os.ReadFile(cfg.Path)
+	fields := map[string]any{}
+	if err == nil {
+		err = json.Unmarshal(data, &fields)
+	}
+	return fields, err
+}
+
 // eventually waits until the config file passes ok: the pipe writes it after the hub's answer.
+// A read can fail while the pipe replaces the file (Windows refuses to open a file being
+// replaced), so a failed read is only "not yet".
 func eventually(t *testing.T, cfg Config, ok func(map[string]any) bool) {
 	t.Helper()
 	for end := time.Now().Add(10 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
-		if ok(fileFields(t, cfg)) {
+		if fields, err := readFields(cfg); err == nil && ok(fields) {
 			return
 		}
 	}
