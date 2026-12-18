@@ -10,11 +10,15 @@ here are placeholders.
 - **IPv4 hole punching** works too, but one home ISP sends a single socket out through two
   public addresses, depending on the destination: STUN servers in some networks saw
   198.51.100.54, others 203.0.113.188. Punching worked only once both were offered. So the hub
-  hands out STUN servers in several networks (`worker/src/ice.ts`), and every address found
+  hands out STUN servers in several networks (`worker/src/ice/servers.ts`), and every address found
   is offered. Tested from a home network and from a phone hotspot, both ways.
   Confirmed with the real pipe (2026-12-17): with IPv6 blocked for MeshLess-pipe on a store
   PC, a laptop on a phone hotspot reached it over IPv4 directly (server reflexive, no relay) in
   1 s; a command, an 8 MB upload and the screen all worked.
+- **The relay** (Cloudflare TURN, on since 2026-12-18): a connection to a store PC forced to use
+  only relay candidates connected in about 1.0 s with an 18 ms round trip (relay/udp on this side,
+  server reflexive/udp on the PC's), while normal connections with TURN offered stayed direct
+  (host/udp on both sides).
 - **Windows keeps many temporary IPv6 addresses.** Offering all of them made pion try hundreds
   of pairs: connecting took 18 s or failed. Offering only the address the OS itself would use,
   and skipping virtual adapters (WSL, Hyper-V, VPNs), brought it to under a second
