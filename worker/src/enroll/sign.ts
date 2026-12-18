@@ -3,7 +3,6 @@
 // Ed25519. Keys, nonces and signatures are base64url without padding.
 
 export const AUTH_CONTEXT = "meshless-device-auth-v1";
-export const REGISTER_CONTEXT = "meshless-device-register-v1";
 
 export const toBase64url = (bytes: Uint8Array) => bytes.toBase64({ alphabet: "base64url", omitPadding: true });
 

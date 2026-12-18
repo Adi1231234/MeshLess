@@ -8,23 +8,18 @@
     "add": {
       "button": "Add a computer",
       "title": "Add a computer",
-      "text": "What should the computer be called? The name shows in the list, and you can change it later.",
-      "confirm": "Download the installer",
-      "approvalText": "The installer holds no secret. Once it is installed, the computer asks to join, and the request shows here for you to approve."
+      "text": "The installer holds no secret. Once it is installed, the computer asks to join, and the request shows here for you to approve.",
+      "confirm": "Download the installer"
     },
     "added": {
-      "title": "The file that installs {{name}} was downloaded",
+      "title": "The installer is downloaded",
       "keep": "If the browser warns that this kind of file can harm the computer, choose to keep it: browsers warn about every script file they download.",
       "run": "On the new computer, press Win+R, paste this line and press Enter:",
       "copy": "Copy",
       "copied": "Copied",
-      "allow": "Allow the Windows permission window. When the installation ends, the computer shows in the list as connected.",
+      "allow": "Allow the Windows permission window. The installation ends and its window closes by itself.",
       "downloads": "The line assumes the file is in the Downloads folder. If it is somewhere else, change the path in it.",
-      "offline": "Until the file runs, the computer shows in the list as never connected.",
-      "secret": "The file works only until this computer first connects, for a day at most, and deletes itself after the installation. Until then, keep it to yourself.",
-      "approvalTitle": "The installer is downloaded",
-      "approvalAsk": "When the install ends the computer asks to join: the request shows at the top of the list here, with the computer's name, its user and IP address. Approve it only if it is the computer you installed.",
-      "approvalAllow": "Allow the Windows permission window. The installation ends and its window closes by itself."
+      "ask": "When the install ends the computer asks to join: the request shows at the top of the list here, with the computer's name, its user and IP address. Approve it only if it is the computer you installed."
     },
     "rename": {
       "title": "Rename {{name}}",
@@ -43,7 +38,7 @@
     "forget": {
       "title": "Delete {{name}} from the list?",
       "uninstalled": "MeshLess is already uninstalled from this computer.",
-      "never": "This computer never connected. The file that installs it stops working.",
+      "never": "This computer never connected.",
       "installed": "If MeshLess is still installed on the computer, it stays installed, and the computer can no longer be reached from here.",
       "confirm": "Delete from the list"
     },

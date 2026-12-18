@@ -1,9 +1,6 @@
 // A device's name is what people see and may change; its id is what programs use and never changes.
 
 export const MAX_NAME = 64;
-const ID = /^[a-z0-9-]{1,63}$/;
-
-export const isId = (id: string) => ID.test(id);
 
 /** A name as typed, trimmed; null when it is empty, too long, or holds control characters. */
 export function cleanName(name: unknown): string | null {

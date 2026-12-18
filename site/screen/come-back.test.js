@@ -86,7 +86,6 @@ for (const [why, record, pushed] of [
   ["gone from the list", pc(), null],
   ["being removed", pc({ online: true, state: "removing" })],
   ["uninstalled at the PC", pc(), pc({ state: "uninstalled" })],
-  ["enrolled again", pc(), pc({ connectedAt: null })],
 ]) {
   test(`a PC ${why} is not waited for`, async () => {
     const attempt = tries(true);

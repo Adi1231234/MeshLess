@@ -1,5 +1,5 @@
-// A PC's line on its card and in its menu: connected or not, never connected (added but its
-// installer never ran, or ran and failed), waiting to be removed, or uninstalled on the PC itself
+// A PC's line on its card and in its menu: connected or not, never connected (approved but
+// its service has not connected since), waiting to be removed, or uninstalled on the PC itself
 // (with the date and time, which i18next writes in the page's language from the time as a number).
 // A PC that is not connected says since when: the time alone today, the date and time before.
 

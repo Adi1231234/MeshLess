@@ -129,8 +129,8 @@ default UAC, execution policy left at its default (`Restricted`).
   run a copy in the user's own temporary folder.
 - Windows PowerShell 5.1 logs a script it deems suspicious, whole, as event 4104 (Warning) in
   `Microsoft-Windows-PowerShell/Operational` with no policy set, and that log is readable by every
-  interactive user. The installer was logged so, with the PC's token in it. The file now carries a
-  code the hub trades for the token once (`worker/README.md`).
+  interactive user. The installer was logged so, with the PC's token in it. The file now carries no
+  secret: the PC makes its own key and asks to join (`docs/protocol.md`, "Adding a PC by approval").
 - The classic "Windows PowerShell" log keeps the whole command line of every PowerShell start:
   events 400, 403 and 600 carry it as `HostApplication=...`. Its channel access grants read to
   interactive users (`(A;;0x3;;;IU)`) and to Event Log Readers. A store PC set up by hand with

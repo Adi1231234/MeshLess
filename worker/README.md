@@ -47,7 +47,7 @@ SQLite included, with Cloudflare's [Vitest plugin](https://developers.cloudflare
 ## The site's address and sign-in
 
 The web page is served only on an address of its own, behind Cloudflare Access; PCs and
-programs keep using the Worker's `workers.dev` address with their tokens.
+programs keep using the Worker's `workers.dev` address, with their keys and the client token.
 
 1. Add a domain to the Cloudflare account, and deploy with it (on every deploy):
    `npx wrangler deploy --domain hub.example.com`. `workers_dev: true` in `wrangler.jsonc`
@@ -77,21 +77,14 @@ the current one, not cached.
 
 ## Adding a PC from the site
 
-`POST /api/installer` enrolls the PC under a free id and answers with `MeshLess-<id>.ps1`: the
-values (`DEVICE_HUB`, the id, a one-time code, each line of `ADMIN_KEY` as its own key), the install scripts of `install/` as
-they were when this Worker was deployed (bundled as text, `rules` in `wrangler.jsonc`), and
-`install/from-site.ps1`, which trades the code for the PC's token (`POST /api/devices/claim`,
-`src/claim/`) and runs them. The file never holds the token: Windows PowerShell logs a script it
-deems suspicious, whole, as event 4104 in `Microsoft-Windows-PowerShell/Operational`, on by
-default and readable by everyone signed in at the PC, and the installer is logged so. So the code
-buys the token once: a user who reads it from the log later gets nothing, and an install that
-failed after the trade cannot be finished by someone else. It also stops after a day. The
-installer keeps the token in `pipe.json` before anything else, so running the file again after a
-failure installs with that one. A PC whose code was used and that kept no token (or whose code
-someone else used first, in the moments before the person answers the administrator prompt; the
-installer reports it) needs a new file: delete the PC on the site and add it again. Without `DEVICE_HUB` and `ADMIN_KEY` it answers `503`
-and enrolls nothing. The file starts with a UTF-8 byte order mark: Windows PowerShell 5.1 reads a
-file without one in the system's ANSI code page.
+`POST /api/installer` answers with `MeshLess-setup.ps1`, the same file for every PC: the values
+(`DEVICE_HUB`, each line of `ADMIN_KEY` as its own key), the install scripts of `install/` as they
+were when this Worker was deployed (bundled as text, `rules` in `wrangler.jsonc`), and
+`install/from-site.ps1`, which runs them. It holds no secret and adds nothing to the list: once
+installed, the PC makes its own device key and asks to join (`/ws/enroll`, `src/enroll/`), and
+the request shows on the site to approve or reject (`docs/protocol.md`, "Adding a PC by
+approval"). Without `DEVICE_HUB` and `ADMIN_KEY` it answers `503`. The file starts with a UTF-8
+byte order mark: Windows PowerShell 5.1 reads a file without one in the system's ANSI code page.
 
 ## Why these pieces
 

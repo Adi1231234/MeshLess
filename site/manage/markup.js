@@ -1,5 +1,5 @@
 // The sheets that manage a PC: a name or a confirmation asked for (ask.js), a PC's menu
-// (actions.js), and how to install a PC just added (add-pc.js).
+// (actions.js), and how to install a new PC (add-pc.js).
 import { addMarkup } from "../lib/markup.js";
 
 addMarkup(`
@@ -25,18 +25,16 @@ addMarkup(`
 </dialog>
 
 <dialog id="added" class="sheet" aria-labelledby="added-title">
-  <h2 id="added-title"></h2>
+  <h2 id="added-title" data-i18n="manage.added.title"></h2>
   <p data-i18n="manage.added.keep"></p>
   <ol>
     <li><span data-i18n="manage.added.run"></span>
       <code id="added-command" dir="ltr"></code>
       <button id="added-copy" class="btn" type="button"></button></li>
-    <li id="added-allow"></li>
+    <li data-i18n="manage.added.allow"></li>
   </ol>
   <p data-i18n="manage.added.downloads"></p>
-  <p id="added-offline" data-i18n="manage.added.offline"></p>
-  <p id="added-secret" class="warn" data-i18n="manage.added.secret"></p>
-  <p id="added-ask" class="warn" data-i18n="manage.added.approvalAsk" hidden></p>
+  <p class="warn" data-i18n="manage.added.ask"></p>
   <form method="dialog" class="actions"><button class="btn primary" data-i18n="common.ok"></button></form>
 </dialog>
 `);
