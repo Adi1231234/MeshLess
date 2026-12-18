@@ -47,6 +47,26 @@ MESHLESS_HUB=https://hub.example.workers.dev uv run MeshLess-mcp
 It also reads `MESHLESS_TOKEN` (or the file `~/.MeshLess/client-token`), `MESHLESS_KEY`
 (default `~/.MeshLess/id_ed25519`) and `MESHLESS_PIPE` (default: `MeshLess-pipe` on PATH).
 
+### The client pipe
+
+Each call runs `MeshLess-pipe forward`, the same program the PCs run, so the operator keeps one,
+for example at `~/.MeshLess/MeshLess-pipe.exe` with `MESHLESS_PIPE` pointing at it. Install and
+update it the way `install/release.ps1` does: take the release's asset and keep it only when its
+SHA-256 is the `digest` GitHub lists for it. Windows will not overwrite a program a process runs
+(a call in flight runs it), but lets it be renamed, so the old one is renamed aside, as
+`install/swap.ps1` does, and the processes running it are left alone:
+
+```
+$tag = 'v0.8.15'; $pipe = "$HOME\.MeshLess\MeshLess-pipe.exe"; $new = "$env:TEMP\MeshLess-pipe.exe"
+$asset = (gh api "repos/Adi1231234/MeshLess/releases/tags/$tag" | ConvertFrom-Json).assets |
+    Where-Object name -EQ 'MeshLess-pipe.exe'
+curl.exe -fsSL -o $new $asset.browser_download_url
+if ("sha256:$((Get-FileHash $new -Algorithm SHA256).Hash.ToLower())" -ne $asset.digest) { throw 'not the published file' }
+if (Test-Path $pipe) { Move-Item $pipe "$pipe.$([guid]::NewGuid().ToString('N')).old" }
+Move-Item $new $pipe; & $pipe version
+Remove-Item "$pipe.*.old" -ErrorAction SilentlyContinue   # one still running stays until next time
+```
+
 ## Test
 
 ```
