@@ -41,7 +41,7 @@ here are placeholders.
   `[Console]::In` read started before data arrived never returned (it reads a `FileStream`), and
   `[Environment]::Exit` took 2.2 s (it ends its own process).
 - A command used to cost about 3 round trips plus about 0.2 s on the PC (PowerShell starts in
-  ~87 ms, the runner took ~100-150 ms): on main-computer, 20 warm calls of `1`, median 331 ms and
+  ~87 ms, the runner took ~100-150 ms): on a store PC, 20 warm calls of `1`, median 331 ms and
   p90 365 ms as SYSTEM, 328 and 355 ms as the user (round trip ~25-30 ms). Now the MCP starts each
   PC's next PowerShell and runner ahead (`mcp/src/meshless_mcp/spare.py`), so a call costs one
   round trip plus the command: median 53 ms and p90 62 ms as SYSTEM, 63 and 79 ms as the user.
