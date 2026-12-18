@@ -27,7 +27,14 @@ editing that file); from PowerShell it also takes several, `-AdminKey 'ssh-ed255
 
 ## From the site, in one file
 
-The site's "add a PC" button downloads `MeshLess-<id>.ps1`, made by the hub: the PC's values,
+The site's "add a PC" button downloads `MeshLess-setup.ps1`, made by the hub (`INSTALLER`
+`approval`, `worker/wrangler.jsonc`): no secret, only the hub's address and the operators' keys,
+these scripts and `from-site.ps1`, which asks for administrator rights as below and runs
+`install.ps1`. The install finishes at once and the PC asks to join; approve it on the site
+(`docs/protocol.md`, "Adding a PC by approval"). The window closes when done, and stays open
+until Enter after a failure.
+
+A hub whose `INSTALLER` is `code` hands out `MeshLess-<id>.ps1` instead: the PC's values,
 these scripts as the hub was deployed with them, then `from-site.ps1`, which asks for
 administrator rights (`Start-Process -Verb RunAs`, its window stays open; the administrator's
 process runs a copy of the file in the user's temporary folder, as it may not see the drive the
@@ -38,7 +45,7 @@ until the person chooses to keep it (`docs/findings.md`); the dialog says so. On
 and:
 
 ```
-powershell -ExecutionPolicy Bypass -File "%USERPROFILE%\Downloads\MeshLess-pc-1.ps1"
+powershell -ExecutionPolicy Bypass -File "%USERPROFILE%\Downloads\MeshLess-setup.ps1"
 ```
 
 `-ExecutionPolicy Bypass` because Windows runs no downloaded script otherwise: the default policy

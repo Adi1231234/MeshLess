@@ -19,6 +19,9 @@ export default defineConfig({
           CLIENT_TOKEN: "test-client-token",
           DEVICE_HUB: "https://hub.example.workers.dev",
           ADMIN_KEY: "ssh-ed25519 AAAAtest operator",
+          // The tests choose the installer themselves, whatever the deploy hands out: "code" here,
+          // "approval" passed by the tests of that mode.
+          INSTALLER: "code",
         },
       },
     }),
