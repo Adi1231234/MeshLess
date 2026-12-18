@@ -115,9 +115,9 @@ upgrade) also an `Origin` of the site's own address, else `403`: Access's sign-i
 
 ## Adding a PC by approval
 
-Being built: the hub and the site do their parts (the site's requests are `site/join/`); the
-pipe's is still to come, and the installer still serves the variant with a code (`INSTALLER` is
-`code`, `worker/wrangler.jsonc`).
+Being built: the hub, the site (its requests are `site/join/`) and the pipe
+(`pipe/internal/serve/join.go`) do their parts; the installer still serves the variant with a
+code (`INSTALLER` is `code`, `worker/wrangler.jsonc`).
 
 A PC can join with no secret in its installer: its service makes its own device key, asks the
 hub to join, and the site's person approves or rejects it. From then on it signs in with the key;
@@ -198,7 +198,9 @@ hub keeps the key and drops the token: from then on it refuses that token (`401`
 signs in with the key. It answers `{"from": "hub", "type": "key-registered"}`, and `bad message`
 for a key or signature that does not fit. The socket stays open. A device signed in with its key
 may send it too, to change its key. `POST /api/devices` for the id gives it a token again and
-drops its key.
+drops its key. The pipe sends it on each socket it opens with its token, and drops the token from
+`pipe.json` only on `key-registered`; a token the hub refuses it tries again as its key, so a move
+cut off at any step ends on the key (`pipe/internal/serve/key.go`).
 
 ## Signaling
 
@@ -416,7 +418,9 @@ why). Methods:
 `%ProgramData%\MeshLess\pipe.json` holds `hub`, `id`, `token` and `admin_keys`; beside it the SSH
 host key (`ssh_host_ed25519_key`, made on first start) and `pipe.log`. A PC added by approval
 has no `token`, and no `id` until it is approved; its device key is `device_ed25519_key` beside
-`pipe.json`, made on first start, readable only by SYSTEM and administrators like the folder.
+`pipe.json`, made on first need, readable only by SYSTEM and administrators like the folder. A
+device with a token makes it too, and moves to it (see "Moving a device with a token to its
+key"); its `pipe.json` then has no `token`.
 `admin_keys` is a list of authorized_keys lines. As in OpenSSH, a line that does not parse is
 skipped and logged as `ssh: admin_keys[<index>] skipped: <reason>` (never with the key), and the
 other keys still work; the SSH server is off only when no line is a valid key. Options on a line

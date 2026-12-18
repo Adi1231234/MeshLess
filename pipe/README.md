@@ -27,6 +27,13 @@ MeshLess-pipe service start
 The service starts with Windows, restarts on failure and logs to `pipe.log` beside the config.
 `service configure` gives the service already there this program's registration in place (an
 update runs it, `install/swap.ps1`).
+Only `hub` is needed. A PC with no `id` asks the hub to join, with its computer name, signed-in
+user, Windows version and version, and waits for someone to approve it on the site; then it
+keeps the `id` it was given in the config. Rejected, or not answered in time, it asks again only
+when its service starts again. A device with a `token` signs in with it once, gives the hub its
+device key (`register-key`) and drops the token from the config when the hub has the key; from
+then on it signs in with the key, by a fresh challenge each time (`docs/protocol.md`). The device
+key is made on first need, as `device_ed25519_key` beside the config, and never logged.
 Its SSH host key is made on first start, as `ssh_host_ed25519_key` beside the config. A line of
 `admin_keys` that does not parse is skipped and logged by its index; without one valid key the
 SSH server is off.
@@ -101,7 +108,7 @@ message boundaries, so `shell` frames written back to back may arrive as one.
   viewer's keys and clicks that follow its announced paste wait for the text (`paste_gate.go`).
 - `internal/svc`: the Windows service and its log.
 - `internal/leave`: MeshLess leaving a PC. `MeshLess-pipe report-uninstall --config FILE` tells
-  the hub (with the device's token, 5 s at most); `install/uninstall.ps1` runs it first. When the
+  the hub (signed in as the device, by its token or its key, 5 s at most); `install/uninstall.ps1` runs it first. When the
   hub sends `uninstall` (`"from": "hub"` only), the service starts the `uninstall.ps1` kept beside
   it in a process of its own, which outlives the service it stops.
 

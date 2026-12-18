@@ -19,12 +19,17 @@ var (
 	ErrReplaced = errors.New("the hub took a newer connection with this device id in its place")
 	// ErrRemoved: the hub no longer admits this device: it was removed, or its token revoked.
 	ErrRemoved = errors.New("the hub no longer admits this device (removed, or its token revoked)")
+	// ErrTooMany: too many PCs are asking to join; this one asks again later.
+	ErrTooMany = errors.New("too many PCs are asking to join the hub")
 )
 
 // refused names why the hub refused to open path.
 func refused(path string, resp *http.Response) error {
-	if resp.StatusCode == http.StatusUnauthorized {
+	switch resp.StatusCode {
+	case http.StatusUnauthorized:
 		return fmt.Errorf("hub refused %s: %w", path, ErrRemoved)
+	case http.StatusTooManyRequests:
+		return fmt.Errorf("hub refused %s: %w", path, ErrTooMany)
 	}
 	return fmt.Errorf("hub refused %s: %s", path, resp.Status)
 }

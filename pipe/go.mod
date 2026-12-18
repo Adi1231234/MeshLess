@@ -10,6 +10,7 @@ require (
 	github.com/kbinani/screenshot v0.0.0-20250624051815-089614a94018
 	github.com/kirides/go-d3d v1.0.1
 	github.com/lxn/win v0.0.0-20210218163916-a377121e959e
+	github.com/natefinch/atomic v1.0.1
 	github.com/pion/webrtc/v4 v4.2.30
 	github.com/pkg/sftp v1.13.13
 	github.com/shirou/gopsutil/v4 v4.26.11

@@ -23,6 +23,7 @@ func TestNextPause(t *testing.T) {
 		{"at most a minute", broke, false, time.Minute, time.Minute},
 		{"a removed device asks hourly", hub.ErrRemoved, false, 0, time.Hour},
 		{"a socket the hub closed for removal", hub.ErrRemoved, true, 0, time.Hour},
+		{"too many requests to join: hourly", hub.ErrTooMany, false, 0, time.Hour},
 		{"replaced: a minute first", hub.ErrReplaced, true, 0, time.Minute},
 		{"replaced again: longer", hub.ErrReplaced, true, 4 * time.Minute, 8 * time.Minute},
 		{"replaced: at most an hour", hub.ErrReplaced, true, time.Hour, time.Hour},

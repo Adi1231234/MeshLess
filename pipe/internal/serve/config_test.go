@@ -29,10 +29,19 @@ func TestLoadConfigKeepsTheHostKeyBesideIt(t *testing.T) {
 	}
 }
 
-func TestLoadConfigNeedsHubIDAndToken(t *testing.T) {
-	for _, json := range []string{`{"hub": "h", "id": "pc-1"}`, `not json`} {
+func TestLoadConfigNeedsOnlyTheHub(t *testing.T) {
+	path := writeConfig(t, `{"hub": "https://hub.example"}`)
+	cfg, err := LoadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.ID != "" || cfg.Token != "" || cfg.Path != path ||
+		cfg.KeyFile != filepath.Join(filepath.Dir(path), "device_ed25519_key") {
+		t.Fatalf("got %+v", cfg)
+	}
+	for _, json := range []string{`{"id": "pc-1", "token": "t"}`, `not json`} {
 		_, err := LoadConfig(writeConfig(t, json))
-		if err == nil || !strings.Contains(err.Error(), "needs hub, id and token") {
+		if err == nil || !strings.Contains(err.Error(), "needs at least hub") {
 			t.Errorf("%s: got %v", json, err)
 		}
 	}

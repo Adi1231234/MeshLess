@@ -1,6 +1,6 @@
 // The hub's side of the signaling protocol (docs/protocol.md): what a message holds, the errors
 // the hub answers with, and the codes it closes a device's socket with. The pipe's own copy of the
-// message is pipe/internal/hub/socket.go (Message).
+// message is pipe/internal/hub/message.go (Message).
 
 /** The messages a client and a device pass to each other through the hub. */
 const RELAYED = ["offer", "answer", "candidate", "error"] as const;

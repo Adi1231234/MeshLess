@@ -1,12 +1,13 @@
 // Package serve is the device side: keep a socket to the hub, answer every offer, and serve each
-// data channel that a client opens (see channel.go).
+// data channel that a client opens (see channel.go). A PC added by approval first asks the hub to
+// let it in (join.go); a device with a token moves to its device key (key.go).
 // Peer connections live on their own: a hub that drops does not end a session in progress.
 package serve
 
 import (
 	"context"
+	"errors"
 	"log"
-	"net/url"
 	"sync"
 	"time"
 
@@ -17,7 +18,7 @@ import (
 )
 
 type device struct {
-	cfg      Config
+	cfg      Config       // only Run's goroutine reads and changes it
 	ssh      *sshd.Server // nil when the config has no valid administrator key
 	mu       sync.Mutex
 	hub      *hub.Conn
@@ -40,19 +41,13 @@ func Run(ctx context.Context, cfg Config) {
 		}
 		d.ssh = server
 	}
-	path := "/ws/device?" + url.Values{"id": {cfg.ID}, "v": {cfg.Version}}.Encode()
 	var pause time.Duration
 	for ctx.Err() == nil {
-		conn, err := hub.Dial(ctx, cfg.Hub, path, cfg.Token)
-		if err == nil {
-			log.Printf("hub: connected as %s via %s", cfg.ID, conn.Route())
-			d.setHub(conn)
-			d.listen(ctx, conn)
-			err = conn.Err()
-		}
-		up := conn != nil
-		if up {
-			log.Printf("hub: disconnected: %v", err)
+		up, err := d.connect(ctx)
+		if errors.Is(err, errTurnedDown) {
+			log.Printf("hub: %v; this PC asks again when its service starts again", err)
+			<-ctx.Done()
+			return
 		}
 		next := nextPause(err, up, pause)
 		if next > 0 && next != pause { // the same wait again is not logged again
@@ -64,6 +59,24 @@ func Run(ctx context.Context, cfg Config) {
 		case <-time.After(pause):
 		}
 	}
+}
+
+// connect is one connection to the hub: asking to join while this PC has no id, else serving as
+// the device until the socket ends. up: the socket was open before it ended.
+func (d *device) connect(ctx context.Context) (up bool, err error) {
+	if d.cfg.ID == "" {
+		return d.join(ctx)
+	}
+	conn, err := d.dial(ctx)
+	if err != nil {
+		return false, err
+	}
+	log.Printf("hub: connected as %s via %s", d.cfg.ID, conn.Route())
+	d.setHub(conn)
+	d.moveToKey(conn)
+	d.listen(ctx, conn)
+	log.Printf("hub: disconnected: %v", conn.Err())
+	return true, conn.Err()
 }
 
 // listen acts on the hub's messages until its socket ends.

@@ -12,7 +12,15 @@ import (
 // first. Its outcome goes to standard output: the uninstall goes on either way.
 func reportUninstall(ctx context.Context, args []string) {
 	_, cfg := loadConfig(args)
-	if err := leave.Report(ctx, cfg.Hub, cfg.ID, cfg.Token); err != nil {
+	if cfg.ID == "" {
+		fmt.Println("This PC was never let in, so the hub has nothing to be told.")
+		return
+	}
+	auth, err := cfg.Auth()
+	if err == nil {
+		err = leave.Report(ctx, cfg.Hub, cfg.ID, auth)
+	}
+	if err != nil {
 		fmt.Println("The hub was not told:", err)
 		os.Exit(1)
 	}

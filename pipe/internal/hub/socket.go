@@ -29,9 +29,13 @@ type Conn struct {
 	err    error // why the socket ended; read once In is closed
 }
 
-// Dial opens path on the hub at base (e.g. "/ws/device?id=pc-1") with a bearer token.
-func Dial(ctx context.Context, base, path, token string) (*Conn, error) {
-	ws, resp, err := websocket.DefaultDialer.DialContext(ctx, socketURL(base, path), auth(token))
+// Dial opens path on the hub at base (e.g. "/ws/device?id=pc-1"), signed in with auth.
+func Dial(ctx context.Context, base, path string, auth Auth) (*Conn, error) {
+	header, err := auth(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ws, resp, err := websocket.DefaultDialer.DialContext(ctx, socketURL(base, path), header)
 	if err != nil {
 		if resp != nil {
 			return nil, refused(path, resp)

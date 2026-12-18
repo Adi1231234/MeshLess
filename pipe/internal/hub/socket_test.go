@@ -39,7 +39,7 @@ func fakeHub(t *testing.T, count int) *httptest.Server {
 
 func TestSocketDeliversTheHubsMessages(t *testing.T) {
 	hub := fakeHub(t, 2)
-	conn, err := Dial(context.Background(), hub.URL, "/ws/client", "secret")
+	conn, err := Dial(context.Background(), hub.URL, "/ws/client", Bearer("secret"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestSocketDeliversTheHubsMessages(t *testing.T) {
 }
 
 func TestSocketRefusedWithoutTheToken(t *testing.T) {
-	if _, err := Dial(context.Background(), fakeHub(t, 0).URL, "/ws/client", "wrong"); err == nil {
+	if _, err := Dial(context.Background(), fakeHub(t, 0).URL, "/ws/client", Bearer("wrong")); err == nil {
 		t.Fatal("the hub refused, yet Dial succeeded")
 	}
 }
@@ -64,7 +64,7 @@ func TestSocketRefusedWithoutTheToken(t *testing.T) {
 // A client that stops reading (forward, once its path is up) and closes the socket must not
 // leave the reader stuck on a message nobody takes.
 func TestCloseEndsInEvenWhenNobodyReads(t *testing.T) {
-	conn, err := Dial(context.Background(), fakeHub(t, 200).URL, "/ws/client", "secret")
+	conn, err := Dial(context.Background(), fakeHub(t, 200).URL, "/ws/client", Bearer("secret"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -41,7 +41,8 @@ $original = if ($args) { $args[0] } else { $PSCommandPath }
 # script like this one, whole, into its event log, which every person signed in here can read. So
 # the hub gives the token for the code once, and never again to whoever reads the code there. When
 # it refuses because an earlier run of this file got the token and kept it in pipe.json (which only
-# administrators can read), $null: install.ps1 keeps that one. curl.exe, as release.ps1 uses:
+# administrators can read), $null: install.ps1 keeps that one, or the device key the PC has moved
+# to since. curl.exe, as release.ps1 uses:
 # Windows PowerShell 5.1's own web cmdlets may not offer TLS 1.2.
 function Get-ClaimedToken {
     $reply = @(curl.exe -sS -X POST -w "`n%{http_code}" -H "Authorization: Bearer $ClaimCode" "$Hub/api/devices/claim?id=$DeviceId")
@@ -50,7 +51,7 @@ function Get-ClaimedToken {
     if ($status -eq '200') { return ($reply[0..($reply.Count - 2)] -join "`n" | ConvertFrom-Json).token }
     if ($status -ne '401') { throw "The hub answered HTTP $status to this installer's code. Run this file again later." }
     $kept = Read-PipeConfig
-    if ($kept.id -eq $DeviceId -and $kept.token) { return $null }
+    if ($kept.id -eq $DeviceId) { return $null }
     throw "The hub refused this installer's code: it works once, for a day at most, and this PC does not have the token it bought. If the file did not run here before, someone else may have used its code: delete this PC on the site and add it again, which gives a new installer file."
 }
 $folder = Join-Path ([IO.Path]::GetTempPath()) "MeshLess-install-$PID"

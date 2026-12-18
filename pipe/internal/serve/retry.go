@@ -13,8 +13,9 @@ const (
 	// replacedPause: another PC with this device id connected. Each would otherwise knock the
 	// other off at once, forever; waiting longer each time lets one of them keep the hub.
 	replacedPause = time.Minute
-	// removedPause: the hub no longer admits this device (it was removed, or its token revoked).
-	// Asking again now and then costs the hub nothing and lets a re-added device come back.
+	// removedPause: the hub no longer admits this device (it was removed, or its token revoked),
+	// or it has too many requests to join waiting. Asking again now and then costs the hub
+	// nothing and lets a re-added device come back.
 	removedPause = time.Hour
 )
 
@@ -22,7 +23,7 @@ const (
 // ended with err (up: it was open before it did) and last was the pause before it.
 func nextPause(err error, up bool, last time.Duration) time.Duration {
 	switch {
-	case errors.Is(err, hub.ErrRemoved):
+	case errors.Is(err, hub.ErrRemoved), errors.Is(err, hub.ErrTooMany):
 		return removedPause
 	case errors.Is(err, hub.ErrReplaced):
 		return min(max(2*last, replacedPause), removedPause)
