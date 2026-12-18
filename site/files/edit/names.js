@@ -16,3 +16,21 @@ export function nameProblem(name, entries, own = null) {
 
 /** The entries of `entries` whose names are among `names`. */
 export const takenBy = (names, entries) => entries.filter((entry) => names.some((name) => sameName(entry.name, name)));
+
+/** `name`, or the first of "name (2)", "name (3)"... that `entries` do not hold, as Windows
+ *  names a new folder; a file's number goes before its extension ("report (2).pdf"). */
+export function freeName(name, entries, dir = true) {
+  const taken = (candidate) => entries.some((entry) => sameName(entry.name, candidate));
+  const [, end] = stemOf({ name, dir });
+  let count = 1;
+  let candidate = name;
+  while (taken(candidate)) candidate = `${name.slice(0, end)} (${++count})${name.slice(end)}`;
+  return candidate;
+}
+
+/** The part of an entry's name a rename selects first: a file's name without its extension, so
+ *  typing keeps the extension ("report.pdf" gives [0, 6]); a folder's whole name. */
+export function stemOf({ name, dir }) {
+  const dot = name.lastIndexOf(".");
+  return [0, !dir && dot > 0 ? dot : name.length];
+}

@@ -1,0 +1,40 @@
+/* The files' menu: a small card of actions where it was opened (menu.js places it), and on a phone
+   a sheet from the bottom, as the page's dialogs are (dialog.css), headed by what it is for. */
+#files-menu {
+  inset: auto; margin: 0; min-width: 210px; max-width: min(320px, 100vw - 16px); max-height: calc(100dvh - 16px);
+  padding: 6px; overflow: auto; color: var(--color-ink); background: var(--color-card);
+  border: 1px solid var(--color-border); border-radius: var(--radius-small); box-shadow: var(--shadow);
+}
+#files-menu:popover-open { animation: menu-in .12s var(--ease) both; }
+#files-menu-title { display: none; }
+#files-menu-items { display: grid; gap: 2px; }
+#files-menu-items button {
+  width: 100%; min-height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: 0;
+  border-radius: 10px; font: inherit; text-align: start; color: inherit; background: none; cursor: pointer;
+}
+#files-menu-items button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#files-menu-items button .i { color: var(--color-muted); }
+#files-menu-items button:is(:hover, :focus-visible) { background: var(--color-accent-soft); }
+#files-menu-items button:focus-visible { outline-offset: -3px; }
+#files-menu-items .danger, #files-menu-items .danger .i { color: var(--color-danger); }
+#files-menu-items .danger:not(:first-child) { margin-top: 5px; position: relative; }
+#files-menu-items .danger:not(:first-child)::before {
+  content: ""; position: absolute; inset-inline: 8px; top: -4px; border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 479px) {
+  #files-menu {
+    inset: auto 0 0; width: 100%; max-width: none; min-width: 0; padding: 8px 8px max(12px, env(safe-area-inset-bottom));
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  #files-menu:popover-open { animation: rise .25s var(--ease) both; }
+  #files-menu::backdrop { background: color-mix(in oklab, var(--color-band) 45%, transparent); }
+  #files-menu-title {
+    display: block; margin: 4px 12px 8px; padding-bottom: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-weight: 600; color: var(--color-muted); border-bottom: 1px solid var(--color-border);
+  }
+  #files-menu-title:empty { display: none; }
+  #files-menu-items button { min-height: 52px; }
+}
+
+@keyframes menu-in { from { opacity: 0; transform: scale(.97); } }

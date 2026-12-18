@@ -38,7 +38,8 @@ function fill({ title, text, value, confirm, danger = false, label = ["manage.na
 }
 
 /** Resolves true once `action` has succeeded, false when cancelled.
- *  With a `value` the dialog asks for a name, starting from that value. */
+ *  With a `value` the dialog asks for a name, starting from that value, all of it selected or the
+ *  part `select` ([start, end]) names. */
 export function ask(question) {
   const asked = (current = {});
   const mine = () => current === asked;
@@ -68,6 +69,6 @@ export function ask(question) {
     };
     dialog.addEventListener("close", () => running || resolve(false), { once: true });
     dialog.showModal();
-    if (!$("ask-field").hidden) input.select();
+    if (!$("ask-field").hidden) input.setSelectionRange(...(question.select ?? [0, input.value.length]));
   });
 }

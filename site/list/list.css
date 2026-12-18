@@ -11,19 +11,18 @@
 /* A phone has room for the logo and the buttons, not the name beside them. */
 @media (max-width: 430px) { .brand span { display: none; } }
 
-/* The language picker (and the files view's drive picker): a native select (the phone's own list)
-   in a button's frame. */
-.language, .files-drive { gap: 6px; padding-inline: 12px; }
-:is(.language, .files-drive) select {
+/* The language picker: a native select (the phone's own list) in a button's frame. */
+.language { gap: 6px; padding-inline: 12px; }
+.language select {
   appearance: none; field-sizing: content; border: 0; padding: 0;
   font: inherit; color: inherit; background: none; cursor: pointer;
 }
-:is(.language, .files-drive) select:focus-visible { outline: none; }
-:is(.language, .files-drive):has(:focus-visible) { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.language select:focus-visible { outline: none; }
+.language:has(:focus-visible) { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 /* On a phone only the globe shows; the select, unseen, still covers it and opens on a tap. */
 @media (max-width: 560px) {
-  .language, .files-drive { position: relative; width: var(--tap); padding: 0; }
-  :is(.language, .files-drive) select { position: absolute; inset: 0; width: 100%; opacity: 0; }
+  .language { position: relative; width: var(--tap); padding: 0; }
+  .language select { position: absolute; inset: 0; width: 100%; opacity: 0; }
 }
 
 h1 {

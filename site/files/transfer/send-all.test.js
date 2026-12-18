@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { FakePc } from "../sftp/fake-pc.test.js";
 import { pool } from "./pool.js";
+import { groupsOf, shareOf } from "./groups.js";
 import { sendAll } from "./send-all.js";
 
 const blob = (text) => new Blob([text]);
@@ -58,4 +59,24 @@ test("a pool runs a few at a time and stops starting at the first failure", asyn
   await assert.rejects(pool([1, 2, 3, 4, 5, 6, 7, 8], 3, work), /three/);
   assert.equal(most, 3);
   assert.ok(started.length < 8);
+});
+
+test("what was picked splits into one upload per name it puts in the folder", () => {
+  const found = {
+    items: [{ file: blob("12"), path: "drop/a/1.txt" }, { file: blob("345"), path: "top.txt" }, { file: blob("6"), path: "drop/2.txt" }],
+    folders: ["drop/empty", "only"],
+  };
+  const groups = groupsOf(found);
+  assert.deepEqual(groups.map(({ name, total }) => [name, total]), [["drop", 3], ["top.txt", 3], ["only", 0]]);
+  assert.deepEqual(groups[0].found.items.map(({ path }) => path), ["drop/a/1.txt", "drop/2.txt"]);
+  assert.deepEqual(groups[0].found.folders, ["drop/empty"]);
+  assert.deepEqual(groups[2].found, { items: [], folders: ["only"] });
+  assert.deepEqual([1, 2, 3, 4, 9].map((count) => shareOf(4, count)), [4, 2, 2, 1, 1]);
+});
+
+test("a group's own share of files at once is kept", async () => {
+  const pc = await connected();
+  const items = Array.from({ length: 5 }, (_, i) => ({ file: blob(`${i}`), path: `f${i}.txt` }));
+  await sendAll(pc.client, "/C:", { items }, { atOnce: 1 });
+  assert.equal([...pc.files.keys()].filter((path) => path.startsWith("/C:/f")).length, 5);
 });

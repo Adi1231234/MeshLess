@@ -1,0 +1,43 @@
+/* The transfers panel: a card at the bottom corner, as Drive's and Dropbox's are, with a header
+   that says how many are left and folds it, and a row per file with its bar. It stands on the line
+   of totals, so it never hides them, and the list keeps room at its end as tall as the panel. */
+.files-foot { position: relative; }
+#files-transfers {
+  position: absolute; z-index: 5; inset-inline-end: 16px; bottom: calc(100% + 8px); width: min(400px, 100% - 32px);
+  overflow: hidden; font-size: 16px; color: var(--color-ink); font-variant-numeric: normal;
+  border: 1px solid var(--color-border); border-radius: var(--radius-small); background: var(--color-card);
+  box-shadow: var(--shadow); animation: rise .3s var(--ease) both;
+}
+#files:has(#files-transfers:not([hidden])) #files-pane { padding-bottom: calc(var(--transfers-room) + 8px); }
+#files-transfers header { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; }
+[dir="rtl"] #files-transfers header { padding: 6px 16px 6px 6px; }
+#files-transfers h2 { margin: 0; font-size: 15px; white-space: nowrap; }
+#files-transfers-left { flex: 1; min-width: 0; font-size: 13px; color: var(--color-muted); white-space: nowrap; }
+#files-transfers-clear { min-height: 36px; padding-inline: 12px; font-size: 14px; }
+#files-transfers-fold { width: 36px; min-height: 36px; border-color: transparent; }
+#files-transfers-fold .i { transition: rotate .2s var(--ease); }
+#files-transfers[data-folded] #files-transfers-fold .i { rotate: 180deg; }
+#files-transfers[data-folded] #files-transfers-list { display: none; }
+
+#files-transfers-list { max-height: min(320px, 40dvh); margin: 0; padding: 0; overflow: auto; list-style: none; border-top: 1px solid var(--color-border); }
+#files-transfers-list li {
+  display: grid; align-items: center; gap: 4px 12px; padding: 8px 6px 10px 16px;
+  grid-template: "icon what button" auto "icon meter button" auto "icon amount button" auto / auto 1fr auto;
+}
+[dir="rtl"] #files-transfers-list li { padding: 8px 16px 10px 6px; }
+#files-transfers-list li + li { border-top: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent); }
+#files-transfers-list li > .i { grid-area: icon; color: var(--color-accent); }
+#files-transfers-list .what { grid-area: what; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; }
+#files-transfers-list .btn { grid-area: button; width: 36px; min-height: 36px; border-color: transparent; background: none; }
+#files-transfers-list .meter { grid-area: meter; height: 4px; overflow: hidden; border-radius: 2px; background: var(--color-border); }
+#files-transfers-list .meter span { display: block; height: 100%; inline-size: 0; background: var(--color-accent); transition: inline-size .2s linear; }
+#files-transfers-list .amount { grid-area: amount; font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#files-transfers-list [data-state="failed"] :is(.amount, .i:first-child) { color: var(--color-danger); }
+#files-transfers-list [data-state="failed"] .meter span { background: var(--color-danger); }
+#files-transfers-list [data-state="done"] :is(.amount, .i:first-child) { color: var(--color-success); }
+#files-transfers-list [data-state="done"] .meter span { background: var(--color-success); }
+#files-transfers-list [data-state="cancelled"] .meter span { background: var(--color-faint); }
+
+@media (max-width: 760px) {
+  #files-transfers { inset-inline: 0; width: auto; }
+}
