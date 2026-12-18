@@ -1,7 +1,7 @@
 // CI runs it: node --test "site/**/*.test.js".
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { whatHappened, whoDidIt } from "./what.js";
+import { wholeOf, whatHappened, whoDidIt } from "./what.js";
 
 const entry = (type, extra = {}) => ({ id: 1, at: "2026-01-01T00:00:00.000Z", device: "pc-1", type, ...extra });
 
@@ -37,11 +37,14 @@ test("what a PC reported, and a type this page does not know, are named as they 
   assert.deepEqual(whatHappened(entry("constructor")), ["events.what.other", { type: "constructor" }]);
 });
 
-test("the hub's start says its version", () => {
-  assert.deepEqual(whatHappened(entry("hub.started", { device: "", actor: "hub", detail: { version: "v-1" } })), [
-    "events.what.hubStarted",
-    { version: "v-1" },
-  ]);
+test("the hub's start says its version, a deploy's long id by its first 8 characters, whole in the tooltip", () => {
+  const started = (version) => entry("hub.started", { device: "", actor: "hub", detail: { version } });
+  const id = "0f1e2d3c-4b5a-4968-8776-655443322110";
+  assert.deepEqual(whatHappened(started(id)), ["events.what.hubStarted", { version: "0f1e2d3c" }]);
+  assert.equal(wholeOf(started(id)), id);
+  assert.deepEqual(whatHappened(started("v-1")), ["events.what.hubStarted", { version: "v-1" }]);
+  assert.equal(wholeOf(started("v-1")), null);
+  assert.equal(wholeOf(entry("connected", { detail: { version: "1.2.3-with-a-long-suffix" } })), null);
 });
 
 test("a request to join, what became of it, and a key a PC registered each have their own text", () => {

@@ -9,6 +9,10 @@ const HUB = "hub";
 /** What a PC reports of itself ("device.<event>", docs/protocol.md) is logged under this prefix. */
 const REPORTED = "device.";
 
+// A deploy's version id is a UUID: its first 8 characters tell deploys apart, as a short commit id
+// does, and keep the row on one line; the whole is the row's tooltip (wholeOf).
+const SHORT = 8;
+
 const WHAT = {
   connected: ({ detail }) =>
     detail?.version ? ["events.what.connectedVersion", { version: detail.version }] : ["events.what.connected"],
@@ -25,7 +29,7 @@ const WHAT = {
   uninstalled: ({ detail }) => [detail?.removed ? "events.what.uninstalledAsked" : "events.what.uninstalledAtPc"],
   // The site opens only screens; a client program opens what it was asked to (commands, files).
   session: ({ actor }) => [actor === CLIENT ? "events.what.sessionClient" : "events.what.sessionScreen"],
-  "hub.started": ({ detail }) => ["events.what.hubStarted", { version: detail?.version ?? "" }],
+  "hub.started": ({ detail }) => ["events.what.hubStarted", { version: (detail?.version ?? "").slice(0, SHORT) }],
   // A PC that asked to join by its own key, and what became of the request (the entry's name is
   // the computer's).
   "enroll.requested": () => ["events.what.enrollRequested"],
@@ -43,6 +47,10 @@ function unknown({ type }) {
 }
 
 export const whatHappened = (entry) => (Object.hasOwn(WHAT, entry.type) ? WHAT[entry.type] : unknown)(entry);
+
+/** The whole of what an entry's words cut short (a deploy's version id), for its tooltip; else null. */
+export const wholeOf = ({ type, detail }) =>
+  type === "hub.started" && detail?.version?.length > SHORT ? detail.version : null;
 
 /** Who did it: the PC itself (no actor), the client token's holder, the hub, or the signed-in person. */
 export function whoDidIt(actor) {

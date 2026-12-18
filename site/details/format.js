@@ -1,15 +1,17 @@
-// The details' sizes and times in the page's language, as i18next formatters (details.js adds
-// them): "{{total, bytes}}" and "{{uptime, duration}}" in a text.
+// Sizes and times in the page's language. A size's number is the browser's Intl (its digits and
+// separators), its unit a page text ("units.megabyte"), so a language writes every unit one way:
+// Intl's own short units mix a word and symbols ("190 בייט" beside "15.9 MB" in Hebrew, "1.5
+// كيلوبايت" beside "15.9 م.ب" in Arabic). details.js adds both as i18next formatters:
+// "{{total, bytes}}" and "{{uptime, duration}}" in a text.
 const UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"];
 
-/** Bytes in the largest unit (of 1024, as Windows counts) that leaves at least 1: "15.9 GB", or
- *  "1.2 MB/s" `perSecond`. Bytes alone are written out, as only the long form counts them ("1
- *  byte", "190 bytes"; the short one says "190 byte"). */
-export function bytes(value, language, { perSecond = false } = {}) {
+/** Bytes in the largest unit (of 1024, as Windows counts) that leaves at least 1, its unit written
+ *  by `t` (i18next's, in `language`): "15.9 GB", or "1.2 MB/s" `perSecond`. */
+export function bytes(value, language, t, { perSecond = false } = {}) {
   const step = Math.min(UNITS.length - 1, Math.max(0, Math.floor(Math.log(value) / Math.log(1024))));
-  const unit = perSecond ? `${UNITS[step]}-per-second` : UNITS[step];
-  const style = { style: "unit", unit, unitDisplay: step ? "short" : "long", maximumFractionDigits: 1 };
-  return new Intl.NumberFormat(language, style).format(value / 1024 ** step);
+  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(value / 1024 ** step);
+  const size = t(`units.${UNITS[step]}`, { value: number });
+  return perSecond ? t("units.perSecond", { size }) : size;
 }
 
 /** Seconds in the two largest units: "3 days, 4 hours", "2 hours, 5 minutes", "42 seconds";

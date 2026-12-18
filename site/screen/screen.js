@@ -48,16 +48,17 @@ async function lost(session, key) {
   const back = (session.back = new AbortController());
   letGo(session);
   show(session, "connecting", "screen.reconnecting");
-  const live = await reconnect(session.device.id, () => connect(session), back.signal);
+  const live = await reconnect(session.device.id, (signal) => connect(session, signal), back.signal);
   if (session.back === back) session.back = null;
   if (!live) show(session, "ended", key);
 }
 
-// One try at the screen: resolves once it is live, throws when it could not be.
-async function connect(session) {
+// One try at the screen: resolves once it is live, throws when it could not be. `signal` cancels
+// it while its connection is being made.
+async function connect(session, signal) {
   const attempt = {};
   const ended = (key) => attempt.live && session.rfb === attempt.rfb && lost(session, key);
-  const link = await openChannel(session.device.id, "screen", () => ended("screen.linkClosed"));
+  const link = await openChannel(session.device.id, "screen", () => ended("screen.linkClosed"), signal);
   if (current !== session) return link.close(); // left while it was connecting
   // No await between the channel opening and noVNC taking it: the server speaks first, and a
   // message that comes before noVNC listens is lost.
