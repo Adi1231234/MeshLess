@@ -3,7 +3,8 @@ import { env, runInDurableObject, SELF } from "cloudflare:test";
 import { afterEach, expect, it } from "vitest";
 import worker from "../src/index";
 import { ACCESS, signedIn } from "./lib/access";
-import { asClient, closeSockets, connectDevice, enrollDevice, eventsOf, HUB, listen, openSocket, settle } from "./lib/hub";
+import { asClient, closeSockets, eventsOf, HUB, listen, openSocket, settle } from "./lib/hub";
+import { connectDevice, enrollDevice } from "./lib/keys";
 
 afterEach(closeSockets);
 
@@ -16,7 +17,7 @@ it("logs a client's changes as the client token holder's, newest first", async (
   await ask("/api/devices/uninstall?id=pc-log", { method: "DELETE" });
   await ask("/api/devices?id=pc-log", { method: "DELETE" });
   const log = await eventsOf("pc-log");
-  expect(log.map((e) => e.type)).toEqual(["deleted", "uninstall-cancelled", "uninstall-requested", "renamed", "enrolled"]);
+  expect(log.map((e) => e.type)).toEqual(["deleted", "uninstall-cancelled", "uninstall-requested", "renamed"]);
   expect(log.every((e) => e.actor === "client" && e.device === "pc-log")).toBe(true);
   expect(log[3]).toMatchObject({ name: "Front till", detail: { from: "pc-log" } });
   expect(log[0].name).toBe("Front till"); // still named once off the list
@@ -25,19 +26,19 @@ it("logs a client's changes as the client token holder's, newest first", async (
 it("logs the site's person by their Access email, whatever actor header the caller sent", async () => {
   const site = `https://${ACCESS.SITE_HOST}`;
   const token = await signedIn();
-  await worker.fetch(new Request(`${site}/api/devices`, {
-    method: "POST", headers: { "Cf-Access-Jwt-Assertion": token, Origin: site, "MeshLess-Actor": "someone" },
-    body: JSON.stringify({ id: "pc-site", name: "pc-site" }),
+  await enrollDevice("pc-site");
+  await worker.fetch(new Request(`${site}/api/devices?id=pc-site`, {
+    method: "PATCH", headers: { "Cf-Access-Jwt-Assertion": token, Origin: site, "MeshLess-Actor": "someone" },
+    body: '{"name":"y"}',
   }), { ...env, ...ACCESS });
   await ask("/api/devices?id=pc-site", { method: "PATCH", headers: { ...asClient, "MeshLess-Actor": "someone" }, body: '{"name":"x"}' });
-  const [renamed, enrolled] = await eventsOf("pc-site");
-  expect(enrolled).toMatchObject({ type: "enrolled", actor: "person@example.com" });
-  expect(renamed).toMatchObject({ type: "renamed", actor: "client" });
+  const [byClient, byPerson] = await eventsOf("pc-site");
+  expect(byPerson).toMatchObject({ type: "renamed", actor: "person@example.com" });
+  expect(byClient).toMatchObject({ type: "renamed", actor: "client" });
 });
 
 it("logs a session once, and what its device reports as done by the session's actor", async () => {
-  const token = await enrollDevice("pc-session");
-  const device = await connectDevice("pc-session", token);
+  const device = await connectDevice("pc-session", await enrollDevice("pc-session"));
   listen(device);
   const { ws } = await openSocket("/ws/client");
   for (const type of ["offer", "offer"]) ws.send(JSON.stringify({ to: "device:pc-session", type, session: "s-a" }));
@@ -69,5 +70,6 @@ it("drops entries older than 90 days", async () => {
   });
   expect(await eventsOf("pc-old")).toHaveLength(1);
   await enrollDevice("pc-new");
+  await ask("/api/devices?id=pc-new", { method: "PATCH", body: '{"name":"New"}' });
   expect(await eventsOf("pc-old")).toHaveLength(0);
 });

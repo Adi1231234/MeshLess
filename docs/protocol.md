@@ -17,14 +17,9 @@ the data channels and the names one value goes by. Each side's code: the hub
 - Client token: the Worker secret `CLIENT_TOKEN`; a client reads it from `MESHLESS_TOKEN` or the
   file `~/.MeshLess/client-token`.
 - Hub address: `MESHLESS_HUB` on a client, `hub` in `pipe.json`, `-Hub` for the installer,
-  `DEVICE_HUB` for the address the hub writes into the installers it hands out.
-- Device token: `token` in `pipe.json`, `-DeviceToken`; shown once, by `POST /api/devices` or by
-  `POST /api/devices/claim`. The hub keeps only its SHA-256. A device that has a device key has
-  no token (see "Adding a PC by approval").
+  `DEVICE_HUB` for the address the hub writes into the installer it hands out.
 - Device key: an Ed25519 key pair the PC's service makes itself. The private half never leaves
   the PC; the hub keeps the public half, sent as its raw 32 bytes in base64url without padding.
-- Installer code: `$ClaimCode` in the site's one-file installer, traded for the device token once;
-  the hub keeps its SHA-256 until then, or until the device connects, a day at most.
 - Operator keys: `ADMIN_KEY` (Worker secret, one public key per line, blank lines skipped),
   `-AdminKey` (one key, or from PowerShell an array) and `admin_keys` in `pipe.json` (an array) are
   public keys. The site's installer writes `ADMIN_KEY`'s lines as `$AdminKey`, an array of
@@ -34,15 +29,14 @@ the data channels and the names one value goes by. Each side's code: the hub
 
 ## The hub's routes
 
-On the Worker's own address everything but `/ws/device`, `/api/uninstalled`,
-`/api/devices/claim`, `/api/challenge` and `/ws/enroll` needs
-`Authorization: Bearer <client token>`; the first two take the device's own token or its device
-key's signature, the third its installer's code, the fourth nothing and the last a new PC's
-signature (see "Adding a PC by approval"). `/api/enroll` and its sub-routes are the site's only:
-`403` on the Worker's own address, even with the client token. On the site's
-address every request needs Cloudflare Access's signed token instead (`worker/src/access.ts`),
-and one that changes something or opens a socket (any method but `GET` and `HEAD`, or a WebSocket
-upgrade) also an `Origin` of the site's own address, else `403`: Access's sign-in cookie is
+On the Worker's own address everything but `/ws/device`, `/api/uninstalled`, `/api/challenge`
+and `/ws/enroll` needs `Authorization: Bearer <client token>`; the first two take the device key's
+signature, the third nothing and the last a new PC's signature (see "Adding a PC by approval").
+`/api/enroll` and its sub-routes are the site's only: `403` on the Worker's own address, even
+with the client token. On the site's address every request needs Cloudflare Access's signed token
+instead (`worker/src/access.ts`), and one that changes something or opens a socket (any method
+but `GET` and `HEAD`, or a WebSocket upgrade) also an `Origin` of the site's own address, else
+`403`: Access's sign-in cookie is
 `SameSite=Lax`, which still goes with requests from a page of another address on the same site
 (another subdomain of the domain) (`worker/src/site/same-origin.ts`).
 
@@ -66,7 +60,7 @@ upgrade) also an `Origin` of the site's own address, else `403`: Access's sign-i
   credentials end, so a connection made just before the stop keeps the relay at most that long.
 - `GET /api/devices`: every device: `id`, `name`, `online`, `state` (`null`, `"removing"` or
   `"uninstalled"`), `stateAt` (ISO time or `null`), `connectedAt` (when it last connected;
-  `null` when it never has with its current token), `disconnectedAt` (when its socket last closed
+  `null` when it never has), `disconnectedAt` (when its socket last closed
   or dropped; `null` when it never has since the hub kept it, so a PC offline with
   `disconnectedAt` earlier than `connectedAt` went away before then) and `version` (the `v` it
   sent then, or `null`).
@@ -80,29 +74,17 @@ upgrade) also an `Origin` of the site's own address, else `403`: Access's sign-i
   pass first; `404` for an unknown id, `400` for a bad `after` or `wait`. A client that needs a
   PC back (`tools/rollout/`) waits on this rather than asking again and again; the site hears of
   it on `/ws/watch` instead.
-- `POST /api/devices {"id"?, "name"}`: enroll a device and get its token. For an id that exists,
-  the old token stops working and a connection made with it closes. Without an `id` the hub
-  makes a free one from the name (`Front desk` is `front-desk`, then `front-desk-2`; a name with
-  no Latin letter gets `pc`, `pc-2`, ...).
 - `PATCH /api/devices?id=<id> {"name"}`: rename (trimmed, 1-64 characters, no control
   characters; `400` otherwise, `404` for an unknown id).
 - `DELETE /api/devices?id=<id>`: delete it from the list (the site's "delete from the list"). Its
-  token stops working and its socket closes; nothing is uninstalled.
+  key stops working and its socket closes; nothing is uninstalled.
 - `POST /api/devices/uninstall?id=<id>`: uninstall MeshLess from it (the site's "remove"): now
   when it is connected, else it is `"removing"` until it next connects. `DELETE` on the same path
   cancels a pending one (`409` when none is).
-- `GET /api/installer`: `{"mode"}`, which installer `POST` hands out: `"code"` or `"approval"`
-  (the Worker variable `INSTALLER`, `"code"` when unset).
-- `POST /api/installer {"name"}`: with mode `"code"`, enroll a PC and get its one-file installer
-  (`install/README.md`), which holds a one-time code, not the token. With mode `"approval"`, no
-  `name` and nothing enrolled: the installer holds no secret, only the hub's address and the
-  operator keys, and the PC asks to join (see "Adding a PC by approval"). `503` without
-  `DEVICE_HUB` and `ADMIN_KEY`.
-- `POST /api/devices/claim?id=<id>` with `Authorization: Bearer <installer code>`: the device's
-  token, `{"id", "token"}`, for the first call only, within a day; the code ends with it (and when
-  the device connects). Of two calls at once only one gets a token. `401` otherwise: a wrong,
-  used or expired code. The installer is logged where every user of the PC can read it, so a
-  second call must never be someone else's way to the token.
+- `POST /api/installer`: the one-file installer (`install/README.md`), `MeshLess-setup.ps1`, the
+  same for every PC. Nothing is added to the list: the installer holds no secret, only the hub's
+  address and the operator keys, and the PC asks to join (see "Adding a PC by approval"). `503`
+  without `DEVICE_HUB` and `ADMIN_KEY`.
 - `POST /api/uninstalled?id=<id>`: the device, with its key's signature, says MeshLess is
   leaving it. Asked for by the site, the record goes; done at the PC, it stays as `"uninstalled"`
   with its key revoked.
@@ -114,13 +96,12 @@ upgrade) also an `Origin` of the site's own address, else `403`: Access's sign-i
 
 ## Adding a PC by approval
 
-This is how the site adds a PC (`INSTALLER` is `approval`, `worker/wrangler.jsonc`): the hub, the
-site (its requests are `site/join/`) and the pipe (`pipe/internal/serve/join.go`) each do their
-part. The installer with a code is kept for a hub whose `INSTALLER` is `code`.
+This is the one way a PC is added: the hub, the site (its requests are `site/join/`) and the pipe
+(`pipe/internal/serve/join.go`) each do their part.
 
 A PC can join with no secret in its installer: its service makes its own device key, asks the
-hub to join, and the site's person approves or rejects it. From then on it signs in with the key;
-it never has a token. The hub's side is `worker/src/enroll/`.
+hub to join, and the site's person approves or rejects it. From then on it signs in with the key.
+The hub's side is `worker/src/enroll/`.
 
 ### Signing in with the key
 
@@ -178,11 +159,11 @@ Only on the site's address (Cloudflare Access and the site's `Origin`).
   also has, `[]` for none. The site warns of a request with anything in `shared` and asks for a
   plain confirm before approving it.
 - `POST /api/enroll/approve?id=<request> {"name"?, "confirm"?}`: makes the device, bound to the
-  request's key and with no token: its id is made free from the computer's name as
-  `POST /api/devices` makes one, its name is `name` or else the computer's name. Answers the
-  device as `GET /api/devices` lists it, and tells the PC at once. `409` with
-  `{"error": "confirm", "shared"}` when `shared` is not empty and `confirm` is not `true`, and
-  `409` when the key already belongs to a device; `404` for no such request.
+  request's key: its id is made free from the computer's name (`Front desk` is `front-desk`, then
+  `front-desk-2`; a name with no Latin letter gets `pc`, `pc-2`, ...), its name is `name` or else
+  the computer's name. Answers the device as `GET /api/devices` lists it, and tells the PC at
+  once. `409` with `{"error": "confirm", "shared"}` when `shared` is not empty and `confirm` is
+  not `true`, and `409` when the key already belongs to a device; `404` for no such request.
 - `POST /api/enroll/reject?id=<request>`: deletes the request and tells the PC; answers
   `{"id", "rejected": true}`, `404` for no such request. A PC that asks again later is a new
   request.
@@ -208,7 +189,7 @@ The hub's own message to a device carries `"from": "hub"`: `uninstall`, which a 
 from no one else. The pipe's sockets send `ping` every 25 s; Cloudflare answers `pong` without
 waking the hub, and a socket silent for 50 s is taken as dropped. The hub closes a device's
 socket with `4000` when the same id connected again, and `4001` when the device was deleted from
-the list, uninstalled or enrolled again. The pipe reconnects at once after a dropped socket,
+the list or uninstalled. The pipe reconnects at once after a dropped socket,
 after `4000` in a minute and longer each time up to an hour, and after `4001` or a refused
 sign-in (`401`) once an hour (`pipe/internal/hub/ended.go`, `pipe/internal/serve/retry.go`).
 
@@ -228,18 +209,18 @@ Only the Worker names a request's actor: it passes it to the Durable Object in t
 - `connected` (actor `null`): `{"version", "replaced"?}`, the `v` it sent (or `null`), and
   `replaced: true` when it took over from an older socket of the same id.
 - `disconnected` (actor `null`): `{"code", "reason"}`, the close code and reason; `1006` for a
-  dropped connection, `4001` when the hub ended it (deleted, uninstalled, enrolled again). A socket
+  dropped connection, `4001` when the hub ended it (deleted, uninstalled). A socket
   replaced by a newer one (`4000`) logs no `disconnected`.
-- `enrolled` (`POST /api/devices`, `POST /api/installer`), `claimed` (`POST /api/devices/claim`;
-  actor `null`, the installer's code), `renamed` (`{"from"}`, the old name), `deleted`,
+- `renamed` (`{"from"}`, the old name), `deleted`,
   `uninstall-requested`, `uninstall-cancelled`, and `uninstalled` (`POST /api/uninstalled`, actor
   `null`): `{"removed"}`, `true` when it was asked for and the device left the list, `false` when
   it was uninstalled at the PC.
 - `enroll.requested` (actor `null`, `device` `""`), `enroll.rejected` (the site's person,
   `device` `""`), `enroll.expired` (actor `"hub"`, `device` `""`) and `enroll.approved` (the
   site's person, `device` the new id): `{"request", "computer", "user", "windows", "version",
-  "ip"}`; `name` is the computer's name. `key-registered` (actor `null`): a device moved to its
-  key, or changed it.
+  "ip"}`; `name` is the computer's name.
+- Older hubs also logged `enrolled`, `claimed` and `key-registered`, from the ways of adding a PC
+  that approval replaced; the site still names them in the log.
 - `session`: a client's first `offer` of a session that reached its device, with the session's
   id. The site opens only screens, so a person's session is a screen; a client program's carries
   what it was asked for (commands, files).

@@ -29,7 +29,7 @@ export const HubError = {
 export const CloseCode = {
   /** The same device connected again; this older socket is no longer used. */
   replaced: 4000,
-  /** The device is off the list, uninstalled, or enrolled again with a new token. */
+  /** The device is off the list or uninstalled, or its request to join ended. */
   ended: 4001,
 } as const;
 

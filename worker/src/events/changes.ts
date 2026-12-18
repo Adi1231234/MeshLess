@@ -4,9 +4,6 @@ import type { Device } from "../registry";
 import type { LogEntry } from "./log";
 
 const ROUTE_EVENTS: Record<string, string> = {
-  "POST /api/devices": "enrolled",
-  "POST /api/installer": "enrolled",
-  "POST /api/devices/claim": "claimed",
   "PATCH /api/devices": "renamed",
   "DELETE /api/devices": "deleted",
   "POST /api/devices/uninstall": "uninstall-requested",

@@ -1,12 +1,8 @@
-// Tokens are random strings; only their SHA-256 is ever stored or compared.
+// The client token (CLIENT_TOKEN), compared by its SHA-256 in constant time.
 
 export async function sha256(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return new Uint8Array(digest).toHex();
-}
-
-export function newToken(): string {
-  return crypto.getRandomValues(new Uint8Array(32)).toBase64({ alphabet: "base64url", omitPadding: true });
 }
 
 export function bearer(request: Request): string | null {

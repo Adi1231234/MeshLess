@@ -19,11 +19,10 @@ export class Presence implements DeviceLinks {
     if (this.sockets.endDevice(id, CloseCode.ended, reason) > 0) this.disconnected(id, CloseCode.ended, reason);
   }
 
-  /** A device whose token or key was checked connects to the hub at `origin`, running `version`; an
-   *  older socket of it ends. */
-  connect(id: string, version: string | null, origin: string): Response {
+  /** A device whose key was checked connects, running `version`; an older socket of it ends. */
+  connect(id: string, version: string | null): Response {
     const replaced = this.sockets.endDevice(id, CloseCode.replaced, "replaced by a newer connection") > 0;
-    const { response } = this.sockets.accept(`${DEVICE}${id}`, { origin });
+    const { response } = this.sockets.accept(`${DEVICE}${id}`);
     this.devices.connected(id, version);
     this.log.record({ device: id, type: "connected", detail: replaced ? { version, replaced } : { version } });
     this.watchers.changed();

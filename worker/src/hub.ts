@@ -5,7 +5,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { actorOf } from "./actor";
 import { Arrivals } from "./arrivals/arrivals";
-import { claim, enrollWithCode } from "./claim/claim";
 import { describe } from "./describe";
 import { enrollParts } from "./enroll/parts";
 import type { Env } from "./env";
@@ -14,7 +13,7 @@ import { listEvents } from "./events/list";
 import { EventLog } from "./events/log";
 import { Sessions } from "./events/sessions";
 import { recordStart } from "./events/started";
-import { enroll, rename } from "./manage/manage";
+import { rename } from "./manage/manage";
 import { type Device, Registry } from "./registry";
 import { Presence } from "./presence";
 import { reply } from "./reply";
@@ -85,10 +84,6 @@ export class Hub extends DurableObject<Env> {
       case "GET /api/devices": return Response.json(this.devices.all().map(this.describe));
       case "GET /api/devices/connected": return this.arrivals.request(id, url);
       case "GET /api/events": return listEvents(this.log, url);
-      case "POST /api/devices": return enroll(this.devices, this.presence, await readBody(request));
-      // Reached only through the Worker's own POST /api/installer (index.ts), which makes the file.
-      case "POST /api/installer": return enrollWithCode(this.devices, this.presence, await readBody(request));
-      case "POST /api/devices/claim": return claim(this.devices, request, id);
       case "PATCH /api/devices": return rename(this.devices, id, await readBody(request));
       case "DELETE /api/devices": return this.forget(id);
       case "POST /api/devices/uninstall": return this.uninstall.request(id);
@@ -106,7 +101,7 @@ export class Hub extends DurableObject<Env> {
 
   private async acceptDevice(request: Request, id: string, version: string | null): Promise<Response> {
     if (!(await this.joining.signIn.isDevice(request, id))) return reply.unauthorized();
-    const response = this.presence.connect(id, version, new URL(request.url).origin);
+    const response = this.presence.connect(id, version);
     this.uninstall.connected(id);
     this.arrivals.connected(id);
     return response;
@@ -115,7 +110,6 @@ export class Hub extends DurableObject<Env> {
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     const tag = this.sockets.tag(ws);
     if (tag.startsWith(DEVICE)) {
-      if (await this.joining.registerKey.handled(ws, tag.slice(DEVICE.length), message)) return;
       const report = readDeviceEvent(message);
       if (report) return this.sessions.reported(tag.slice(DEVICE.length), report);
     } else if (!tag.startsWith(CLIENT)) return; // a watcher, or a PC asking to join, only listens
@@ -136,7 +130,7 @@ export class Hub extends DurableObject<Env> {
 
   private describe = (d: Device) => describe(d, this.sockets.device(d.id).length > 0);
 
-  /** Takes a device off the list: its token stops working at once, and its open connection is
+  /** Takes a device off the list: its key stops working at once, and its open connection is
    *  closed. Nothing is uninstalled (that is `uninstall`). */
   private forget(id: string): Response {
     if (!this.devices.delete(id)) return reply.notFound();

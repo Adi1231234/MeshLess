@@ -6,8 +6,8 @@ import { afterEach, expect, it } from "vitest";
 import { VERSION_KEY } from "../src/events/started";
 import { Hub } from "../src/hub";
 import { signedIn } from "./lib/access";
-import { connectDevice, enrollDevice, type Entry, eventsOf } from "./lib/hub";
-import { makeKey } from "./lib/keys";
+import { type Entry, eventsOf } from "./lib/hub";
+import { connectDevice, enrollDevice, makeKey } from "./lib/keys";
 import { asking, rejectAll } from "./lib/requests";
 
 const starts = async () => (await eventsOf("")).filter((entry) => entry.type === "hub.started");

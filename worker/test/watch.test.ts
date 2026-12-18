@@ -1,7 +1,8 @@
 // GET /ws/watch: the site's open pages hear of every change at once, and a watcher only listens.
 import { SELF } from "cloudflare:test";
 import { afterEach, expect, it } from "vitest";
-import { asClient, closeSockets, connectDevice, enrollDevice, eventsOf, HUB, listDevice, listen, nextMessage, openSocket, settle } from "./lib/hub";
+import { asClient, closeSockets, eventsOf, HUB, listDevice, listen, nextMessage, openSocket, settle } from "./lib/hub";
+import { connectDevice, enrollDevice } from "./lib/keys";
 
 afterEach(closeSockets);
 
@@ -12,13 +13,13 @@ const lastList = (got: string[], id: string) =>
   read(got).filter((m) => m.type === "devices").at(-1)?.devices?.find((d) => d.id === id);
 
 it("sends the list on open, then on each connect and disconnect, with the log's entries", async () => {
-  const token = await enrollDevice("pc-watched");
+  const k = await enrollDevice("pc-watched");
   const { ws, got } = await openSocket("/ws/watch");
   await settle();
   expect(read(got)[0].type).toBe("devices");
   expect(lastList(got, "pc-watched")?.online).toBe(false);
 
-  const device = await connectDevice("pc-watched", token);
+  const device = await connectDevice("pc-watched", k);
   await settle();
   expect(lastList(got, "pc-watched")?.online).toBe(true);
   expect(read(got).some((m) => m.event?.device === "pc-watched" && m.event.type === "connected")).toBe(true);
@@ -42,8 +43,7 @@ it("tells watchers of a change a client makes", async () => {
 });
 
 it("passes nothing a watcher sends", async () => {
-  const token = await enrollDevice("pc-quiet");
-  const device = listen(await connectDevice("pc-quiet", token));
+  const device = listen(await connectDevice("pc-quiet", await enrollDevice("pc-quiet")));
   const { ws } = await openSocket("/ws/watch");
   ws.send(JSON.stringify({ to: "device:pc-quiet", type: "offer", session: "w1" }));
   await settle();

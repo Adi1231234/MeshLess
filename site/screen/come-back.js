@@ -1,8 +1,7 @@
 // A live screen that ends with no one closing it (the PC's service restarted for an update, a
 // network went away) comes back by itself once its PC is back. The hub pushes its list each time
 // it changes, and again whenever the page's socket to it opens (list/live.js), so the page never
-// asks. A PC that is being removed, was uninstalled or was enrolled again is not coming back as
-// this screen. No browser needed, so it is tested in Node (come-back.test.js).
+// asks. A PC that is being removed or was uninstalled is not coming back as this screen. No browser needed, so it is tested in Node (come-back.test.js).
 import { standing } from "../manage/state.js";
 
 // Waits between tries while the PC stays on the hub through the same connection: only the direct
@@ -41,7 +40,7 @@ export async function comeBack(hub, attempt, wanted) {
   while (news && wanted()) {
     const { record, fresh, due } = news;
     const now = record ? standing(record) : "gone";
-    if (now !== "online" && now !== "offline") return false; // removing, uninstalled, enrolled again
+    if (now !== "online" && now !== "offline") return false; // removing, uninstalled
     const same = now === "online" && record.connectedAt === tried;
     if (now === "online" && (!same || fresh || due || Date.now() >= againAt)) {
       if (!same) failed = 0;

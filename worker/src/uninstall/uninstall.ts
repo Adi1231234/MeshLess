@@ -1,8 +1,8 @@
 // Removing a PC from the site uninstalls MeshLess from it (state "removing" until done): the hub
 // tells the PC at once when it is connected, or the moment it next connects. Whoever uninstalls (the site's request or someone at
-// the PC), the PC reports it before it goes, with its own token (POST /api/uninstalled):
-// - asked for by the site: the record goes, and with it the token;
-// - done at the PC: the record stays, marked uninstalled with the time, and its token is revoked,
+// the PC), the PC reports it before it goes, signed with its own key (POST /api/uninstalled):
+// - asked for by the site: the record goes, and with it the key;
+// - done at the PC: the record stays, marked uninstalled with the time, and its key is revoked,
 //   so the site still shows the PC until someone deletes it from the list (DELETE /api/devices).
 import type { DeviceLinks } from "../links";
 import type { Registry } from "../registry";
@@ -32,7 +32,7 @@ export class Uninstall {
     if (this.devices.get(id)?.state === "removing") this.tell(id);
   }
 
-  /** The device reports that MeshLess is being uninstalled from it (its token already checked). */
+  /** The device reports that MeshLess is being uninstalled from it (its key already checked). */
   uninstalled(id: string): Response {
     const asked = this.devices.get(id)?.state === "removing";
     if (asked) this.devices.delete(id);

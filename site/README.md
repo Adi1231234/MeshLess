@@ -16,7 +16,7 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   network came back). When only the direct path dropped and the PC never left the hub, it tries
   again through the same connection after 1, 2, 4 and then every 8 seconds. A try through a
   connection the PC has since left is cancelled as soon as the list shows the newer one, so it
-  does not hold the screen until its own 20 s run out (`peer.js` takes a signal). A PC removed, uninstalled or enrolled again is not waited for, and after
+  does not hold the screen until its own 20 s run out (`peer.js` takes a signal). A PC removed or uninstalled is not waited for, and after
   three minutes the screen gives up with its message and Try again. `fullscreen.js`: the full-screen button (hidden where the
   browser has no Fullscreen API, as on iPhone). `screen.css`: the view's look. `keep-focus.js`: the
   keyboard stays with the PC: after any of the view's buttons acts (Ctrl+Alt+Del, the Windows-key
@@ -138,10 +138,9 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   `storage-keys.js`: the choices this browser keeps are all `meshless.<name>` (appearance,
   language, picture size, the touch hint seen, the number of PCs last listed); this moves the two kept under older names
   (`meshless:appearance`, i18next's `i18nextLng`) once, before anything reads them.
-- `manage/`: managing PCs. `add-pc.js`: the "add a PC" button: a name, then the hub's one-file
-  installer is downloaded (`worker/README.md`) and a dialog shows the one Win+R line that runs it;
-  the new PC shows on the list, and shows as connected the moment it connects, by the hub's push
-  (`list/live.js`).
+- `manage/`: managing PCs. `add-pc.js`: the "add a PC" button: the hub's one-file installer is
+  downloaded (`worker/README.md`) and a dialog shows the one Win+R line that runs it; once
+  installed, the PC asks to join and the request shows on the list to approve (`join/`).
   `actions.js`: each card's "more" button, a sheet with the PC's line and the MeshLess version it
   runs (when it said so): rename, remove (uninstalls MeshLess from the PC), keep
   a PC whose removal is still waiting, or take it off the list (always offered for a PC that is
