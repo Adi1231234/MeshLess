@@ -9,7 +9,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 `
 ```
 
 Get the device token by enrolling the PC in the hub first (`POST /api/devices`, see
-`worker/README.md`). Running it again updates the pipe and repairs the setup: a value not given
+`worker/README.md`).
+
+> **Warning:** Windows writes the whole command line of every PowerShell start, the token in it,
+> into the "Windows PowerShell" event log (events 400, 403 and 600), which every signed-in user
+> can read (`docs/findings.md`). Add a PC with the site's installer below, which carries a
+> one-time code instead of the token; keep this form for repairs, where `pipe.json` already has
+> the token and `-DeviceToken` is left out.
+
+Running it again updates the pipe and repairs the setup: a value not given
 is kept from `pipe.json`, and `-AdminKey` is added to the keys already there (remove one by
 editing that file); from PowerShell it also takes several, `-AdminKey 'ssh-ed25519 ...', '...'`. `-Version v0.8.4` installs that release instead of the latest; `-PipeExe
 <path>` installs a local build. `tools/rollout/` runs it on PCs that already have MeshLess.
