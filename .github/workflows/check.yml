@@ -1,4 +1,5 @@
-# Every pull request and every push to main: the pipe vets, passes its tests and builds, and its
+# Every pull request and every push to main: the pipe vets, passes its tests under the race
+# detector (cgo, with the runner's own gcc) and builds, and its
 # generated keysyms.txt matches the noVNC version the site pins; the hub type-checks, passes its
 # tests (in the Workers runtime) and bundles (with the install scripts the site's installer
 # carries), and the site's own few tests pass in Node; the MCP imports and passes its tests and
@@ -24,7 +25,7 @@ jobs:
           go-version-file: pipe/go.mod
           cache-dependency-path: pipe/go.sum
       - working-directory: pipe
-        run: go vet ./... && go test ./... && go build ./...
+        run: go vet ./... && go test -race ./... && go build ./...
       - working-directory: pipe/internal/screen/input
         run: go generate . && git diff --exit-code keysyms.txt
   worker:
