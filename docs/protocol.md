@@ -115,8 +115,9 @@ upgrade) also an `Origin` of the site's own address, else `403`: Access's sign-i
 
 ## Adding a PC by approval
 
-Being built: the hub does its part; the site's side and the pipe's are still to come, and the
-installer still serves the variant with a code (`INSTALLER` is `code`, `worker/wrangler.jsonc`).
+Being built: the hub and the site do their parts (the site's requests are `site/join/`); the
+pipe's is still to come, and the installer still serves the variant with a code (`INSTALLER` is
+`code`, `worker/wrangler.jsonc`).
 
 A PC can join with no secret in its installer: its service makes its own device key, asks the
 hub to join, and the site's person approves or rejects it. From then on it signs in with the key;

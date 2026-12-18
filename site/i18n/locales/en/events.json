@@ -28,6 +28,11 @@
       "sessionClient": "Connection opened from the command tool",
       "reported": "The computer reported: {{event}}",
       "hubStarted": "The server started (version {{version}})",
+      "enrollRequested": "Asked to join",
+      "enrollApproved": "Approved to join, and added to the list",
+      "enrollRejected": "Request to join rejected",
+      "enrollExpired": "Request to join ended unanswered after 24 hours",
+      "keyRegistered": "Now signs in with its own key",
       "other": "{{type}}"
     },
     "who": {

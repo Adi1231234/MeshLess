@@ -26,6 +26,13 @@ const WHAT = {
   // The site opens only screens; a client program opens what it was asked to (commands, files).
   session: ({ actor }) => [actor === CLIENT ? "events.what.sessionClient" : "events.what.sessionScreen"],
   "hub.started": ({ detail }) => ["events.what.hubStarted", { version: detail?.version ?? "" }],
+  // A PC that asked to join by its own key, and what became of the request (the entry's name is
+  // the computer's).
+  "enroll.requested": () => ["events.what.enrollRequested"],
+  "enroll.approved": () => ["events.what.enrollApproved"],
+  "enroll.rejected": () => ["events.what.enrollRejected"],
+  "enroll.expired": () => ["events.what.enrollExpired"],
+  "key-registered": () => ["events.what.keyRegistered"],
 };
 
 // What a PC reported of itself, or a type of a newer hub that this page does not know yet, is

@@ -24,9 +24,9 @@ async function setupLanguage() {
     interpolation: { escape: (value) => `\u2068${value}\u2069` },
     // One file per language and part of the page; a key is looked up in every part, so it is
     // written as the same "manage.add.title" wherever its part lives.
-    ns: ["page", "theme", "control", "manage", "events", "tools", "files"],
+    ns: ["page", "theme", "control", "manage", "events", "tools", "files", "join"],
     defaultNS: "page",
-    fallbackNS: ["theme", "control", "manage", "events", "tools", "files"],
+    fallbackNS: ["theme", "control", "manage", "events", "tools", "files", "join"],
     // Beside this file, so they come from the same deploy as the code (the hub's versioned paths).
     backend: { loadPath: `${new URL("locales/", import.meta.url)}{{lng}}/{{ns}}.json` },
     // Only a choice made in the picker is stored (picker.js), so the browser's language keeps

@@ -31,11 +31,12 @@ addMarkup(`
     <li><span data-i18n="manage.added.run"></span>
       <code id="added-command" dir="ltr"></code>
       <button id="added-copy" class="btn" type="button"></button></li>
-    <li data-i18n="manage.added.allow"></li>
+    <li id="added-allow"></li>
   </ol>
   <p data-i18n="manage.added.downloads"></p>
-  <p data-i18n="manage.added.offline"></p>
-  <p class="warn" data-i18n="manage.added.secret"></p>
+  <p id="added-offline" data-i18n="manage.added.offline"></p>
+  <p id="added-secret" class="warn" data-i18n="manage.added.secret"></p>
+  <p id="added-ask" class="warn" data-i18n="manage.added.approvalAsk" hidden></p>
   <form method="dialog" class="actions"><button class="btn primary" data-i18n="common.ok"></button></form>
 </dialog>
 `);
