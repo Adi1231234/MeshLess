@@ -131,6 +131,11 @@ default UAC, execution policy left at its default (`Restricted`).
   `Microsoft-Windows-PowerShell/Operational` with no policy set, and that log is readable by every
   interactive user. The installer was logged so, with the PC's token in it. The file now carries a
   code the hub trades for the token once (`worker/README.md`).
+- The classic "Windows PowerShell" log keeps the whole command line of every PowerShell start:
+  events 400, 403 and 600 carry it as `HostApplication=...`. Its channel access grants read to
+  interactive users (`(A;;0x3;;;IU)`) and to Event Log Readers. A store PC set up by hand with
+  `install.ps1 -DeviceToken <token>` held its token in 24 such events, readable by any signed-in
+  user; the log was cleared. The site's installer passes no token on a command line.
 - The list did not show the new PC as connected until it was reloaded; the page now waits for it
   on `GET /api/devices/connected`.
 - Removing from the site: the PC was uninstalled and off the list within 2 s;
