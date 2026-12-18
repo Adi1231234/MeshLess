@@ -1,6 +1,6 @@
 // Package serve is the device side: keep a socket to the hub, answer every offer, and serve each
 // data channel that a client opens (see channel.go). A PC added by approval first asks the hub to
-// let it in (join.go); a device with a token moves to its device key (key.go).
+// let it in (join.go).
 // Peer connections live on their own: a hub that drops does not end a session in progress.
 package serve
 
@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"net/url"
 	"sync"
 	"time"
 
@@ -73,10 +74,19 @@ func (d *device) connect(ctx context.Context) (up bool, err error) {
 	}
 	log.Printf("hub: connected as %s via %s", d.cfg.ID, conn.Route())
 	d.setHub(conn)
-	d.moveToKey(conn)
 	d.listen(ctx, conn)
 	log.Printf("hub: disconnected: %v", conn.Err())
 	return true, conn.Err()
+}
+
+// dial opens the device's socket, signed in with its key.
+func (d *device) dial(ctx context.Context) (*hub.Conn, error) {
+	auth, err := d.cfg.Auth()
+	if err != nil {
+		return nil, err
+	}
+	path := "/ws/device?" + url.Values{"id": {d.cfg.ID}, "v": {d.cfg.Version}}.Encode()
+	return hub.Dial(ctx, d.cfg.Hub, path, auth)
 }
 
 // listen acts on the hub's messages until its socket ends.

@@ -1,24 +1,15 @@
 # install: set up one Windows PC
 
-Run as administrator. The first time it needs the PC's values:
+Run as administrator. The first time it needs the hub's address and the operators' keys:
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 `
-  -Hub https://hub.example.workers.dev -DeviceId pc-1 -DeviceToken <token> `
-  -AdminKey "ssh-ed25519 AAAA... operator"
+  -Hub https://hub.example.workers.dev -AdminKey "ssh-ed25519 AAAA... operator"
 ```
 
-Get the device token by enrolling the PC in the hub first (`POST /api/devices`, see
-`worker/README.md`). Without `-DeviceId` and `-DeviceToken` (only `-Hub`, and `-AdminKey`), the
-install finishes at once and the PC asks the hub to join; approve it on the site
-(`docs/protocol.md`, "Adding a PC by approval"). A device with a token moves to its device key by
-itself, and `pipe.json` then has no token.
-
-> **Warning:** Windows writes the whole command line of every PowerShell start, the token in it,
-> into the "Windows PowerShell" event log (events 400, 403 and 600), which every signed-in user
-> can read (`docs/findings.md`). Add a PC with the site's installer below, which carries a
-> one-time code instead of the token; keep this form for repairs, where `pipe.json` already has
-> the token and `-DeviceToken` is left out.
+The install finishes at once and the PC asks the hub to join; approve it on the site
+(`docs/protocol.md`, "Adding a PC by approval"). The hub hands out no device tokens: a PC signs
+in with its own device key.
 
 Running it again updates the pipe and repairs the setup: a value not given
 is kept from `pipe.json`, and `-AdminKey` is added to the keys already there (remove one by
@@ -27,22 +18,16 @@ editing that file); from PowerShell it also takes several, `-AdminKey 'ssh-ed255
 
 ## From the site, in one file
 
-The site's "add a PC" button downloads `MeshLess-setup.ps1`, made by the hub (`INSTALLER`
-`approval`, `worker/wrangler.jsonc`): no secret, only the hub's address and the operators' keys,
-these scripts and `from-site.ps1`, which asks for administrator rights as below and runs
-`install.ps1`. The install finishes at once and the PC asks to join; approve it on the site
-(`docs/protocol.md`, "Adding a PC by approval"). The window closes when done, and stays open
-until Enter after a failure.
-
-A hub whose `INSTALLER` is `code` hands out `MeshLess-<id>.ps1` instead: the PC's values,
-these scripts as the hub was deployed with them, then `from-site.ps1`, which asks for
-administrator rights (`Start-Process -Verb RunAs`, its window stays open; the administrator's
-process runs a copy of the file in the user's temporary folder, as it may not see the drive the
-file is on, such as a mapped network drive), trades the file's
-one-time code for the PC's token (`worker/README.md`; the hub gives it once) and runs
-`install.ps1` from a temporary folder. It installs the latest release. Chrome holds the download back as a dangerous file type
-until the person chooses to keep it (`docs/findings.md`); the dialog says so. On the new PC, Win+R
-and:
+The site's "add a PC" button downloads `MeshLess-setup.ps1`, made by the hub: no secret, only
+the hub's address and the operators' keys, these scripts as the hub was deployed with them, then
+`from-site.ps1`, which asks for administrator rights (`Start-Process -Verb RunAs`; the
+administrator's process runs a copy of the file in the user's temporary folder, as it may not see
+the drive the file is on, such as a mapped network drive) and runs `install.ps1` from a temporary
+folder. It installs the latest release. The install finishes at once and the PC asks to join;
+approve it on the site (`docs/protocol.md`, "Adding a PC by approval"). The window closes when
+done, and stays open until Enter after a failure. Chrome holds the download back as a dangerous
+file type until the person chooses to keep it (`docs/findings.md`); the dialog says so. On the
+new PC, Win+R and:
 
 ```
 powershell -ExecutionPolicy Bypass -File "%USERPROFILE%\Downloads\MeshLess-setup.ps1"
@@ -56,9 +41,7 @@ on Windows client is `Restricted`, `RemoteSigned` refuses unsigned scripts from 
 A Group Policy "Turn on Script Execution" still wins over it. The file deletes itself once the
 install succeeded (by the path it was started from, a mapped drive's by the share's name;
 PowerShell has read the whole file by then), and the copy is deleted either way. After a
-failure it stays, to be run again: the install keeps the token in `pipe.json` first, which a
-second run uses. When the code was used and this PC kept no token, the file says so; delete the
-PC on the site and add it again for a new file.
+failure it stays, to be run again.
 
 Every install checks the downloaded `MeshLess-pipe.exe` against the SHA-256 GitHub publishes for
 that release's asset (`release.ps1`) and refuses it when they differ or the digest cannot be

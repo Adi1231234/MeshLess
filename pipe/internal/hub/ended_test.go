@@ -10,8 +10,9 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-func TestARevokedTokenIsRemoved(t *testing.T) {
-	_, err := Dial(context.Background(), fakeHub(t, 0).URL, "/ws/device?id=pc-1", Bearer("revoked"))
+// A sign-in the hub refuses (401) means it admits this device no more.
+func TestARefusedSignInIsRemoved(t *testing.T) {
+	_, err := Dial(context.Background(), fakeHub(t, 0).URL, "/ws/device?id=pc-1", Bearer("wrong"))
 	if !errors.Is(err, ErrRemoved) {
 		t.Fatalf("got %v", err)
 	}

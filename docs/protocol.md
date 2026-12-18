@@ -46,8 +46,7 @@ upgrade) also an `Origin` of the site's own address, else `403`: Access's sign-i
 `SameSite=Lax`, which still goes with requests from a page of another address on the same site
 (another subdomain of the domain) (`worker/src/site/same-origin.ts`).
 
-- `GET /ws/device?id=<id>&v=<version>`: a device's socket, with its token or its key's
-  signature.
+- `GET /ws/device?id=<id>&v=<version>`: a device's socket, with its key's signature.
 - `GET /ws/client`: a client's socket (the site, `MeshLess-pipe forward`), for one connection
   attempt.
 - `GET /ws/watch`: the site's socket for hearing of changes; it only listens (anything it sends
@@ -104,9 +103,9 @@ upgrade) also an `Origin` of the site's own address, else `403`: Access's sign-i
   the device connects). Of two calls at once only one gets a token. `401` otherwise: a wrong,
   used or expired code. The installer is logged where every user of the PC can read it, so a
   second call must never be someone else's way to the token.
-- `POST /api/uninstalled?id=<id>`: the device, with its token or its key's signature, says
-  MeshLess is leaving it. Asked for by the site, the record goes; done at the PC, it stays as
-  `"uninstalled"` with its token (or key) revoked.
+- `POST /api/uninstalled?id=<id>`: the device, with its key's signature, says MeshLess is
+  leaving it. Asked for by the site, the record goes; done at the PC, it stays as `"uninstalled"`
+  with its key revoked.
 - `GET /api/challenge`, `GET /ws/enroll`, `GET /api/enroll`, `POST /api/enroll/approve`,
   `POST /api/enroll/reject`: see "Adding a PC by approval".
 - `GET /v/<version>/<path>` (the site's address only): the site's file `<path>` as deployed in
@@ -137,8 +136,7 @@ it never has a token. The hub's side is `worker/src/enroll/`.
    - the nonce
 3. It sends `Authorization: Ed25519 <key>.<nonce>.<signature>`, its public key, the nonce and the
    64-byte signature, each base64url without padding, on `GET /ws/device?id=<id>&v=<version>` or
-   `POST /api/uninstalled?id=<id>`, which then work as with a token; or on `GET /ws/enroll` to ask
-   to join. A nonce that is not the hub's, has ended or was used, a key that is not the id's, or a
+   `POST /api/uninstalled?id=<id>`; or on `GET /ws/enroll` to ask to join. A nonce that is not the hub's, has ended or was used, a key that is not the id's, or a
    signature that does not verify: `401`. The hub verifies with WebCrypto's Ed25519.
 
 ### Asking to join
@@ -189,19 +187,6 @@ Only on the site's address (Cloudflare Access and the site's `Origin`).
   `{"id", "rejected": true}`, `404` for no such request. A PC that asks again later is a new
   request.
 
-### Moving a device with a token to its key
-
-A device signed in with its token sends on its socket
-`{"to": "hub", "type": "register-key", "key", "signature"}`: its public key, and its signature of
-the lines `meshless-device-register-v1`, the hub's origin, its id and `key`, joined as above. The
-hub keeps the key and drops the token: from then on it refuses that token (`401`) and the device
-signs in with the key. It answers `{"from": "hub", "type": "key-registered"}`, and `bad message`
-for a key or signature that does not fit. The socket stays open. A device signed in with its key
-may send it too, to change its key. `POST /api/devices` for the id gives it a token again and
-drops its key. The pipe sends it on each socket it opens with its token, and drops the token from
-`pipe.json` only on `key-registered`; a token the hub refuses it tries again as its key, so a move
-cut off at any step ends on the key (`pipe/internal/serve/key.go`).
-
 ## Signaling
 
 A message is one JSON object: `to`, `type`, and as the type needs `session`, `sdp`, `candidate`,
@@ -224,8 +209,8 @@ from no one else. The pipe's sockets send `ping` every 25 s; Cloudflare answers 
 waking the hub, and a socket silent for 50 s is taken as dropped. The hub closes a device's
 socket with `4000` when the same id connected again, and `4001` when the device was deleted from
 the list, uninstalled or enrolled again. The pipe reconnects at once after a dropped socket,
-after `4000` in a minute and longer each time up to an hour, and after `4001` or a refused token
-(`401`) once an hour (`pipe/internal/hub/ended.go`, `pipe/internal/serve/retry.go`).
+after `4000` in a minute and longer each time up to an hour, and after `4001` or a refused
+sign-in (`401`) once an hour (`pipe/internal/hub/ended.go`, `pipe/internal/serve/retry.go`).
 
 ## The event log
 
@@ -415,12 +400,11 @@ why). Methods:
 
 ## On the device
 
-`%ProgramData%\MeshLess\pipe.json` holds `hub`, `id`, `token` and `admin_keys`; beside it the SSH
-host key (`ssh_host_ed25519_key`, made on first start) and `pipe.log`. A PC added by approval
-has no `token`, and no `id` until it is approved; its device key is `device_ed25519_key` beside
-`pipe.json`, made on first need, readable only by SYSTEM and administrators like the folder. A
-device with a token makes it too, and moves to it (see "Moving a device with a token to its
-key"); its `pipe.json` then has no `token`.
+`%ProgramData%\MeshLess\pipe.json` holds `hub`, `id` and `admin_keys`; beside it the SSH host key
+(`ssh_host_ed25519_key`, made on first start) and `pipe.log`. A PC has no `id` until it is
+approved; its device key is `device_ed25519_key` beside `pipe.json`, made on first need, readable
+only by SYSTEM and administrators like the folder. A `token` left in `pipe.json` from before PCs
+had keys is ignored by the pipe and dropped by the next install.
 `admin_keys` is a list of authorized_keys lines. As in OpenSSH, a line that does not parse is
 skipped and logged as `ssh: admin_keys[<index>] skipped: <reason>` (never with the key), and the
 other keys still work; the SSH server is off only when no line is a valid key. Options on a line

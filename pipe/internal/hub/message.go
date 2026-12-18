@@ -12,9 +12,7 @@ type Message struct {
 	Candidate *webrtc.ICECandidateInit   `json:"candidate,omitempty"`
 	ICE       []webrtc.ICEServer         `json:"ice,omitempty"`
 	Error     string                     `json:"error,omitempty"`
-	// The hub's own messages about a device key (docs/protocol.md, "Adding a PC by approval").
-	ID        string `json:"id,omitempty"`        // approved: the device id
-	Request   string `json:"request,omitempty"`   // pending: the request's id
-	Key       string `json:"key,omitempty"`       // register-key: the public key
-	Signature string `json:"signature,omitempty"` // register-key: its signature
+	// The hub's answers to a PC asking to join (docs/protocol.md, "Asking to join").
+	ID      string `json:"id,omitempty"`      // approved: the device id
+	Request string `json:"request,omitempty"` // pending: the request's id
 }

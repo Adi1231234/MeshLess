@@ -16,7 +16,7 @@ func TestAPCWithoutIDAsksToJoinAndIsLetIn(t *testing.T) {
 		t.Fatalf("asked with %v", asked)
 	}
 	h.Approve("pc-1")
-	if got := wait(t, h.Connected); got != "pc-1 by key" {
+	if got := wait(t, h.Connected); got != "pc-1" {
 		t.Fatalf("connected as %q", got)
 	}
 	fields := fileFields(t, cfg)
@@ -46,9 +46,9 @@ func TestARejectedPCDoesNotAskAgain(t *testing.T) {
 func TestALetInPCThatLostItsIDGetsItAgain(t *testing.T) {
 	h := hubtest.New(t)
 	cfg := newConfig(t, h, map[string]any{})
-	h.Put("pc-2", hubtest.Device{Key: publicKey(t, cfg)})
+	h.Put("pc-2", publicKey(t, cfg))
 	run(t, cfg)
-	if got := wait(t, h.Connected); got != "pc-2 by key" {
+	if got := wait(t, h.Connected); got != "pc-2" {
 		t.Fatalf("connected as %q", got)
 	}
 	if id := fileFields(t, cfg)["id"]; id != "pc-2" {

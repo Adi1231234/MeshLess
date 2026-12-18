@@ -9,16 +9,13 @@ import (
 	"strings"
 )
 
-// The contexts a device key signs under (docs/protocol.md, "Adding a PC by approval").
-const (
-	authContext     = "meshless-device-auth-v1"
-	registerContext = "meshless-device-register-v1"
-)
+// authContext is what a device key signs under (docs/protocol.md, "Signing in with the key").
+const authContext = "meshless-device-auth-v1"
 
 // Auth is the Authorization header of one request to the hub, made fresh for each.
 type Auth func(ctx context.Context) (http.Header, error)
 
-// Bearer signs in with a device's or a client's token.
+// Bearer signs in with the client token.
 func Bearer(token string) Auth {
 	return func(context.Context) (http.Header, error) {
 		return http.Header{"Authorization": {"Bearer " + token}}, nil
@@ -37,13 +34,6 @@ func Signed(base, id string, key ed25519.PrivateKey) Auth {
 		value := "Ed25519 " + PublicKey(key) + "." + challenge.Nonce + "." + signature
 		return http.Header{"Authorization": {value}}, nil
 	}
-}
-
-// RegisterKey is the message that moves device id, signed in with its token, to key.
-func RegisterKey(base, id string, key ed25519.PrivateKey) Message {
-	public := PublicKey(key)
-	return Message{To: "hub", Type: "register-key", Key: public,
-		Signature: sign(key, registerContext, origin(base), id, public)}
 }
 
 // PublicKey is key's public half as the hub keeps it: base64url without padding.

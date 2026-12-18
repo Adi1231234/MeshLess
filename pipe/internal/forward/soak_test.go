@@ -48,9 +48,10 @@ func startDevice(t *testing.T) string {
 	hub := newFakeHub(t)
 	_, private, _ := ed25519.GenerateKey(rand.Reader)
 	signer, _ := ssh.NewSignerFromKey(private)
-	cfg := serve.Config{Hub: hub.URL, ID: "pc-1", Token: "t", Version: "test",
+	dir := t.TempDir()
+	cfg := serve.Config{Hub: hub.URL, ID: "pc-1", Version: "test",
 		AdminKeys:   []string{string(ssh.MarshalAuthorizedKey(signer.PublicKey()))},
-		HostKeyFile: filepath.Join(t.TempDir(), "host_key")}
+		HostKeyFile: filepath.Join(dir, "host_key"), KeyFile: filepath.Join(dir, "device_key")}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { serve.Run(ctx, cfg); close(done) }()

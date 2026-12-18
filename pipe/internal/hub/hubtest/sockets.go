@@ -7,11 +7,10 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// device is GET /ws/device: it answers register-key and ignores anything else.
+// device is GET /ws/device: it reads the device's messages, and ignores them, until it leaves.
 func (h *Hub) device(w http.ResponseWriter, r *http.Request) {
 	id := r.URL.Query().Get("id")
-	by, _ := h.signedIn(r, id)
-	if by == "" {
+	if h.signedIn(r, id) == "" {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
@@ -20,33 +19,19 @@ func (h *Hub) device(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer ws.Close()
-	h.Connected <- id + " by " + by
+	h.Connected <- id
 	for {
-		var m hub.Message
-		if ws.ReadJSON(&m) != nil {
+		if _, _, err := ws.ReadMessage(); err != nil {
 			return
 		}
-		if m.To != "hub" || m.Type != "register-key" {
-			continue
-		}
-		if !verify(m.Key, m.Signature, "meshless-device-register-v1", "http://"+r.Host, id, m.Key) {
-			_ = ws.WriteJSON(hub.Message{Type: "error", Error: "bad message"})
-			continue
-		}
-		h.Put(id, Device{Key: m.Key})
-		h.Registered <- id
-		if h.Mute {
-			return
-		}
-		_ = ws.WriteJSON(hub.Message{From: "hub", Type: "key-registered"})
 	}
 }
 
 // enroll is GET /ws/enroll: a key that is a device's hears its id at once; any other waits for
 // Approve or Reject.
 func (h *Hub) enroll(w http.ResponseWriter, r *http.Request) {
-	by, key := h.signedIn(r, "")
-	if by != "key" {
+	key := h.signedIn(r, "")
+	if key == "" {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
@@ -73,7 +58,7 @@ func (h *Hub) enroll(w http.ResponseWriter, r *http.Request) {
 func (h *Hub) Approve(id string) {
 	h.mu.Lock()
 	ws, key := h.asking, h.askKey
-	h.devices[id] = Device{Key: key}
+	h.devices[id] = key
 	h.mu.Unlock()
 	answer(ws, hub.Message{From: "hub", Type: "approved", ID: id}, websocket.CloseNormalClosure)
 }
@@ -89,8 +74,8 @@ func (h *Hub) Reject() {
 func (h *Hub) deviceOf(key string) string {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	for id, d := range h.devices {
-		if d.Key == key {
+	for id, known := range h.devices {
+		if known == key {
 			return id
 		}
 	}

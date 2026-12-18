@@ -27,27 +27,25 @@ function Read-PipeConfig {
 }
 
 # The earlier install's config with the values given put in: every field not given is kept, and
-# the keys are added to the ones it had. Only the hub is needed: a PC with no id and token asks the
-# hub to join (docs/protocol.md, "Adding a PC by approval"), and one with an id but no token signs
-# in with its device key.
-function Write-PipeConfig([string] $Hub, [string] $DeviceId, [string] $DeviceToken, [string[]] $AdminKey) {
+# the keys are added to the ones it had. Only the hub is needed: a PC with no id asks the hub to
+# join (docs/protocol.md, "Adding a PC by approval"), and one with an id signs in with its device
+# key. A token from before PCs had keys is dropped: nothing reads it any more.
+function Write-PipeConfig([string] $Hub, [string[]] $AdminKey) {
     New-Item -ItemType Directory -Force $MeshLessData | Out-Null
     Protect-AdminOnly $MeshLessData
     $config = [ordered]@{}
     foreach ($field in @((Read-PipeConfig).PSObject.Properties)) { $config[$field.Name] = $field.Value }
-    $given = [ordered]@{ hub = $Hub; id = $DeviceId; token = $DeviceToken }
-    foreach ($name in $given.Keys) { if ($given[$name]) { $config[$name] = $given[$name] } }
+    $config.Remove('token')
+    if ($Hub) { $config.hub = $Hub }
     if (-not $config.hub) { throw 'Give -Hub: this PC has no earlier install to keep it from.' }
-    if ($config.token -and -not $config.id) { throw 'Give -DeviceId with -DeviceToken.' }
     $keys = @($config.admin_keys) + @($AdminKey | ForEach-Object { "$_".Trim() })
     $config.admin_keys = @($keys | Where-Object { $_ } | Select-Object -Unique)
     Set-PlainText $PipeConfig ($config | ConvertTo-Json -Depth 10)
 }
 
-# The config is written first, so a token given here is kept for a run after a failure.
-function Install-MeshLessPipe([string] $Hub, [string] $DeviceId, [string] $DeviceToken,
-                              [string[]] $AdminKey, [string] $Version, [string] $PipeExe) {
-    Write-PipeConfig $Hub $DeviceId $DeviceToken $AdminKey
+# The config is written first, so the values given here are kept for a run after a failure.
+function Install-MeshLessPipe([string] $Hub, [string[]] $AdminKey, [string] $Version, [string] $PipeExe) {
+    Write-PipeConfig $Hub $AdminKey
     Complete-PipeServiceDeletion
     $new = Save-NewPipeProgram $Version $PipeExe
     Copy-Item ($UninstallerFiles | ForEach-Object { Join-Path $PSScriptRoot $_ }) $PipeHome -Force
@@ -57,7 +55,7 @@ function Install-MeshLessPipe([string] $Hub, [string] $DeviceId, [string] $Devic
     } finally { Remove-AsidePipeProgram }
 }
 
-# Tells the hub, while the program and its token or key are still here, so the site shows the PC as
+# Tells the hub, while the program and its device key are still here, so the site shows the PC as
 # uninstalled. Best effort: the uninstall goes on without it (the program says why it failed).
 function Send-UninstallReport {
     if (-not ((Test-Path $PipeProgram) -and (Test-Path $PipeConfig))) { return }

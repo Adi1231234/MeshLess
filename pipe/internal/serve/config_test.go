@@ -17,8 +17,7 @@ func writeConfig(t *testing.T, json string) string {
 }
 
 func TestLoadConfigKeepsTheHostKeyBesideIt(t *testing.T) {
-	path := writeConfig(t, `{"hub": "https://hub.example", "id": "pc-1", "token": "t",
-		"admin_keys": ["ssh-ed25519 AAAA"]}`)
+	path := writeConfig(t, `{"hub": "https://hub.example", "id": "pc-1", "admin_keys": ["ssh-ed25519 AAAA"]}`)
 	cfg, err := LoadConfig(path)
 	if err != nil {
 		t.Fatal(err)
@@ -35,11 +34,11 @@ func TestLoadConfigNeedsOnlyTheHub(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.ID != "" || cfg.Token != "" || cfg.Path != path ||
+	if cfg.ID != "" || cfg.Path != path ||
 		cfg.KeyFile != filepath.Join(filepath.Dir(path), "device_ed25519_key") {
 		t.Fatalf("got %+v", cfg)
 	}
-	for _, json := range []string{`{"id": "pc-1", "token": "t"}`, `not json`} {
+	for _, json := range []string{`{"id": "pc-1"}`, `not json`} {
 		_, err := LoadConfig(writeConfig(t, json))
 		if err == nil || !strings.Contains(err.Error(), "needs at least hub") {
 			t.Errorf("%s: got %v", json, err)

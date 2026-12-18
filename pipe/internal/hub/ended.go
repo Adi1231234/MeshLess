@@ -17,8 +17,9 @@ const (
 var (
 	// ErrReplaced: another connection with this device id replaced this one.
 	ErrReplaced = errors.New("the hub took a newer connection with this device id in its place")
-	// ErrRemoved: the hub no longer admits this device: it was removed, or its token revoked.
-	ErrRemoved = errors.New("the hub no longer admits this device (removed, or its token revoked)")
+	// ErrRemoved: the hub no longer admits this device: it was removed, or its key is not the
+	// one the hub has.
+	ErrRemoved = errors.New("the hub no longer admits this device (removed, or another key)")
 	// ErrTooMany: too many PCs are asking to join; this one asks again later.
 	ErrTooMany = errors.New("too many PCs are asking to join the hub")
 )
