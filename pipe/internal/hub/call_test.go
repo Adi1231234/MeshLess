@@ -32,7 +32,7 @@ func TestCallSendsTheTokenAndDecodesTheAnswer(t *testing.T) {
 	}))
 	defer hub.Close()
 	var ice []struct{ URLs []string }
-	if err := Call(context.Background(), http.MethodGet, hub.URL, "/api/ice", "secret", &ice); err != nil {
+	if err := Call(context.Background(), http.MethodGet, hub.URL, "/api/ice", Bearer("secret"), &ice); err != nil {
 		t.Fatal(err)
 	}
 	if len(ice) != 1 || ice[0].URLs[0] != "stun:stun.example:3478" {
@@ -45,7 +45,7 @@ func TestCallFailsWhenTheHubRefuses(t *testing.T) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 	}))
 	defer hub.Close()
-	err := Call(context.Background(), http.MethodPost, hub.URL, "/api/uninstalled", "old", nil)
+	err := Call(context.Background(), http.MethodPost, hub.URL, "/api/uninstalled", Bearer("old"), nil)
 	if err == nil || err.Error() != "hub answered 401 Unauthorized" {
 		t.Fatalf("got %v", err)
 	}

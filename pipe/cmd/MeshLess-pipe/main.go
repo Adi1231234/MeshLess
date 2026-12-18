@@ -85,7 +85,7 @@ func runService(args []string) {
 // it from any working folder.
 func loadConfig(args []string) (string, serve.Config) {
 	flags := flag.NewFlagSet("config", flag.ExitOnError)
-	path := flags.String("config", "", "config file (JSON: hub, id, token, admin_keys)")
+	path := flags.String("config", "", "config file (JSON: hub, id, token, admin_keys; only hub is needed)")
 	_ = flags.Parse(args)
 	abs, err := filepath.Abs(*path)
 	if err != nil {

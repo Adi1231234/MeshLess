@@ -4,6 +4,8 @@
 #   -Hub          the hub URL, e.g. https://hub.example.workers.dev
 #   -DeviceId     this PC's id in the hub (enroll it first: POST /api/devices)
 #   -DeviceToken  the token the hub returned when it was enrolled
+#                 Without both (and none kept), the PC asks the hub to join once its service runs,
+#                 and someone approves it on the site (docs/protocol.md, "Adding a PC by approval").
 #   -AdminKey     an operator's SSH public key (one line, "ssh-ed25519 AAAA... name"), or from
 #                 PowerShell several, added to the keys the SSH server inside MeshLess-pipe accepts
 #   -Version      the release to install (a tag such as v0.8.4); without it the latest
@@ -28,4 +30,6 @@ Assert-NativePowerShell
 Enable-SoftwareSasGeneration
 Install-MeshLessPipe -Hub $Hub -DeviceId $DeviceId -DeviceToken $DeviceToken -AdminKey $AdminKey `
     -Version $Version -PipeExe $PipeExe
-Write-Host "MeshLess is set up on this PC as '$((Read-PipeConfig).id)'."
+$id = (Read-PipeConfig).id
+if ($id) { Write-Host "MeshLess is set up on this PC as '$id'." }
+else { Write-Host 'MeshLess is set up on this PC, which now asks to join: approve it on the site.' }

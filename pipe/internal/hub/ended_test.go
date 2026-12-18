@@ -11,7 +11,7 @@ import (
 )
 
 func TestARevokedTokenIsRemoved(t *testing.T) {
-	_, err := Dial(context.Background(), fakeHub(t, 0).URL, "/ws/device?id=pc-1", "revoked")
+	_, err := Dial(context.Background(), fakeHub(t, 0).URL, "/ws/device?id=pc-1", Bearer("revoked"))
 	if !errors.Is(err, ErrRemoved) {
 		t.Fatalf("got %v", err)
 	}
@@ -29,7 +29,7 @@ func TestSocketEndsWithTheHubsReason(t *testing.T) {
 			_ = ws.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(code, "bye"))
 			_, _, _ = ws.ReadMessage()
 		}))
-		conn, err := Dial(context.Background(), hub.URL, "/ws/device?id=pc-1", "secret")
+		conn, err := Dial(context.Background(), hub.URL, "/ws/device?id=pc-1", Bearer("secret"))
 		if err != nil {
 			t.Fatal(err)
 		}

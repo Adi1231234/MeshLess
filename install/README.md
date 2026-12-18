@@ -9,7 +9,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 `
 ```
 
 Get the device token by enrolling the PC in the hub first (`POST /api/devices`, see
-`worker/README.md`).
+`worker/README.md`). Without `-DeviceId` and `-DeviceToken` (only `-Hub`, and `-AdminKey`), the
+install finishes at once and the PC asks the hub to join; approve it on the site
+(`docs/protocol.md`, "Adding a PC by approval"). A device with a token moves to its device key by
+itself, and `pipe.json` then has no token.
 
 > **Warning:** Windows writes the whole command line of every PowerShell start, the token in it,
 > into the "Windows PowerShell" event log (events 400, 403 and 600), which every signed-in user
@@ -74,7 +77,7 @@ read. The program is not code-signed.
   open) cannot be started or made again: the installer stops it so Windows can finish, and when
   it is still there says what to close, or to restart.
 - `pipe.ps1`: `MeshLess-pipe` as a SYSTEM service that starts with Windows, with its config
-  (`pipe.json`) and SSH host key in `%ProgramData%\MeshLess`, readable only by SYSTEM and
+  (`pipe.json`), device key and SSH host key in `%ProgramData%\MeshLess`, readable only by SYSTEM and
   administrators. The keys in `admin_keys` are the only ones its SSH server accepts.
   It stops when that folder, or anything in it, is owned by anyone but SYSTEM or the
   Administrators group: a user may have made it first, and an owner can always open it up again.

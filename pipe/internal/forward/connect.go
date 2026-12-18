@@ -25,10 +25,10 @@ func connect(ctx context.Context, hubURL, token, device string,
 	onState func(webrtc.PeerConnectionState)) (*webrtc.PeerConnection, error) {
 	// The hub names the STUN and TURN servers, so both sides use the same ones.
 	var ice []webrtc.ICEServer
-	if err := hub.Call(ctx, http.MethodGet, hubURL, "/api/ice", token, &ice); err != nil {
+	if err := hub.Call(ctx, http.MethodGet, hubURL, "/api/ice", hub.Bearer(token), &ice); err != nil {
 		return nil, err
 	}
-	signaling, err := hub.Dial(ctx, hubURL, "/ws/client", token)
+	signaling, err := hub.Dial(ctx, hubURL, "/ws/client", hub.Bearer(token))
 	if err != nil {
 		return nil, err
 	}

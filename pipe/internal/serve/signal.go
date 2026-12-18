@@ -41,7 +41,14 @@ func (d *device) act(m hub.Message) error {
 		}
 	case "uninstall":
 		d.uninstall(m)
+	case "key-registered":
+		if m.From == "hub" {
+			d.keyTaken()
+		}
 	case "error": // e.g. "unreachable": a client that has its path stops listening to the hub
+		if m.From == "" { // the hub's own, e.g. "bad message" for a key it did not take
+			return errors.New(m.Error)
+		}
 	default:
 		return errUnknownType
 	}

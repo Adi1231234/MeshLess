@@ -1,5 +1,5 @@
-# The MeshLess-pipe service: its program, its config and SSH host key (readable only by SYSTEM
-# and administrators). It runs as SYSTEM. Its registration with Windows is service.ps1's, the
+# The MeshLess-pipe service: its program, its config, device key and SSH host key (readable only
+# by SYSTEM and administrators). It runs as SYSTEM. Its registration with Windows is service.ps1's, the
 # replacing of its program on an update swap.ps1's.
 
 $PipeService = 'MeshLess-pipe'
@@ -27,7 +27,9 @@ function Read-PipeConfig {
 }
 
 # The earlier install's config with the values given put in: every field not given is kept, and
-# the keys are added to the ones it had.
+# the keys are added to the ones it had. Only the hub is needed: a PC with no id and token asks the
+# hub to join (docs/protocol.md, "Adding a PC by approval"), and one with an id but no token signs
+# in with its device key.
 function Write-PipeConfig([string] $Hub, [string] $DeviceId, [string] $DeviceToken, [string[]] $AdminKey) {
     New-Item -ItemType Directory -Force $MeshLessData | Out-Null
     Protect-AdminOnly $MeshLessData
@@ -35,9 +37,8 @@ function Write-PipeConfig([string] $Hub, [string] $DeviceId, [string] $DeviceTok
     foreach ($field in @((Read-PipeConfig).PSObject.Properties)) { $config[$field.Name] = $field.Value }
     $given = [ordered]@{ hub = $Hub; id = $DeviceId; token = $DeviceToken }
     foreach ($name in $given.Keys) { if ($given[$name]) { $config[$name] = $given[$name] } }
-    if (-not ($config.hub -and $config.id -and $config.token)) {
-        throw 'Give -Hub, -DeviceId and -DeviceToken: this PC has no earlier install to keep them from.'
-    }
+    if (-not $config.hub) { throw 'Give -Hub: this PC has no earlier install to keep it from.' }
+    if ($config.token -and -not $config.id) { throw 'Give -DeviceId with -DeviceToken.' }
     $keys = @($config.admin_keys) + @($AdminKey | ForEach-Object { "$_".Trim() })
     $config.admin_keys = @($keys | Where-Object { $_ } | Select-Object -Unique)
     Set-PlainText $PipeConfig ($config | ConvertTo-Json -Depth 10)
@@ -56,7 +57,7 @@ function Install-MeshLessPipe([string] $Hub, [string] $DeviceId, [string] $Devic
     } finally { Remove-AsidePipeProgram }
 }
 
-# Tells the hub, while the program and its token are still here, so the site shows the PC as
+# Tells the hub, while the program and its token or key are still here, so the site shows the PC as
 # uninstalled. Best effort: the uninstall goes on without it (the program says why it failed).
 function Send-UninstallReport {
     if (-not ((Test-Path $PipeProgram) -and (Test-Path $PipeConfig))) { return }
@@ -66,7 +67,7 @@ function Send-UninstallReport {
     } catch { Write-Warning "Going on without telling the hub: $_" }
 }
 
-# Removes the service, its program and its data (config, SSH host key, log).
+# Removes the service, its program and its data (config, device key, SSH host key, log).
 function Uninstall-MeshLessPipe {
     Send-UninstallReport
     # A folder that is some process's working folder cannot be deleted, this one's included.
