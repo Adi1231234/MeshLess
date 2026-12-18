@@ -20,7 +20,8 @@ no such machine.
 2. To reach a PC, a client asks the Worker. The Worker passes connection details between the
    two sides (WebRTC signaling) and steps out.
 3. The two sides open a direct WebRTC connection: over IPv6 when both have it, and over IPv4
-   hole punching otherwise. A relay (Cloudflare TURN) is optional, off unless configured.
+   hole punching otherwise. A relay (Cloudflare TURN) is the fallback when neither works, within a
+   free monthly budget the hub enforces.
 4. Through that connection: an SSH server inside the pipe itself for commands and files (run as
    SYSTEM, for the operator's key only), and the screen, mouse and keyboard, also from inside the pipe.
 

@@ -23,6 +23,10 @@ connected to the hub anew: `GET /api/devices/connected` (`docs/protocol.md`), wi
 `connectedAt` the hub listed before the update, is held open by the hub and answered the moment
 the PC connects, so nothing asks again and again. 10 minutes bound the whole wait.
 
+A PC whose pipe is older than v0.8.12 may be reported `"update": null` though the update worked:
+such a pipe leaves a cut command running (`docs/protocol.md`), and the stranded wait, ending with
+the update, reads and removes its result first. Its `version` and `sha256` are still true.
+
 `--dry-run` only reports and changes nothing. The exit code is 1 unless every PC runs the release
 and no update failed. When GitHub published no SHA-256 for the release, no PC counts as running
 it (`at_release` is false), and the installer refuses to install it. `github.py` finds the

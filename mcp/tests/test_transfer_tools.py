@@ -73,3 +73,23 @@ def test_a_failure_on_a_connection_still_open_is_told_as_it_is(tmp_path, monkeyp
     failed, text = _call("download_file", remote_path=r"C:\from\f.bin", local_path=str(tmp_path / "f.bin"))
     assert failed
     assert "Access is denied" in text and "lost" not in text
+
+
+def test_a_download_makes_the_missing_folders_it_lands_in(tmp_path, monkeypatch):
+    reach(monkeypatch, files, FakeSFTP(files={"/C:/from/f.bin": b"new"}))
+    failed, _ = _call("download_file", remote_path=r"C:\from\f.bin", local_path=str(tmp_path / "a" / "b" / "f.bin"))
+    assert not failed and (tmp_path / "a" / "b" / "f.bin").read_bytes() == b"new"
+
+
+def test_a_download_of_a_missing_file_makes_no_folders(tmp_path, monkeypatch):
+    reach(monkeypatch, files, FakeSFTP())
+    failed, _ = _call("download_file", remote_path=r"C:\from\f.bin", local_path=str(tmp_path / "a" / "f.bin"))
+    assert failed and not any(tmp_path.iterdir())
+
+
+def test_a_download_from_a_pc_out_of_reach_makes_no_folders(tmp_path, monkeypatch):
+    async def unreachable(*_):
+        raise ConnectionError("pc-1 is offline")
+    monkeypatch.setattr(files, "channel", unreachable)
+    failed, _ = _call("download_file", remote_path=r"C:\from\f.bin", local_path=str(tmp_path / "a" / "f.bin"))
+    assert failed and not any(tmp_path.iterdir())

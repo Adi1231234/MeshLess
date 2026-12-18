@@ -100,6 +100,7 @@ file without one in the system's ANSI code page.
 - Several STUN servers in different networks (`src/ice/servers.ts`): some home routers leave
   through more than one public IPv4 address, and each STUN server sees only one of them
   (`docs/findings.md`).
-- TURN is optional and off unless `TURN_KEY_*` are set; no network so far has needed it. With it
-  on, the hub stops handing it out at 800 GB of the free 1,000 GB a month, since Cloudflare has
-  no spending cap for it (`src/ice/budget.ts`, `docs/protocol.md`).
+- TURN is offered when `TURN_KEY_*` are set (on since 2026-12-18), as a fallback: connections stay
+  direct when they can (`docs/findings.md`). The hub hands it out only while 30 days of its use
+  are under 800 GB of the free 1,000 GB a month, since Cloudflare has no spending cap for it
+  (`src/ice/budget.ts`, `docs/protocol.md`).

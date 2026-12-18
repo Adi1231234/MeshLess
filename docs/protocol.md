@@ -115,6 +115,8 @@ upgrade) also an `Origin` of the site's own address, else `403`: Access's sign-i
 
 ## Adding a PC by approval
 
+Planned, being built: no part does this yet.
+
 A PC can join with no secret in its installer: its service makes its own device key, asks the
 hub to join, and the site's person approves or rejects it. From then on it signs in with the key;
 it never has a token. The hub's side is `worker/src/enroll/`.
@@ -209,8 +211,8 @@ it cannot pass on with `{"type": "error", "error": ...}`: `not JSON`, `bad messa
 2. The device sends `answer` with its `sdp`, or `error` with the reason. Both sides send their
    `candidate`s as they find them; the pipe holds its own until its description has gone.
 3. The client gives up after 20 s without a direct path (`directPathTimeout` in
-   `pipe/internal/forward/connect.go`, the one place it is set), and closes its socket once it has
-   one.
+   `pipe/internal/forward/connect.go` for the Go client the MCP uses, `CONNECT_MS` in
+   `site/screen/peer.js` for the site; keep the two equal), and closes its socket once it has one.
 
 The hub's own message to a device carries `"from": "hub"`: `uninstall`, which a device obeys
 from no one else. The pipe's sockets send `ping` every 25 s; Cloudflare answers `pong` without

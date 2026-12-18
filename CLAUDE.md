@@ -46,6 +46,7 @@
 - Direct IPv6 works between peers behind carrier NAT once both sides send first.
 - Direct IPv4 works too, but some ISPs send one socket out through several public addresses:
   always ask STUN servers in several networks and offer every address found.
-- A relay (Cloudflare TURN) is optional and off unless its keys are configured; it has not been
-  needed or measured yet. When on, the hub stops it at 800 GB a month, before the free 1,000 GB
-  end, since Cloudflare has no spending cap for it.
+- A relay (Cloudflare TURN) is on (since 2026-12-18) and only a fallback: connections stay direct,
+  and a relay-only one connected in about 1 s with an 18 ms round trip. The hub hands TURN out only
+  while 30 days of its use are under 800 GB, before the free 1,000 GB a month end, since
+  Cloudflare has no spending cap for it.

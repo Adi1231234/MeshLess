@@ -100,13 +100,14 @@ async def download(device: str, remote: str, local: str) -> Moved:
 
 
 async def _download(device: str, remote: str, local: str) -> Moved:
-    Path(local).absolute().parent.mkdir(parents=True, exist_ok=True)
     target = paths.landing(local, remote)
     conn, sftp = await _session(device)
     with lost.telling(conn, device, "the download", "here"):
         async with sftp:
             mover = replace.Mover(device, sftp)
             attrs = await sftp.stat(paths.sftp(remote))
+            # Only now, so a PC out of reach or a missing remote path leaves no empty folders here.
+            target.absolute().parent.mkdir(parents=True, exist_ok=True)
             if attrs.type == asyncssh.FILEXFER_TYPE_DIRECTORY:
                 each = await tree.get(sftp, paths.sftp(remote), target, mover.get)
                 return Moved(str(target), how.folder(each))
