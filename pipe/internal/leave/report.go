@@ -15,7 +15,7 @@ import (
 const reportWait = 5 * time.Second
 
 // Report tells the hub that MeshLess is being uninstalled from this device, signed in as the
-// device (its token or its key). The hub then lets it in no more (and drops the device if the
+// device (with its key). The hub then lets it in no more (and drops the device if the
 // site asked for this).
 func Report(ctx context.Context, hubURL, id string, auth hub.Auth) error {
 	ctx, cancel := context.WithTimeout(ctx, reportWait)

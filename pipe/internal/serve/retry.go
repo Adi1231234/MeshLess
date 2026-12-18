@@ -13,7 +13,7 @@ const (
 	// replacedPause: another PC with this device id connected. Each would otherwise knock the
 	// other off at once, forever; waiting longer each time lets one of them keep the hub.
 	replacedPause = time.Minute
-	// removedPause: the hub no longer admits this device (it was removed, or its token revoked),
+	// removedPause: the hub no longer admits this device (it was removed, or its key is not the one it has),
 	// or it has too many requests to join waiting. Asking again now and then costs the hub
 	// nothing and lets a re-added device come back.
 	removedPause = time.Hour

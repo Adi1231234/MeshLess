@@ -1,5 +1,5 @@
-// Package hubtest is a hub for tests: devices that sign in with a token or a key, nonces, PCs
-// asking to join, and register-key, as docs/protocol.md has them (the real one: worker/src/enroll/).
+// Package hubtest is a hub for tests: devices that sign in with their key, nonces and PCs asking
+// to join, as docs/protocol.md has them (the real one: worker/src/enroll/).
 package hubtest
 
 import (
@@ -16,32 +16,24 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// Device is what the hub keeps of a device: its token, or its key once it has one.
-type Device struct{ Token, Key string }
-
 // Hub is the test's hub.
 type Hub struct {
 	*httptest.Server
 	mu      sync.Mutex
-	devices map[string]Device
-	nonces  map[string]bool // given out, not yet used
-	asking  *websocket.Conn // the PC asking to join, if one is
+	devices map[string]string // device id: its public key
+	nonces  map[string]bool   // given out, not yet used
+	asking  *websocket.Conn   // the PC asking to join, if one is
 	askKey  string
-	// Connected hears "<id> by token" or "<id> by key" for each device socket the hub opens.
+	// Connected hears the device id of each device socket the hub opens.
 	Connected chan string
 	// Asked hears each request to join: its query (computer, user, windows, v).
 	Asked chan map[string]string
-	// Registered hears each device id whose key the hub took.
-	Registered chan string
-	// Mute: the hub takes a key but closes the socket instead of answering, as when the pipe
-	// stops between the two.
-	Mute bool
 }
 
 // New starts a hub with no devices; it stops with the test.
 func New(t *testing.T) *Hub {
-	h := &Hub{devices: map[string]Device{}, nonces: map[string]bool{}, Connected: make(chan string, 16),
-		Asked: make(chan map[string]string, 16), Registered: make(chan string, 16)}
+	h := &Hub{devices: map[string]string{}, nonces: map[string]bool{}, Connected: make(chan string, 16),
+		Asked: make(chan map[string]string, 16)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/challenge", h.challenge)
 	mux.HandleFunc("GET /ws/device", h.device)
@@ -52,44 +44,29 @@ func New(t *testing.T) *Hub {
 	return h
 }
 
-// Put sets device id as the hub keeps it.
-func (h *Hub) Put(id string, d Device) {
+// Put makes device id, with key (base64url) as its public key.
+func (h *Hub) Put(id, key string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	h.devices[id] = d
+	h.devices[id] = key
 }
 
-// Get is device id as the hub keeps it.
-func (h *Hub) Get(id string) Device {
+// signedIn is the key that signed r in as device id ("" when asking to join), or "" when none did.
+func (h *Hub) signedIn(r *http.Request, id string) string {
+	parts := strings.Split(strings.TrimPrefix(r.Header.Get("Authorization"), "Ed25519 "), ".")
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return h.devices[id]
-}
-
-// signedIn is how r signs in as device id ("" when asking to join): "token", or the key that
-// signed it, or "" when it does not.
-func (h *Hub) signedIn(r *http.Request, id string) (by, key string) {
-	header := r.Header.Get("Authorization")
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if token, ok := strings.CutPrefix(header, "Bearer "); ok {
-		if d, known := h.devices[id]; known && d.Token != "" && d.Token == token {
-			return "token", ""
-		}
-		return "", ""
-	}
-	parts := strings.Split(strings.TrimPrefix(header, "Ed25519 "), ".")
 	if len(parts) != 3 || !h.nonces[parts[1]] {
-		return "", ""
+		return ""
 	}
 	delete(h.nonces, parts[1])
 	if !verify(parts[0], parts[2], "meshless-device-auth-v1", "http://"+r.Host, id, parts[1]) {
-		return "", ""
+		return ""
 	}
-	if d, known := h.devices[id]; id != "" && (!known || d.Key != parts[0]) {
-		return "", ""
+	if known, ok := h.devices[id]; id != "" && (!ok || known != parts[0]) {
+		return ""
 	}
-	return "key", parts[0]
+	return parts[0]
 }
 
 func (h *Hub) challenge(w http.ResponseWriter, _ *http.Request) {
@@ -101,7 +78,7 @@ func (h *Hub) challenge(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (h *Hub) uninstalled(w http.ResponseWriter, r *http.Request) {
-	if by, _ := h.signedIn(r, r.URL.Query().Get("id")); by == "" {
+	if h.signedIn(r, r.URL.Query().Get("id")) == "" {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 	}
 }

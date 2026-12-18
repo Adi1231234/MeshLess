@@ -17,14 +17,6 @@ func (c Config) keepID(id string) error {
 	})
 }
 
-// dropToken takes the token out of the config file, once the hub has the device key.
-func (c Config) dropToken() error {
-	return c.rewrite(func(fields map[string]json.RawMessage) error {
-		delete(fields, "token")
-		return nil
-	})
-}
-
 // rewrite changes the config file's fields and keeps all others as they are. The file is
 // written whole or not at all: a PC that stops in between keeps the file it had.
 func (c Config) rewrite(change func(map[string]json.RawMessage) error) error {

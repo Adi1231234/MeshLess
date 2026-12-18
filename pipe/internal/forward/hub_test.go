@@ -13,8 +13,9 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// fakeHub is the hub in this process: it names no ICE servers and passes each signaling
-// message from a client to a device or back, stamped with its sender, as worker/src/signal does.
+// fakeHub is the hub in this process: it names no ICE servers, checks no sign-in (a device's
+// nonce is any), and passes each signaling message from a client to a device or back, stamped
+// with its sender, as worker/src/signal does.
 type fakeHub struct {
 	mu      sync.Mutex
 	sockets map[string]*hubSocket // by tag: "device:<id>" or "client:<uuid>"
@@ -37,6 +38,9 @@ func (h *fakeHub) serve(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/api/ice":
 		_, _ = w.Write([]byte("[]"))
+		return
+	case "/api/challenge":
+		_, _ = w.Write([]byte(`{"nonce": "n"}`))
 		return
 	case "/ws/device":
 		tag = "device:" + r.URL.Query().Get("id")
