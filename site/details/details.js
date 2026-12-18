@@ -11,7 +11,7 @@ import { bytes, duration } from "./format.js";
 import { detailRows } from "./rows.js";
 
 languageReady.then(() => {
-  i18next.services.formatter.add("bytes", bytes);
+  i18next.services.formatter.add("bytes", (value, language) => bytes(value, language, i18next.getFixedT(language)));
   i18next.services.formatter.add("duration", duration);
 });
 

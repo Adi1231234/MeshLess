@@ -7,11 +7,17 @@ const later = (minute, fields) => pc({ online: true, connectedAt: `2026-01-01T00
 
 // A hub whose list shows `latest`, then pushes each of `pushes` ({record, fresh}) in turn, at
 // once. The waits it was asked for are kept.
+// `h.push(record)` stands for a list pushed while a try is under way.
 function hub(latest, ...pushes) {
-  const h = { asked: 0, waits: [], latest: () => latest };
+  const h = { asked: 0, waits: [], latest: () => latest, watching: new Set() };
   h.next = async (wait) => (h.asked++, h.waits.push(wait), pushes.shift());
+  h.watch = (seen) => (h.watching.add(seen), () => h.watching.delete(seen));
+  h.push = (record) => h.watching.forEach((seen) => seen(record));
   return h;
 }
+
+// A try that never connects by itself: it ends only when its signal is aborted.
+const hangs = (signal) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
 
 const tries = (...results) => {
   const attempt = async () => {
@@ -103,4 +109,35 @@ test("closed here meanwhile: nothing more is tried", async () => {
   };
   assert.equal(await comeBack(h, attempt, () => wanted), false);
   assert.equal(h.asked, 0);
+});
+
+test("a try through a connection the PC has left is cancelled once its newer one is listed", async () => {
+  const h = hub(pc({ online: true }), { record: later(7) });
+  const signals = [];
+  const attempt = async (signal) => {
+    signals.push(signal);
+    if (signals.length === 1) {
+      const trying = hangs(signal);
+      h.push(pc({ online: true })); // the same connection, listed again: no reason to stop
+      assert.equal(signal.aborted, false);
+      h.push(later(7)); // the PC connected anew while this try waited on its old connection
+      return trying;
+    }
+  };
+  assert.equal(await comeBack(h, attempt, () => true), true);
+  assert.equal(signals.length, 2);
+  assert.equal(signals[0].aborted, true);
+  assert.equal(signals[1].aborted, false);
+  assert.deepEqual(h.waits, [AGAIN_MS[0]]); // asked once; the list pushed meanwhile answers it at once
+  assert.equal(h.watching.size, 0); // nothing watches once the tries are over
+});
+
+test("a PC that went offline during a try does not cancel it", async () => {
+  const h = hub(pc({ online: true }));
+  const attempt = async (signal) => {
+    h.push(pc());
+    h.push(null);
+    assert.equal(signal.aborted, false);
+  };
+  assert.equal(await comeBack(h, attempt, () => true), true);
 });

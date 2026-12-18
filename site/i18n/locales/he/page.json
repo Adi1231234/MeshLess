@@ -52,5 +52,13 @@
     "ok": "הבנתי",
     "cancel": "ביטול",
     "close": "סגירה"
+  },
+  "units": {
+    "byte": "{{value}} B",
+    "kilobyte": "{{value}} KB",
+    "megabyte": "{{value}} MB",
+    "gigabyte": "{{value}} GB",
+    "terabyte": "{{value}} TB",
+    "perSecond": "{{size}}/s"
   }
 }

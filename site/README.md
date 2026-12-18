@@ -14,7 +14,9 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   (`reconnect.js`, `come-back.js`): it tries again when the list the hub pushes (`list/live.js`)
   shows the PC connected anew, or when the page's socket to the hub opens again (this computer's
   network came back). When only the direct path dropped and the PC never left the hub, it tries
-  again through the same connection after 1, 2, 4 and then every 8 seconds. A PC removed, uninstalled or enrolled again is not waited for, and after
+  again through the same connection after 1, 2, 4 and then every 8 seconds. A try through a
+  connection the PC has since left is cancelled as soon as the list shows the newer one, so it
+  does not hold the screen until its own 20 s run out (`peer.js` takes a signal). A PC removed, uninstalled or enrolled again is not waited for, and after
   three minutes the screen gives up with its message and Try again. `fullscreen.js`: the full-screen button (hidden where the
   browser has no Fullscreen API, as on iPhone). `screen.css`: the view's look. `keep-focus.js`: the
   keyboard stays with the PC: after any of the view's buttons acts (Ctrl+Alt+Del, the Windows-key
@@ -78,7 +80,8 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   email, the command tool, or the PC itself), newest first, of every PC or of one picked
   (`GET /api/events`, 50 at a time with "Show older"). `log.js`: the view; an entry the hub
   pushes goes on top at once. `entry.js`: one row. `what.js`: each entry type's words (tested
-  in node, `what.test.js`). `events.css`: rows in a column grid, stacked on a phone.
+  in node, `what.test.js`); a hub version id shows its first 8 characters, the whole one on
+  hover (`title`, as a file's long name). `events.css`: rows in a column grid, stacked on a phone.
 - `tools/`, `terminal/`, `details/`, `message/`, `power/`: a connected PC's tools, first in its
   menu (the card's "more" button, and the same button on its screen's and terminal's bars,
   `tools/menu.js`), over the PC's `shell` and `control` channels (`docs/protocol.md`).
@@ -95,7 +98,9 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   new PowerShell, so the view offers it. xterm.js has no bidi, so a Hebrew or Arabic line shows
   its letters in typing order, as the Windows console does.
   `details/`: the PC's `info` (sizes and uptime formatted by i18next in the page's language,
-  `format.js` and `rows.js`, tested in node) and the MeshLess version from the list.
+  `format.js` and `rows.js`, tested in node; a size's unit is a page text, `units` in
+  `page.json`, so each language writes every unit one way, and the files view uses the same
+  `bytes`) and the MeshLess version from the list.
   `message/`: a message box on the PC's screen. `power/`: restart, shut down or sleep, in two
   steps: the PC's plan (who is signed in, in how many seconds) is shown first, and only Confirm
   sends it again with `"confirm": true`.

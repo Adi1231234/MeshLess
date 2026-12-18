@@ -8,7 +8,8 @@ import { comeBack } from "./come-back.js";
 
 const GIVE_UP_MS = 3 * 60 * 1000; // an update's restart takes seconds, Windows' own a minute or two
 
-// Resolves true once `attempt` has the screen of PC `id` live again, false when it will not be.
+// Resolves true once `attempt(signal)` has the screen of PC `id` live again, false when it will
+// not be. An abort of `signal` (the screen closed here) cancels a try under way too.
 export async function reconnect(id, attempt, signal) {
   const until = Date.now() + GIVE_UP_MS;
   const find = (devices) => devices.find((device) => device.id === id) ?? null;
@@ -34,9 +35,16 @@ export async function reconnect(id, attempt, signal) {
     wake = end;
     if (unseen) end();
   });
+  // The PC's record in each list pushed while a try is under way (a newer connection makes it stale).
+  const watch = (seen) => {
+    const each = ({ detail: { devices } }) => seen(find(devices));
+    addEventListener(DEVICES_PUSHED, each);
+    return () => removeEventListener(DEVICES_PUSHED, each);
+  };
   addEventListener(DEVICES_PUSHED, pushed);
   try {
-    return await comeBack({ latest: () => find(listedPcs()), next }, attempt, () => !signal.aborted && Date.now() < until);
+    const hub = { latest: () => find(listedPcs()), next, watch };
+    return await comeBack(hub, (stale) => attempt(AbortSignal.any([stale, signal])), () => !signal.aborted && Date.now() < until);
   } finally {
     removeEventListener(DEVICES_PUSHED, pushed);
   }

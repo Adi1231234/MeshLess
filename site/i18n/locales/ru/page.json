@@ -54,5 +54,13 @@
     "ok": "Понятно",
     "cancel": "Отмена",
     "close": "Закрыть"
+  },
+  "units": {
+    "byte": "{{value}} Б",
+    "kilobyte": "{{value}} КБ",
+    "megabyte": "{{value}} МБ",
+    "gigabyte": "{{value}} ГБ",
+    "terabyte": "{{value}} ТБ",
+    "perSecond": "{{size}}/с"
   }
 }

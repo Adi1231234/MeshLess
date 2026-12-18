@@ -50,5 +50,13 @@
     "ok": "Got it",
     "cancel": "Cancel",
     "close": "Close"
+  },
+  "units": {
+    "byte": "{{value}} B",
+    "kilobyte": "{{value}} KB",
+    "megabyte": "{{value}} MB",
+    "gigabyte": "{{value}} GB",
+    "terabyte": "{{value}} TB",
+    "perSecond": "{{size}}/s"
   }
 }

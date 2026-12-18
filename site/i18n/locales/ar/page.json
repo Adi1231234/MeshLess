@@ -57,5 +57,13 @@
     "ok": "حسنًا",
     "cancel": "إلغاء",
     "close": "إغلاق"
+  },
+  "units": {
+    "byte": "{{value}} ب",
+    "kilobyte": "{{value}} ك.ب",
+    "megabyte": "{{value}} م.ب",
+    "gigabyte": "{{value}} غ.ب",
+    "terabyte": "{{value}} ت.ب",
+    "perSecond": "{{size}}/ث"
   }
 }

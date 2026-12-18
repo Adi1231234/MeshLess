@@ -2,7 +2,7 @@
 // time, so a PC since renamed or taken off the list is still named), what happened and who did it.
 import { setText } from "../i18n/text.js";
 import { $ } from "../lib/dom.js";
-import { whatHappened, whoDidIt } from "./what.js";
+import { wholeOf, whatHappened, whoDidIt } from "./what.js";
 
 export function drawEntry(entry) {
   const item = $("log-entry").content.firstElementChild.cloneNode(true);
@@ -11,7 +11,10 @@ export function drawEntry(entry) {
   time.dateTime = entry.at;
   setText(time, "events.at", { at: Date.parse(entry.at) });
   item.querySelector(".pc").textContent = entry.name ?? entry.device;
-  setText(item.querySelector(".what"), ...whatHappened(entry));
+  const what = item.querySelector(".what");
+  setText(what, ...whatHappened(entry));
+  const whole = wholeOf(entry);
+  if (whole) what.title = whole; // a tooltip, as a file's name cut short has (files/browse/row.js)
   const who = item.querySelector(".who");
   const text = whoDidIt(entry.actor);
   if (text) setText(who, ...text);
