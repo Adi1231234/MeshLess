@@ -34,7 +34,8 @@ export class EventLog {
 
   record(entry: LogEntry): void {
     const now = Date.now();
-    const name = entry.name ?? this.nameOf(entry.device) ?? this.lastName(entry.device);
+    // An entry of no device (device "") has no name to look up: only the one it was given.
+    const name = entry.name ?? (entry.device ? this.nameOf(entry.device) ?? this.lastName(entry.device) : null);
     const row = this.sql.exec<Row>("INSERT INTO events (at, device, name, type, actor, session, detail) " +
       "VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *", now, entry.device, name, entry.type, entry.actor ?? null,
       entry.session ?? null, entry.detail ? JSON.stringify(entry.detail) : null).one();
