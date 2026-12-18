@@ -1,8 +1,9 @@
 // The hub pushes the list the moment it changes (a PC connected, went away, was renamed, added or
-// removed), and each new entry of its log (GET /ws/watch, docs/protocol.md), so the page never asks
-// again. A socket that drops comes back after a wait that doubles up to half a minute, and at once
-// when the tab is shown again (a phone closes it in the background); each time it opens, the hub
-// sends the whole list.
+// removed), each new entry of its log, and the PCs asking to join (GET /ws/watch,
+// docs/protocol.md), so the page never asks again. A socket that drops comes back after a wait
+// that doubles up to half a minute, and at once when the tab is shown again (a phone closes it in
+// the background); each time it opens, the hub sends the whole list and every request.
+import { showRequests } from "../join/requests.js";
 import { showDevices } from "./devices.js";
 
 /** A page event for each new log entry, the entry as `detail` (events/). */
@@ -31,6 +32,7 @@ export function watchDevices(onOpen) {
         dispatchEvent(new CustomEvent(DEVICES_PUSHED, { detail: { devices: message.devices, fresh } }));
         fresh = false;
       }
+      if (message.type === "enroll") showRequests(message.requests);
       if (message.type === "event") dispatchEvent(new CustomEvent(EVENT_LOGGED, { detail: message.event }));
     };
     socket.onclose = () => {

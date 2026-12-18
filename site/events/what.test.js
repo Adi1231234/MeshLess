@@ -44,6 +44,15 @@ test("the hub's start says its version", () => {
   ]);
 });
 
+test("a request to join, what became of it, and a key a PC registered each have their own text", () => {
+  const request = { request: "r-1", computer: "PC-1", user: "", windows: "", version: "", ip: "203.0.113.5" };
+  assert.deepEqual(whatHappened(entry("enroll.requested", { device: "", detail: request })), ["events.what.enrollRequested"]);
+  assert.deepEqual(whatHappened(entry("enroll.approved", { detail: request })), ["events.what.enrollApproved"]);
+  assert.deepEqual(whatHappened(entry("enroll.rejected", { device: "", detail: request })), ["events.what.enrollRejected"]);
+  assert.deepEqual(whatHappened(entry("enroll.expired", { device: "", actor: "hub" })), ["events.what.enrollExpired"]);
+  assert.deepEqual(whatHappened(entry("key-registered")), ["events.what.keyRegistered"]);
+});
+
 test("who did it: the PC itself, the client token's holder, the hub, or the person's email", () => {
   assert.deepEqual(whoDidIt(null), ["events.who.pc"]);
   assert.deepEqual(whoDidIt("client"), ["events.who.client"]);

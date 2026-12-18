@@ -28,6 +28,11 @@
       "sessionClient": "נפתח חיבור מכלי הפקודות",
       "reported": "המחשב דיווח: {{event}}",
       "hubStarted": "השרת הופעל (גרסה {{version}})",
+      "enrollRequested": "ביקש להצטרף",
+      "enrollApproved": "אושר להצטרף ונוסף לרשימה",
+      "enrollRejected": "הבקשה להצטרף נדחתה",
+      "enrollExpired": "הבקשה להצטרף פגה אחרי 24 שעות בלי תשובה",
+      "keyRegistered": "עבר להתחבר במפתח משלו",
       "other": "{{type}}"
     },
     "who": {

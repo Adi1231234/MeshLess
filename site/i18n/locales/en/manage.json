@@ -9,7 +9,8 @@
       "button": "Add a computer",
       "title": "Add a computer",
       "text": "What should the computer be called? The name shows in the list, and you can change it later.",
-      "confirm": "Download the installer"
+      "confirm": "Download the installer",
+      "approvalText": "The installer holds no secret. Once it is installed, the computer asks to join, and the request shows here for you to approve."
     },
     "added": {
       "title": "The file that installs {{name}} was downloaded",
@@ -20,7 +21,10 @@
       "allow": "Allow the Windows permission window. When the installation ends, the computer shows in the list as connected.",
       "downloads": "The line assumes the file is in the Downloads folder. If it is somewhere else, change the path in it.",
       "offline": "Until the file runs, the computer shows in the list as never connected.",
-      "secret": "The file works only until this computer first connects, for a day at most, and deletes itself after the installation. Until then, keep it to yourself."
+      "secret": "The file works only until this computer first connects, for a day at most, and deletes itself after the installation. Until then, keep it to yourself.",
+      "approvalTitle": "The installer is downloaded",
+      "approvalAsk": "When the install ends the computer asks to join: the request shows at the top of the list here, with the computer's name, its user and IP address. Approve it only if it is the computer you installed.",
+      "approvalAllow": "Allow the Windows permission window. The installation ends and its window closes by itself."
     },
     "rename": {
       "title": "Rename {{name}}",

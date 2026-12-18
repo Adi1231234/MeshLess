@@ -1,0 +1,48 @@
+/* The PCs asking to join, above the PC list (join/): a card each, in the list's columns, edged in
+   the accent so it stands out from the PCs, with its details, a warning when it shares its name
+   or IP with another request, and Approve and Reject. */
+#joining {
+  display: grid; gap: 14px; margin: 0 0 24px; padding: 0; list-style: none;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+}
+
+.join {
+  display: grid; gap: 14px; padding: 18px; min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
+  border-radius: var(--radius); background: var(--glass);
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--color-accent) 18%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  animation: rise .5s var(--ease) both;
+}
+.join p { margin: 0; }
+
+.join-head { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.join-tile {
+  display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 15px;
+  color: var(--color-on-accent); background: var(--color-accent);
+}
+.join-tile .i { width: 26px; height: 26px; }
+.join-who { display: grid; gap: 2px; min-width: 0; }
+.join-asking { font-size: 14px; font-weight: 500; color: var(--color-accent); }
+/* The PC's own name keeps its direction and is cut at its own end. */
+.join-computer {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 18px; font-weight: 700; unicode-bidi: plaintext; text-align: start;
+}
+.join-state { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--color-muted); }
+.join.online .join-state { color: var(--color-success); }
+
+.join-details { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 14px; }
+.join-details dt { color: var(--color-muted); }
+.join-details dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+.join-warn {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: var(--radius-small);
+  font-size: 14px; font-weight: 500; color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+}
+.join-error { font-size: 14px; color: var(--color-danger); }
+.join-error:empty { display: none; }
+
+.join-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.join-actions .btn { flex: 1; }

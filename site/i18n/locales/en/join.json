@@ -1,0 +1,37 @@
+{
+  "join": {
+    "list": "Computers asking to join",
+    "asking": "A new computer is asking to join",
+    "waiting": "Connected and waiting for an answer",
+    "away": "Not connected now: it hears the answer when it connects",
+    "user": "Signed in",
+    "nobody": "No one",
+    "windows": "Windows",
+    "version": "MeshLess version",
+    "unknown": "Unknown",
+    "ip": "IP address",
+    "asked": "Asked",
+    "ends": "Request ends",
+    "at": "{{at, datetime(dateStyle: short; timeStyle: short)}}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "shared": {
+      "computer": "Another computer asking to join has the same name. Make sure this is the one you are adding before you approve it.",
+      "ip": "Another computer asking to join comes from the same IP address. Make sure this is the one you are adding before you approve it.",
+      "both": "Another computer asking to join has the same name and comes from the same IP address. Make sure this is the one you are adding before you approve it."
+    },
+    "confirm": {
+      "title": "Approve {{name}}?",
+      "approve": "Approve anyway"
+    },
+    "rejectAsk": {
+      "title": "Reject {{name}}?",
+      "text": "The computer will not be added. If it asks again, a new request shows here.",
+      "confirm": "Reject"
+    },
+    "refused": {
+      "gone": "This request is no longer waiting: it was answered elsewhere or it ended.",
+      "changed": "This request changed meanwhile. Look at it again before you approve it."
+    }
+  }
+}
