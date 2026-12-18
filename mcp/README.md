@@ -57,8 +57,8 @@ SHA-256 is the `digest` GitHub lists for it. Windows will not overwrite a progra
 `install/swap.ps1` does, and the processes running it are left alone:
 
 ```
-$tag = 'v0.8.15'; $pipe = "$HOME\.MeshLess\MeshLess-pipe.exe"; $new = "$env:TEMP\MeshLess-pipe.exe"
-$asset = (gh api "repos/Adi1231234/MeshLess/releases/tags/$tag" | ConvertFrom-Json).assets |
+$pipe = "$HOME\.MeshLess\MeshLess-pipe.exe"; $new = "$env:TEMP\MeshLess-pipe.exe"
+$asset = (gh api repos/Adi1231234/MeshLess/releases/latest | ConvertFrom-Json).assets |
     Where-Object name -EQ 'MeshLess-pipe.exe'
 curl.exe -fsSL -o $new $asset.browser_download_url
 if ("sha256:$((Get-FileHash $new -Algorithm SHA256).Hash.ToLower())" -ne $asset.digest) { throw 'not the published file' }
