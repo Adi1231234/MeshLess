@@ -1,10 +1,19 @@
 # The end of the one-file installer the site hands out (worker/src/installer). The lines above it
-# in that file set $Hub, $DeviceId, $ClaimCode, $AdminKey (the operators' keys, an array), and
-# $InstallFiles: this folder's scripts by name. It asks for administrator rights, trades the
-# one-time code for the PC's token (worker/src/claim), runs install.ps1 with those values, and
-# deletes itself once the install succeeded. Run as administrator it is given where the file
-# itself is, when it runs a copy.
+# in that file set $Hub, $AdminKey (the operators' keys, an array), $InstallFiles (this folder's
+# scripts by name) and, in the installer with a code, $DeviceId and $ClaimCode. It asks for
+# administrator rights, trades the one-time code for the PC's token (worker/src/claim) when it has
+# one, runs install.ps1 with those values, and deletes itself once the install succeeded. Without a
+# code the PC asks the hub to join once installed (docs/protocol.md, "Adding a PC by approval").
+# Run as administrator it is given where the file itself is, when it runs a copy.
 $ErrorActionPreference = 'Stop'
+# The installer without a code closes its window the moment it is done; a failure stays on screen
+# until Enter, so it can be read. The one with a code keeps its window open either way (-NoExit).
+trap {
+    if ($ClaimCode) { break }
+    Write-Host "MeshLess was not installed: $_" -ForegroundColor Red
+    Read-Host 'Press Enter to close' | Out-Null
+    exit 1
+}
 # 32-bit Windows PowerShell on 64-bit Windows hands over to the 64-bit one (install.ps1 refuses
 # it), through Sysnative: from a 32-bit program System32 leads to the 32-bit copy.
 if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
@@ -17,12 +26,13 @@ if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     # this one (measured in docs/findings.md): a file on M:\ is not there for it. So it runs a copy
     # in this user's own temporary folder, and is told the file's path, a mapped drive's by the
     # share's own name, to delete the file once the install succeeded.
-    $copy = Join-Path ([IO.Path]::GetTempPath()) "MeshLess-$DeviceId-$PID.ps1"
+    $copy = Join-Path ([IO.Path]::GetTempPath()) "MeshLess-setup-$PID.ps1"
     Copy-Item -LiteralPath $PSCommandPath $copy
     $share = (Get-Item -LiteralPath $PSCommandPath).PSDrive.DisplayRoot
     $original = if ($share) { $share + $PSCommandPath.Substring(2) } else { $PSCommandPath }
     # -NoExit keeps the new window open, so what happened can be read there.
-    try { Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -NoExit -ExecutionPolicy Bypass -File `"$copy`" `"$original`"" }
+    $stay = if ($ClaimCode) { '-NoExit ' } else { '' }
+    try { Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile $stay-ExecutionPolicy Bypass -File `"$copy`" `"$original`"" }
     catch { Remove-Item -LiteralPath $copy; throw }  # the user said no to administrator rights
     exit
 }
@@ -50,8 +60,9 @@ try {
         [IO.File]::WriteAllText((Join-Path $folder $file.Key), $file.Value)
     }
     . (Join-Path $folder 'pipe.ps1')  # Read-PipeConfig
-    $DeviceToken = Get-ClaimedToken
-    & (Join-Path $folder 'install.ps1') -Hub $Hub -DeviceId $DeviceId -DeviceToken $DeviceToken -AdminKey $AdminKey
+    $given = @{ Hub = $Hub; AdminKey = $AdminKey }
+    if ($ClaimCode) { $given.DeviceId = $DeviceId; $given.DeviceToken = Get-ClaimedToken }
+    & (Join-Path $folder 'install.ps1') @given
 } finally {
     Remove-Item $folder -Recurse -Force
     if ($original -ne $PSCommandPath) { Remove-Item -LiteralPath $PSCommandPath -Force }  # the copy

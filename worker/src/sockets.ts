@@ -1,14 +1,16 @@
 // The hub's hibernating sockets. A socket's first tag is who it is: "device:<id>",
-// "client:<uuid>" or "watch"; it lasts through hibernation with the socket, as does its
+// "client:<uuid>", "watch" or "enroll:<request id>" (a PC asking to join); it lasts through hibernation with the socket, as does its
 // attachment (Note).
 
 export const DEVICE = "device:";
 export const CLIENT = "client:";
 export const WATCH = "watch";
+export const ENROLL = "enroll:";
 
 /** What the hub notes on a socket: who opened a client's (actor.ts); that the hub itself ended a
- *  device's, so its close is not taken as the device going away. */
-export type Note = { actor?: string | null; ended?: boolean };
+ *  device's, so its close is not taken as the device going away; the hub's origin as a device
+ *  reached it, which a device signs when it registers its key (enroll/register-key.ts). */
+export type Note = { actor?: string | null; ended?: boolean; origin?: string };
 
 export class Sockets {
   constructor(private ctx: DurableObjectState) {}

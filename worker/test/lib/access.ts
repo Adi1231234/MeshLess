@@ -1,9 +1,18 @@
 // A stand-in for Cloudflare Access: its signing key, served where the hub fetches Access's keys,
 // and a signed-in person's token.
+import { env } from "cloudflare:test";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { vi } from "vitest";
+import worker from "../../src/index";
 
 export const ACCESS = { SITE_HOST: "site.example.com", ACCESS_TEAM: "https://team.example.com", ACCESS_AUD: "test-aud" };
+export const SITE = `https://${ACCESS.SITE_HOST}`;
+
+/** A request from the site's own page, by the person `token` signs in. */
+export const fromSite = (token: string, path: string, init: RequestInit = {}) =>
+  worker.fetch(new Request(`${SITE}${path}`, {
+    ...init, headers: { "Cf-Access-Jwt-Assertion": token, Origin: SITE, ...(init.headers as Record<string, string>) },
+  }), { ...env, ...ACCESS });
 
 /** Serves a new key as Access's, and gives a token signed with it. */
 export async function signedIn(): Promise<string> {

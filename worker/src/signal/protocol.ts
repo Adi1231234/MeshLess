@@ -33,8 +33,19 @@ export const CloseCode = {
   ended: 4001,
 } as const;
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+export const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** A device's message to the hub itself, `{"to": "hub", "type": <type>, ...}`; null for any other. */
+export function toHub(message: string | ArrayBuffer, type: string): Record<string, unknown> | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(typeof message === "string" ? message : new TextDecoder().decode(message));
+  } catch {
+    return null;
+  }
+  return isObject(value) && value.to === "hub" && value.type === type ? value : null;
+}
 
 const FIELD_CHECKS: Record<string, (value: unknown) => boolean> = {
   to: (v) => typeof v === "string",

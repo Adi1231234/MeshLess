@@ -15,7 +15,10 @@
   // The deploy's version, under which the site's files are kept by browsers (src/site/files.ts).
   "version_metadata": { "binding": "VERSION" },
   // The install scripts (../install), bundled as text into the installer the site hands out.
-  "rules": [{ "type": "Text", "globs": ["**/*.ps1"], "fallthrough": true }]
+  "rules": [{ "type": "Text", "globs": ["**/*.ps1"], "fallthrough": true }],
+  // Which installer "add a PC" hands out (src/installer/installer.ts): "code", with a one-time code
+  // for the PC's token, or "approval", with no secret: the PC asks to join and the site approves it.
+  "vars": { "INSTALLER": "code" }
   // Secrets (wrangler secret put): CLIENT_TOKEN; for the site SITE_HOST, ACCESS_TEAM, ACCESS_AUD
   // (kept out of this public repo); for "add a PC" DEVICE_HUB and ADMIN_KEY; optionally
   // TURN_KEY_ID + TURN_KEY_TOKEN, with TURN_ACCOUNT_ID + TURN_USAGE_TOKEN to stop it before the

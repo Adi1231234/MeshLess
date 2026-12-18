@@ -115,7 +115,8 @@ upgrade) also an `Origin` of the site's own address, else `403`: Access's sign-i
 
 ## Adding a PC by approval
 
-Planned, being built: no part does this yet.
+Being built: the hub does its part; the site's side and the pipe's are still to come, and the
+installer still serves the variant with a code (`INSTALLER` is `code`, `worker/wrangler.jsonc`).
 
 A PC can join with no secret in its installer: its service makes its own device key, asks the
 hub to join, and the site's person approves or rejects it. From then on it signs in with the key;
@@ -155,8 +156,8 @@ the public IP (`CF-Connecting-IP`) from the request itself.
   else `429`. Logged as `enroll.requested`.
 
 The socket only waits: the hub passes nothing to it or from it (no signaling, no sessions), and
-it is no device. The hub sends on it `{"from": "hub", "type": "pending", "request"}` on open, then
-one answer, the moment there is one:
+it is no device. The hub sends on it `{"from": "hub", "type": "pending", "request"}` on open,
+`request` being the request's id, then one answer, the moment there is one:
 
 - `{"from": "hub", "type": "approved", "id"}` and close `1000`: the PC keeps `id` in `pipe.json`
   and connects to `/ws/device` with its key at once.
@@ -181,10 +182,11 @@ Only on the site's address (Cloudflare Access and the site's `Origin`).
   request's key and with no token: its id is made free from the computer's name as
   `POST /api/devices` makes one, its name is `name` or else the computer's name. Answers the
   device as `GET /api/devices` lists it, and tells the PC at once. `409` with
-  `{"error": "confirm", "shared"}` when `shared` is not empty and `confirm` is not `true`; `404`
-  for no such request.
-- `POST /api/enroll/reject?id=<request>`: deletes the request and tells the PC; `404` for no such
-  request. A PC that asks again later is a new request.
+  `{"error": "confirm", "shared"}` when `shared` is not empty and `confirm` is not `true`, and
+  `409` when the key already belongs to a device; `404` for no such request.
+- `POST /api/enroll/reject?id=<request>`: deletes the request and tells the PC; answers
+  `{"id", "rejected": true}`, `404` for no such request. A PC that asks again later is a new
+  request.
 
 ### Moving a device with a token to its key
 
