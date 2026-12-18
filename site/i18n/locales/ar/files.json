@@ -4,7 +4,6 @@
     "title": "ملفات {{name}}",
     "back": "رجوع",
     "where": "أين أنت الآن",
-    "drive": "القرص",
     "driveFree": "{{drive}} ({{free}} متاحة)",
     "upload": "رفع ملفات",
     "uploadFolder": "رفع مجلد",
@@ -19,7 +18,6 @@
     "loading": "جارٍ التحميل...",
     "empty": "هذا المجلد فارغ",
     "failed": "تعذر فتح هذا المجلد: {{reason}}",
-    "drop": "اسحب الملفات أو المجلدات إلى هنا لرفعها إلى هذا المجلد",
     "column": {
       "name": "الاسم",
       "size": "الحجم",
@@ -29,7 +27,10 @@
     "menu": {
       "download": "تنزيل",
       "rename": "إعادة تسمية",
-      "delete": "حذف"
+      "delete": "حذف",
+      "open": "فتح",
+      "one": "{{name}}",
+      "folder": "هذا المجلد"
     },
     "rename": {
       "title": "إعادة تسمية {{name}}",
@@ -45,7 +46,13 @@
       "fileText": "يُحذف الملف من الكمبيوتر ولا يُنقل إلى سلة المحذوفات.",
       "folderText": "يُحذف المجلد وكل ما فيه من الكمبيوتر ولا يُنقل إلى سلة المحذوفات.",
       "linkText": "يُحذف الاختصار وحده: يبقى ما يؤدي إليه كما هو.",
-      "confirm": "حذف"
+      "confirm": "حذف",
+      "manyTitle_one": "حذف عنصر واحد؟",
+      "manyTitle_two": "حذف عنصرين؟",
+      "manyTitle_few": "حذف {{count}} عناصر؟",
+      "manyTitle_many": "حذف {{count}} عنصرًا؟",
+      "manyTitle_other": "حذف {{count}} عنصر؟",
+      "manyText": "تُحذف من الكمبيوتر ولا تُنقل إلى سلة المحذوفات. تُحذف المجلدات مع كل ما بداخلها."
     },
     "replace": {
       "title_zero": "{{count}} منها موجودة هنا بالفعل",
@@ -61,19 +68,23 @@
     "transfer": {
       "list": "عمليات النقل",
       "upload": "جارٍ رفع {{name}}",
-      "uploadMany_zero": "جارٍ رفع {{count}} عنصر",
-      "uploadMany_one": "جارٍ رفع عنصر واحد",
-      "uploadMany_two": "جارٍ رفع عنصرين",
-      "uploadMany_few": "جارٍ رفع {{count}} عناصر",
-      "uploadMany_many": "جارٍ رفع {{count}} عنصرًا",
-      "uploadMany_other": "جارٍ رفع {{count}} عنصر",
       "download": "جارٍ تنزيل {{name}}",
       "progress": "{{done}} من {{total}}",
       "done": "اكتمل",
       "cancelled": "أُلغي",
       "failed": "لم ينجح ذلك: {{reason}}",
-      "cancel": "إلغاء",
-      "dismiss": "إغلاق"
+      "cancel": "إلغاء {{name}}",
+      "dismiss": "إزالة {{name}} من القائمة",
+      "clear": "مسح المنتهية",
+      "fold": "إظهار القائمة أو إخفاؤها",
+      "waiting": "في الانتظار...",
+      "left_zero": "انتهى الكل",
+      "left_one": "واحد قيد النقل",
+      "left_two": "اثنان قيد النقل",
+      "left_few": "{{count}} قيد النقل",
+      "left_many": "{{count}} قيد النقل",
+      "left_other": "{{count}} قيد النقل",
+      "rate": "{{done}} من {{total}}، {{speed}}، متبقٍ {{left}}"
     },
     "error": {
       "missing": "لم يعد موجودًا هناك",
@@ -82,6 +93,37 @@
       "badName": "لا يمكن أن يحتوي الاسم على \\ / : * ? \" < > |، ولا أن ينتهي بنقطة أو مسافة",
       "lost": "انقطع الاتصال بالكمبيوتر",
       "other": "{{reason}}"
-    }
+    },
+    "actions": "إجراءات",
+    "up": "مجلد واحد للأعلى",
+    "select": {
+      "none": "إلغاء التحديد",
+      "all": "تحديد الكل",
+      "one": "تحديد {{name}}"
+    },
+    "chosen_zero": "لم يُحدَّد شيء",
+    "chosen_one": "عنصر واحد محدد",
+    "chosen_two": "عنصران محددان",
+    "chosen_few": "{{count}} عناصر محددة",
+    "chosen_many": "{{count}} عنصرًا محددًا",
+    "chosen_other": "{{count}} عنصر محدد",
+    "chosenSize_one": "عنصر واحد محدد، {{size}}",
+    "chosenSize_two": "عنصران محددان، {{size}}",
+    "chosenSize_few": "{{count}} عناصر محددة، {{size}}",
+    "chosenSize_many": "{{count}} عنصرًا محددًا، {{size}}",
+    "chosenSize_other": "{{count}} عنصر محدد، {{size}}",
+    "summary_zero": "لا عناصر",
+    "summary_one": "عنصر واحد",
+    "summary_two": "عنصران",
+    "summary_few": "{{count}} عناصر",
+    "summary_many": "{{count}} عنصرًا",
+    "summary_other": "{{count}} عنصر",
+    "free": "{{free}} متاحة في {{drive}}",
+    "driveName": "محرك الأقراص {{drive}}",
+    "drives": "محرك الأقراص {{drive}}، لاختيار محرك آخر",
+    "drivesTitle": "محركات الأقراص",
+    "dropInto": "أفلِت هنا للرفع إلى {{folder}}",
+    "emptyHint": "اسحب الملفات إلى هنا، أو ارفعها بالزر.",
+    "newFolderName": "مجلد جديد"
   }
 }

@@ -4,7 +4,6 @@
     "title": "Files of {{name}}",
     "back": "Back",
     "where": "Where you are",
-    "drive": "Drive",
     "driveFree": "{{drive}} ({{free}} free)",
     "upload": "Upload files",
     "uploadFolder": "Upload a folder",
@@ -19,7 +18,6 @@
     "loading": "Loading...",
     "empty": "This folder is empty",
     "failed": "Could not open this folder: {{reason}}",
-    "drop": "Drop files or folders here to upload them to this folder",
     "column": {
       "name": "Name",
       "size": "Size",
@@ -29,7 +27,10 @@
     "menu": {
       "download": "Download",
       "rename": "Rename",
-      "delete": "Delete"
+      "delete": "Delete",
+      "open": "Open",
+      "one": "{{name}}",
+      "folder": "This folder"
     },
     "rename": {
       "title": "Rename {{name}}",
@@ -45,7 +46,10 @@
       "fileText": "The file is deleted from the computer, not moved to its Recycle Bin.",
       "folderText": "The folder and everything in it are deleted from the computer, not moved to its Recycle Bin.",
       "linkText": "Only the link is deleted: what it leads to stays as it is.",
-      "confirm": "Delete"
+      "confirm": "Delete",
+      "manyTitle_one": "Delete {{count}} item?",
+      "manyTitle_other": "Delete {{count}} items?",
+      "manyText": "They are deleted from the computer and do not go to its Recycle Bin. Folders go with everything inside them."
     },
     "replace": {
       "title_one": "{{name}} is already here",
@@ -57,15 +61,20 @@
     "transfer": {
       "list": "Transfers",
       "upload": "Uploading {{name}}",
-      "uploadMany_one": "Uploading {{count}} item",
-      "uploadMany_other": "Uploading {{count}} items",
       "download": "Downloading {{name}}",
       "progress": "{{done}} of {{total}}",
       "done": "Done",
       "cancelled": "Cancelled",
       "failed": "It did not work: {{reason}}",
-      "cancel": "Cancel",
-      "dismiss": "Close"
+      "cancel": "Cancel {{name}}",
+      "dismiss": "Remove {{name}} from the list",
+      "clear": "Clear finished",
+      "fold": "Show or hide the list",
+      "waiting": "Waiting...",
+      "left_zero": "All finished",
+      "left_one": "{{count}} in progress",
+      "left_other": "{{count}} in progress",
+      "rate": "{{done}} of {{total}}, {{speed}}, {{left}} left"
     },
     "error": {
       "missing": "it is not there (anymore)",
@@ -74,6 +83,28 @@
       "badName": "a name cannot hold \\ / : * ? \" < > |, nor end with a dot or a space",
       "lost": "the connection to the computer ended",
       "other": "{{reason}}"
-    }
+    },
+    "actions": "Actions",
+    "up": "Up one folder",
+    "select": {
+      "none": "Clear selection",
+      "all": "Select all",
+      "one": "Select {{name}}"
+    },
+    "chosen_zero": "Nothing selected",
+    "chosen_one": "{{count}} selected",
+    "chosen_other": "{{count}} selected",
+    "chosenSize_one": "{{count}} item selected, {{size}}",
+    "chosenSize_other": "{{count}} items selected, {{size}}",
+    "summary_zero": "No items",
+    "summary_one": "{{count}} item",
+    "summary_other": "{{count}} items",
+    "free": "{{free}} free on {{drive}}",
+    "driveName": "Drive {{drive}}",
+    "drives": "Drive {{drive}}, choose another drive",
+    "drivesTitle": "Drives",
+    "dropInto": "Drop to upload into {{folder}}",
+    "emptyHint": "Drag files here, or upload them with the button.",
+    "newFolderName": "New folder"
   }
 }

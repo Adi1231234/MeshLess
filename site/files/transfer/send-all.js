@@ -5,7 +5,7 @@ import { child, foldersOf } from "../browse/path.js";
 import { upload } from "../sftp/upload.js";
 import { pool } from "./pool.js";
 
-const FILES_AT_ONCE = 4;
+export const FILES_AT_ONCE = 4;
 
 async function makeFolder(client, path) {
   try {
@@ -19,8 +19,9 @@ async function makeFolder(client, path) {
 const under = (folder, relative) => relative.split("/").reduce(child, folder);
 
 /** Uploads `items` ([{file, path}], `path` relative with "/", "a/b.txt") and the empty folders
- *  `folders` (relative paths too) into `folder`. */
-export async function sendAll(client, folder, { items, folders = [] }, { signal, onProgress } = {}) {
+ *  `folders` (relative paths too) into `folder`, `atOnce` files at a time. */
+export async function sendAll(client, folder, { items, folders = [] }, options = {}) {
+  const { signal, onProgress, atOnce = FILES_AT_ONCE } = options;
   const made = new Set([...folders.flatMap((path) => [...foldersOf(path), path]), ...items.flatMap(({ path }) => foldersOf(path))]);
   const depth = (path) => path.split("/").length;
   for (const path of [...made].sort((a, b) => depth(a) - depth(b))) {
@@ -29,7 +30,7 @@ export async function sendAll(client, folder, { items, folders = [] }, { signal,
   }
   const done = new Map(); // each file's bytes so far
   const report = () => onProgress?.([...done.values()].reduce((sum, bytes) => sum + bytes, 0));
-  await pool(items, FILES_AT_ONCE, ({ file, path }) => upload(client, file, under(folder, path), {
+  await pool(items, atOnce, ({ file, path }) => upload(client, file, under(folder, path), {
     signal,
     onProgress: (bytes) => {
       done.set(path, bytes);

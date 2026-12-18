@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { FakePc } from "../sftp/fake-pc.test.js";
-import { nameProblem, takenBy } from "./names.js";
+import { freeName, nameProblem, stemOf, takenBy } from "./names.js";
 import { removeTree } from "./remove-tree.js";
 
 const entries = [{ name: "Report.txt" }, { name: "Old" }];
@@ -18,6 +18,20 @@ test("a name already in the folder is refused in any case, but an entry may chan
   assert.equal(nameProblem("report.TXT", entries), "files.error.exists");
   assert.equal(nameProblem("report.txt", entries, entries[0]), null);
   assert.deepEqual(takenBy(["old", "new"], entries), [entries[1]]);
+});
+
+test("a new folder's name is one the folder does not hold yet", () => {
+  assert.equal(freeName("New folder", entries), "New folder");
+  const held = [{ name: "new FOLDER" }, { name: "New folder (2)" }];
+  assert.equal(freeName("New folder", held), "New folder (3)");
+  assert.equal(freeName("report.pdf", [{ name: "Report.pdf" }], false), "report (2).pdf");
+});
+
+test("a rename starts with the name selected up to its extension", () => {
+  assert.deepEqual(stemOf({ name: "report.final.pdf" }), [0, 12]);
+  assert.deepEqual(stemOf({ name: ".gitignore" }), [0, 10]);
+  assert.deepEqual(stemOf({ name: "noext" }), [0, 5]);
+  assert.deepEqual(stemOf({ name: "v1.2", dir: true }), [0, 4]);
 });
 
 test("a folder is deleted with everything in it; a file alone", async () => {

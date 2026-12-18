@@ -1,14 +1,22 @@
-// Where a download goes. Where the browser lets the page write a file (showSaveFilePicker, on a
-// computer's Chrome or Edge) the person picks it and the bytes go straight there, so a file of
-// any size is never held here. Elsewhere (a phone, Firefox, Safari) they are kept until the end
-// and handed to the browser's own download as one Blob.
+// Where downloads go. Where the browser lets the page write files (Chrome or Edge on a computer)
+// the person picks where, a file or, for several, a folder, and the bytes go straight there, so a
+// file of any size is never held here; in a folder each keeps its name unless one is there, as
+// "report (2).pdf". Elsewhere (a phone, Firefox, Safari) each is kept until its end and handed to
+// the browser's own download as one Blob.
+import { freeName } from "../edit/names.js";
 
-function picked(handle) {
-  const writing = handle.createWritable();
+// A file written once its first bytes come, so one cancelled while waiting leaves nothing.
+function written(open, drop = async () => {}) {
+  let writing = null;
+  const stream = () => (writing ??= open());
   return {
-    write: async (bytes) => (await writing).write(bytes),
-    close: async () => (await writing).close(),
-    abort: async () => (await writing).abort(), // the file is left as it was before
+    write: async (bytes) => (await stream()).write(bytes),
+    close: async () => (await stream()).close(),
+    abort: async () => {
+      if (!writing) return;
+      await (await writing).abort(); // a picked file is left as it was before
+      await drop();
+    },
   };
 }
 
@@ -26,14 +34,30 @@ function kept(name) {
   };
 }
 
-/** Resolves with {write, close, abort} for a file named `name`, or null when the person closed
- *  the picker. Called in the click itself: the browser opens its picker only for one. */
-export async function saveTo(name) {
-  if (!window.showSaveFilePicker) return kept(name);
+async function intoFolder(names) {
+  const folder = await showDirectoryPicker({ mode: "readwrite" });
+  const held = [];
+  for await (const name of folder.keys()) held.push({ name });
+  return names.map((name) => {
+    const free = freeName(name, held, false);
+    held.push({ name: free });
+    const open = async () => (await folder.getFileHandle(free, { create: true })).createWritable();
+    return written(open, () => folder.removeEntry(free));
+  });
+}
+
+/** Resolves with a {write, close, abort} for each of the files `names`, or null when the person
+ *  closed the picker. Called in the click itself: the browser opens its picker only for one. */
+export async function saveAll(names) {
   try {
-    return picked(await showSaveFilePicker({ suggestedName: name }));
+    if (names.length === 1 && window.showSaveFilePicker) {
+      const handle = await showSaveFilePicker({ suggestedName: names[0] });
+      return [written(() => handle.createWritable())];
+    }
+    if (names.length > 1 && window.showDirectoryPicker) return await intoFolder(names);
   } catch (error) {
     if (error.name === "AbortError") return null;
     throw error;
   }
+  return names.map(kept);
 }

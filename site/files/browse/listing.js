@@ -1,30 +1,21 @@
-// A folder's entries as table rows, in the order picked in the table's head: a column's button
-// sorts by it, and again the other way (aria-sort says which). A folder's name opens it, a
-// file's downloads it, and each row's "more" button offers the rest (edit/item-menu.js).
+// A folder's entries as the table's rows, in the order picked in the table's head: a column's
+// button sorts by it, and again the other way (aria-sort says which). A name starts A to Z, a
+// size and a date the largest and newest first, as a computer's file manager does.
 import { i18next } from "../../i18n/i18next.js";
-import { setLabel } from "../../i18n/text.js";
 import { $ } from "../../lib/dom.js";
-import { date, size } from "./format.js";
+import { rowOf } from "./row.js";
 import { sorted } from "./sort.js";
 
 const order = { by: "name", descending: false };
 let shown = [];
-let handlers = null;
+let drawn = () => {};
 
-function row(entry) {
-  const item = $("files-row").content.firstElementChild.cloneNode(true);
-  const open = item.querySelector(".entry");
-  open.querySelector("use").setAttribute("href", entry.dir ? "#i-folder" : "#i-file");
-  open.querySelector(".name").textContent = entry.name;
-  open.onclick = () => handlers.onOpen(entry);
-  item.classList.toggle("dir", entry.dir);
-  item.querySelector(".size").textContent = entry.dir ? "" : size(entry.size);
-  item.querySelector(".date").textContent = entry.mtime ? date(entry.mtime) : "";
-  const more = item.querySelector(".more");
-  setLabel(more, "files.actionsFor", { name: entry.name });
-  more.onclick = () => handlers.onMenu(entry);
-  return item;
-}
+/** The entries on show, in their order. */
+export const shownEntries = () => shown;
+
+/** The entry on show named `name`, and its row. */
+export const entryNamed = (name) => shown.find((entry) => entry.name === name);
+export const rowNamed = (name) => $("files-entries").querySelector(`tr[data-name="${CSS.escape(name)}"]`);
 
 function showOrder() {
   for (const head of $("files-table").querySelectorAll("th[data-sort]")) {
@@ -34,23 +25,24 @@ function showOrder() {
   }
 }
 
-/** Shows `entries` ({name, size, mtime, dir}) in the order picked. A row that had the focus
- *  passes it to the first row, so the keyboard stays in the table. */
+/** Shows `entries` ({name, size, mtime, dir}) in the order picked. */
 export function showEntries(entries) {
-  shown = entries;
   const body = $("files-entries");
-  const focused = body.contains(document.activeElement);
-  body.replaceChildren(...sorted(entries, order, i18next.resolvedLanguage).map(row));
-  if (focused) body.querySelector(".entry")?.focus();
+  const focused = body.contains(document.activeElement); // the rows drawn again, it goes back to one
+  shown = sorted(entries, order, i18next.resolvedLanguage);
+  body.replaceChildren(...shown.map(rowOf));
+  drawn(focused);
 }
 
-/** `onOpen(entry)` for an entry's name, `onMenu(entry)` for its "more" button. */
-export function setupListing(onOpen, onMenu) {
-  handlers = { onOpen, onMenu };
+/** `onDrawn(focused)` after each drawing, so the selection is shown again on the new rows and the
+ *  focus, when a row had it, goes back to one. */
+export function setupListing(onDrawn) {
+  drawn = onDrawn;
   for (const head of $("files-table").querySelectorAll("th[data-sort]")) {
     head.querySelector("button").onclick = () => {
-      order.descending = order.by === head.dataset.sort && !order.descending;
-      order.by = head.dataset.sort;
+      const by = head.dataset.sort;
+      order.descending = order.by === by ? !order.descending : by !== "name";
+      order.by = by;
       showOrder();
       showEntries(shown);
     };

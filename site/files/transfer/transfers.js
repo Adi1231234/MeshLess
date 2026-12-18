@@ -1,68 +1,87 @@
-// The transfers on their way, one row each in the view's panel: what goes where, how much of it is
-// there, and a Cancel button. A finished or cancelled one goes after a few seconds; a failed one
-// stays with the reason until it is closed. Leaving the view cancels them all.
+// The transfers panel: one row (row.js) for each file or folder on its way, which stays once over,
+// done or not, until it is closed or the finished ones are cleared, so what happened can be seen.
+// Its header says how many are left and folds it away. Leaving the view cancels them all.
 import { setText } from "../../i18n/text.js";
 import { $ } from "../../lib/dom.js";
 import { filesReason } from "../explain.js";
-import { size } from "../browse/format.js";
+import { transferRow } from "./row.js";
 
-const GONE_AFTER = 4000;
+const panel = $("files-transfers");
+const list = $("files-transfers-list");
+const fold = $("files-transfers-fold");
 const running = new Set(); // each transfer's AbortController
 
-function progress(row, total) {
-  let bytes = 0;
-  let drawing = false;
-  const draw = () => {
-    drawing = false;
-    if (row.dataset.state) return; // over meanwhile
-    row.querySelector("progress").value = total ? bytes / total : 1;
-    setText(row.querySelector(".amount"), "files.transfer.progress", { done: size(bytes), total: size(total) });
-  };
-  draw();
-  return (now) => { // drawn at most once a frame, however often the bytes move
-    bytes = now;
-    if (drawing) return;
-    drawing = true;
-    requestAnimationFrame(draw);
-  };
+const isOver = (row) => !["waiting", "running"].includes(row.dataset.state);
+
+function update() {
+  const rows = [...list.children];
+  const left = rows.filter((row) => !isOver(row)).length;
+  panel.hidden = !rows.length;
+  setText($("files-transfers-left"), "files.transfer.left", { count: left });
+  $("files-transfers-clear").hidden = rows.length === left;
 }
 
-function finish(row, text, stays) {
-  row.querySelector("progress").remove();
-  row.dataset.state = stays ? "failed" : "done";
-  setText(row.querySelector(".amount"), ...text);
-  const button = row.querySelector("button");
-  setText(button.querySelector(".label"), "files.transfer.dismiss");
-  button.onclick = () => row.remove();
-  if (!stays) setTimeout(() => row.remove(), GONE_AFTER);
+// Rows taken away keep the focus in the panel if what they took had it (`had`), on `next`'s button
+// or else the fold; with the panel gone it goes back to the folder.
+function removeRows(rows, had, next) {
+  rows.forEach((row) => row.remove());
+  update();
+  if (!had) return;
+  if (!panel.hidden) return (next?.isConnected ? next.querySelector("button") : fold).focus();
+  ($("files-entries").querySelector('tr[tabindex="0"]') ?? $("files-upload")).focus();
 }
 
-/** Shows a transfer called `what` ([key, values]) of `total` bytes while `work(signal,
- *  onProgress)` runs; resolves true once it has succeeded. */
-export async function track(what, total, work) {
-  const row = $("files-transfer").content.firstElementChild.cloneNode(true);
-  setText(row.querySelector(".what"), ...what);
+function setFolded(folded) {
+  panel.toggleAttribute("data-folded", folded);
+  fold.setAttribute("aria-expanded", !folded);
+}
+
+/** A transfer called `what` ([key, {name}]) of `total` bytes, waiting in the panel: {signal,
+ *  run(work)}; `run` starts `work(signal, onProgress)` and resolves true once it has succeeded. */
+export function queue(what, total, icon) {
   const stop = new AbortController();
-  const button = row.querySelector("button");
-  setText(button.querySelector(".label"), "files.transfer.cancel");
-  button.onclick = () => stop.abort();
-  $("files-transfers").append(row);
-  running.add(stop);
-  try {
-    await work(stop.signal, progress(row, total));
-    finish(row, ["files.transfer.done"], false);
-    return true;
-  } catch (error) {
-    if (stop.signal.aborted) finish(row, ["files.transfer.cancelled"], false);
-    else finish(row, ["files.transfer.failed", { reason: filesReason(error) }], true);
-    return false;
-  } finally {
+  const { row, progress, over, button } = transferRow(what, total, icon);
+  const end = (state, text) => {
+    over(state, text);
     running.delete(stop);
-  }
+    button.onclick = () => removeRows([row], row.contains(document.activeElement), row.nextElementSibling ?? row.previousElementSibling);
+    update();
+  };
+  button.onclick = () => stop.abort();
+  stop.signal.onabort = () => row.dataset.state === "waiting" && end("cancelled", ["files.transfer.cancelled"]);
+  list.append(row);
+  running.add(stop);
+  setFolded(false);
+  update();
+  const run = async (work) => {
+    if (stop.signal.aborted) return false;
+    progress(0);
+    try {
+      await work(stop.signal, progress);
+      end("done", ["files.transfer.done"]);
+      return true;
+    } catch (error) {
+      if (stop.signal.aborted) end("cancelled", ["files.transfer.cancelled"]);
+      else end("failed", ["files.transfer.failed", { reason: filesReason(error) }]);
+      return false;
+    }
+  };
+  return { signal: stop.signal, run };
 }
 
-/** Cancels every transfer, and clears the panel of the ones over. */
+/** Cancels every transfer, and empties the panel. */
 export function cancelAll() {
   running.forEach((stop) => stop.abort());
-  $("files-transfers").replaceChildren();
+  list.replaceChildren();
+  update();
 }
+
+$("files-transfers-clear").onclick = () => {
+  const had = $("files-transfers-clear") === document.activeElement; // it goes with them
+  removeRows([...list.children].filter(isOver), had);
+};
+fold.onclick = () => setFolded(!panel.hasAttribute("data-folded"));
+
+// The list keeps room at its end as tall as the panel, so its last rows scroll out from under it.
+const room = () => $("files").style.setProperty("--transfers-room", `${panel.offsetHeight}px`);
+new ResizeObserver(room).observe(panel);

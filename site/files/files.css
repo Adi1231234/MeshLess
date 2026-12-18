@@ -1,97 +1,113 @@
-/* The files view: where it is (drive and the way down), the folder's entries as a table, and the
-   transfers in a panel of their own. A phone shows each entry as two lines. */
+/* The files view, laid out as a computer's file manager: a bar with the title and the actions, a
+   line with where the folder is, the folder's pane filling the rest of the screen and scrolling on
+   its own, and a line of totals. On a phone the actions are a bar at the bottom. The table itself
+   is browse/table.css. */
 body:not([data-view="files"]) #files, body[data-view="files"] #list { display: none; }
-
-#files h1 { margin-bottom: 14px; overflow-wrap: anywhere; }
+body[data-view="files"] { height: 100dvh; overflow: hidden; overscroll-behavior: none; }
+#files { position: relative; height: 100dvh; display: flex; flex-direction: column; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Until it is connected only the status (and Try again after a failure) shows. */
-#files:not([data-state="ready"]) :is(.files-where, #files-table, .files-drop) { display: none; }
-#files:not([data-state="failed"], [data-state="lost"]) #files-retry { display: none; }
-#files-status { margin: 0 0 12px; color: var(--color-muted); }
-#files-status:empty { display: none; }
-#files-retry { margin-bottom: 12px; }
-
-.files-where { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 14px; }
-#files-crumbs { display: flex; align-items: center; flex-wrap: wrap; min-width: 0; margin: 0; padding: 0; list-style: none; }
-#files-crumbs li { display: flex; align-items: center; min-width: 0; }
-#files-crumbs .i { width: 16px; height: 16px; color: var(--color-muted); }
-#files-crumbs :is(button, span) {
-  min-height: var(--tap); display: inline-flex; align-items: center; padding: 0 8px; border: 0;
-  border-radius: 10px; overflow-wrap: anywhere; font: inherit; color: var(--color-accent); background: none;
+.files-top { display: flex; align-items: center; gap: 10px; padding-block: 8px 12px; }
+#files-title {
+  flex: 0 1 auto; min-width: 0; margin: 0; font-size: 21px; line-height: 1.3;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext;
 }
+.files-actions { display: flex; align-items: center; margin-inline-start: auto; }
+.files-group { display: flex; align-items: center; gap: 8px; }
+.files-chosen { display: none; align-items: center; gap: 8px; }
+#files[data-chosen] .files-default { display: none; }
+#files[data-chosen] .files-chosen { display: flex; }
+#files-count { padding-inline: 4px 8px; font-weight: 600; white-space: nowrap; }
+
+/* Where the folder is: Up, the way down from the drive in one line that scrolls, and Refresh. */
+.files-where { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+#files-crumbs {
+  flex: 1; min-width: 0; height: var(--tap); display: flex; align-items: center; margin: 0; padding: 0 4px;
+  list-style: none; overflow-x: auto; scrollbar-width: none;
+  border: 1px solid var(--color-border); border-radius: var(--radius-small); background: var(--glass);
+}
+#files-crumbs li { flex: none; display: flex; align-items: center; }
+#files-crumbs li > .i { width: 16px; height: 16px; color: var(--color-faint); }
+#files-crumbs :is(button, span) {
+  max-width: 28ch; height: 34px; padding: 0 8px; border: 0; border-radius: 10px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: inherit; line-height: 34px; color: var(--color-muted); background: none;
+}
+#files-crumbs :is(button, span) .i { width: 18px; height: 18px; margin-inline-end: 6px; vertical-align: -4px; }
 #files-crumbs button { cursor: pointer; }
-#files-crumbs button:hover { text-decoration: underline; }
+#files-crumbs button:hover { color: var(--color-ink); background: var(--color-accent-soft); }
+#files-crumbs :focus-visible { outline-offset: -3px; }
 #files-crumbs [aria-current] { font-weight: 600; color: var(--color-ink); }
 
-#files-table {
-  width: 100%; border-spacing: 0; overflow: hidden;
+/* The folder's pane: the only part that scrolls, its scroll bar's room kept so nothing moves. */
+#files-pane {
+  flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: var(--color-faint) transparent;
   border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--glass);
   box-shadow: var(--shadow); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
-#files-table:has(tbody:empty) { display: none; }
-#files-table th { padding: 4px 6px 0; text-align: start; font-size: 14px; font-weight: 500; color: var(--color-muted); }
-#files-table th button {
-  min-height: var(--tap); display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border: 0;
-  border-radius: 10px; font: inherit; color: inherit; background: none; cursor: pointer;
-}
-#files-table th button:hover { color: var(--color-ink); }
-#files-table th .i { width: 16px; height: 16px; visibility: hidden; transition: rotate .2s var(--ease); }
-#files-table th[aria-sort] { color: var(--color-ink); }
-#files-table th[aria-sort] .i { visibility: visible; }
-#files-table th[aria-sort="descending"] .i { rotate: 180deg; }
-#files-table th:is([data-sort="size"], [data-sort="date"]) { width: 1%; white-space: nowrap; }
-#files-table th:last-child { width: 1%; }
 
-#files-entries td { padding: 0 6px; border-top: 1px solid var(--color-border); }
-#files-entries tr:hover { background: color-mix(in srgb, var(--color-accent-soft) 50%, transparent); }
-#files-entries :is(.size, .date) { padding-inline: 14px; white-space: nowrap; color: var(--color-muted); font-variant-numeric: tabular-nums; }
-.entry {
-  width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border: 0;
-  border-radius: 10px; font: inherit; text-align: start; color: var(--color-ink); background: none; cursor: pointer;
+/* A note in the pane when there is nothing to list: connecting, an empty folder, a failure. While
+   a folder loads it is only read out, the ghost rows showing after a moment. */
+#files-note {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 56px 20px;
+  text-align: center;
 }
-.entry .name { min-width: 0; overflow-wrap: anywhere; }
-.entry .i { color: var(--color-muted); }
-.dir .entry .i { color: var(--color-accent); }
+#files-note > .i {
+  width: 72px; height: 72px; padding: 18px; margin-bottom: 6px; border-radius: 50%;
+  color: var(--color-accent); background: var(--color-accent-soft);
+}
+#files:is([data-state="failed"], [data-state="lost"], [data-state="broken"]) #files-note > .i {
+  color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+}
+#files[data-state="connecting"] #files-note > .i { animation: pulse-soft 1.6s ease-in-out infinite; }
+#files-status { max-width: 46ch; margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+#files-hint { max-width: 46ch; margin: 0; color: var(--color-muted); }
+#files-hint:empty { display: none; }
+#files-note-action { margin-top: 10px; }
+#files[data-state="ready"] #files-note { display: none; }
+#files[data-state="loading"] #files-note {
+  position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%);
+}
 
-/* A phone: the column buttons in a row, then each entry's name over its size and date. */
+.files-ghosts { display: none; gap: 6px; padding: 52px 12px 12px; }
+#files[data-state="loading"] #files-table:has(tbody:empty) ~ .files-ghosts {
+  display: grid; animation: hold .2s step-end backwards;
+}
+.files-ghosts .ghost { height: 30px; border-radius: 8px; }
+.files-ghosts .ghost:nth-child(3n + 2) { width: 80%; }
+.files-ghosts .ghost:nth-child(3n) { width: 60%; }
+
+.files-foot {
+  display: flex; justify-content: space-between; gap: 12px; min-height: 30px; padding: 8px 6px 0;
+  font-size: 13px; color: var(--color-muted); font-variant-numeric: tabular-nums;
+}
+
+/* Files dragged over the view: all of it is the target, the folder they would go to named. */
+.files-drop {
+  position: absolute; inset: 8px; z-index: 6; display: none; place-content: center; justify-items: center; gap: 12px;
+  border: 3px dashed var(--color-accent); border-radius: var(--radius); pointer-events: none;
+  font-size: 18px; font-weight: 600; text-align: center; color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent-soft) 88%, transparent);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+.files-drop .i { width: 44px; height: 44px; }
+.files-drop p { margin: 0; padding-inline: 24px; overflow-wrap: anywhere; }
+#files[data-dragging] .files-drop { display: grid; animation: rise .2s var(--ease) both; }
+
+/* A phone: the actions at the bottom, within the thumb's reach, the pane ending above them. */
 @media (max-width: 760px) {
-  #files-table, #files-table :is(thead, tbody) { display: block; }
-  #files-table thead tr { display: flex; flex-wrap: wrap; }
-  #files-table th { width: auto !important; }
-  #files-table th:last-child { position: absolute; }
-  #files-entries tr {
-    display: grid; grid-template: "entry entry more" auto "size date more" auto / auto 1fr auto;
-    align-items: center; padding-block: 4px; border-top: 1px solid var(--color-border);
+  #files { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  #files-title { font-size: 19px; }
+  .files-actions {
+    position: fixed; inset-inline: 0; bottom: 0; z-index: 4; margin: 0;
+    padding: 10px max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    border-top: 1px solid var(--color-border); background: var(--color-card); box-shadow: var(--shadow);
   }
-  #files-entries td { padding: 0; border: 0; }
-  #files-entries td:first-child { grid-area: entry; }
-  #files-entries .size { grid-area: size; padding-inline: 48px 0; font-size: 13px; }
-  #files-entries .date { grid-area: date; padding-inline: 12px 0; font-size: 13px; }
-  #files-entries td:last-child { grid-area: more; }
-  .entry { min-height: 40px; padding-block: 2px; }
+  .files-actions > div, #files-on-chosen { flex: 1; }
+  .files-group .btn { flex: 1; }
+  .files-foot { padding-top: 6px; }
 }
 
-/* A drop of files from the computer: the whole view is its target. */
-#files[data-dragging] { outline: 3px dashed var(--color-accent); outline-offset: -4px; border-radius: var(--radius); }
-.files-drop { margin: 14px 0 0; text-align: center; font-size: 13px; color: var(--color-muted); }
-@media (pointer: coarse) { .files-drop { display: none; } }
-
-#files-transfers {
-  position: fixed; z-index: 5; display: grid; gap: 8px; margin: 0; padding: 0; list-style: none;
-  inset-inline-end: max(16px, env(safe-area-inset-right)); inset-block-end: max(16px, env(safe-area-inset-bottom));
-  width: min(380px, calc(100% - 32px));
-}
-#files-transfers:empty { display: none; }
-#files-transfers li {
-  display: grid; align-items: center; gap: 6px 12px; padding: 12px 14px;
-  grid-template: "what button" auto "progress button" auto "amount button" auto / 1fr auto;
-  border: 1px solid var(--color-border); border-radius: var(--radius-small); background: var(--color-card);
-  box-shadow: var(--shadow); animation: rise .3s var(--ease) both;
-}
-#files-transfers .what { grid-area: what; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
-#files-transfers progress { grid-area: progress; width: 100%; height: 6px; accent-color: var(--color-accent); }
-#files-transfers .amount { grid-area: amount; font-size: 13px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
-#files-transfers li[data-state="failed"] .amount { color: var(--color-danger); }
-#files-transfers li[data-state="done"] .amount { color: var(--color-success); }
-#files-transfers .btn { grid-area: button; }
+@keyframes hold { from { visibility: hidden; } }
+@keyframes pulse-soft { 50% { opacity: .55; } }

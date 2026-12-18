@@ -29,6 +29,9 @@
   <link rel="stylesheet" href="terminal/terminal.css">
   <link rel="stylesheet" href="tools/tools.css">
   <link rel="stylesheet" href="files/files.css">
+  <link rel="stylesheet" href="files/browse/table.css">
+  <link rel="stylesheet" href="files/menu/menu.css">
+  <link rel="stylesheet" href="files/transfer/transfers.css">
   <script src="theme/browser-bar.js"></script>
   <script type="importmap">{ "imports": { "novnc/": "https://cdn.jsdelivr.net/npm/@novnc/novnc@1.7.0/" } }</script>
   <script type="module" src="i18n/setup.js"></script>
@@ -52,38 +55,6 @@
     <ul id="devices" data-i18n-label="list.devices"></ul>
   </section>
 
-  <section id="files" data-state="connecting">
-    <header class="top">
-      <button id="files-back" class="btn compact" data-i18n-label="files.back"><svg class="i mirror"><use href="#i-back"/></svg><span class="label" data-i18n="files.back"></span></button>
-      <div class="tools">
-        <button id="files-upload" class="btn primary compact" data-ready data-i18n-label="files.upload"><svg class="i"><use href="#i-upload"/></svg><span class="label" data-i18n="files.upload"></span></button>
-        <button id="files-upload-folder" class="btn icon" data-ready data-i18n-label="files.uploadFolder"><svg class="i"><use href="#i-folder-up"/></svg></button>
-        <button id="files-mkdir" class="btn icon" data-ready data-i18n-label="files.newFolder"><svg class="i"><use href="#i-folder-plus"/></svg></button>
-        <button id="files-refresh" class="btn icon" data-ready data-i18n-label="files.refresh"><svg class="i"><use href="#i-refresh"/></svg></button>
-      </div>
-    </header>
-    <h1 id="files-title"></h1>
-    <nav class="files-where" data-i18n-label="files.where">
-      <label class="btn files-drive"><svg class="i"><use href="#i-drive"/></svg><select id="files-drive" data-ready data-i18n-label="files.drive"></select></label>
-      <ol id="files-crumbs"></ol>
-    </nav>
-    <p id="files-status" role="status"></p>
-    <button id="files-retry" class="btn primary" type="button"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="files.retry"></span></button>
-    <table id="files-table">
-      <thead><tr>
-        <th scope="col" data-sort="name"><button type="button"><span data-i18n="files.column.name"></span><svg class="i"><use href="#i-up"/></svg></button></th>
-        <th scope="col" data-sort="size"><button type="button"><span data-i18n="files.column.size"></span><svg class="i"><use href="#i-up"/></svg></button></th>
-        <th scope="col" data-sort="date"><button type="button"><span data-i18n="files.column.modified"></span><svg class="i"><use href="#i-up"/></svg></button></th>
-        <th scope="col"><span class="unseen" data-i18n="files.column.actions"></span></th>
-      </tr></thead>
-      <tbody id="files-entries"></tbody>
-    </table>
-    <p class="files-drop" data-i18n="files.drop" aria-hidden="true"></p>
-    <input id="files-pick" type="file" multiple hidden>
-    <input id="files-pick-folder" type="file" webkitdirectory hidden>
-    <ol id="files-transfers" data-i18n-label="files.transfer.list"></ol>
-  </section>
-
   <template id="card">
     <li><button class="card">
       <span class="tile"><svg class="i"><use href="#i-monitor"/></svg></span>
@@ -92,22 +63,5 @@
       <svg class="i go mirror"><use href="#i-go"/></svg>
     </button><button class="btn icon more" type="button"><svg class="i"><use href="#i-more"/></svg></button></li>
   </template>
-
-  <template id="files-row">
-    <tr><td><button class="entry" type="button"><svg class="i"><use/></svg><span class="name" dir="auto"></span></button></td>
-      <td class="size"></td><td class="date"></td>
-      <td><button class="btn icon more" type="button"><svg class="i"><use href="#i-more"/></svg></button></td></tr>
-  </template>
-
-  <template id="files-transfer">
-    <li><span class="what"></span><progress max="1" value="0"></progress><span class="amount"></span>
-      <button class="btn compact" type="button"><svg class="i"><use href="#i-close"/></svg><span class="label"></span></button></li>
-  </template>
-
-  <dialog id="files-menu" class="sheet" aria-labelledby="files-menu-title" closedby="any">
-    <h2 id="files-menu-title" dir="auto"></h2>
-    <div id="files-menu-actions" class="stack"></div>
-    <form method="dialog" class="stack"><button class="btn" data-i18n="common.close"></button></form>
-  </dialog>
 </body>
 </html>

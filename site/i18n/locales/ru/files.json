@@ -4,7 +4,6 @@
     "title": "Файлы {{name}}",
     "back": "Назад",
     "where": "Где вы сейчас",
-    "drive": "Диск",
     "driveFree": "{{drive}} (свободно {{free}})",
     "upload": "Загрузить файлы",
     "uploadFolder": "Загрузить папку",
@@ -19,7 +18,6 @@
     "loading": "Загрузка...",
     "empty": "Эта папка пуста",
     "failed": "Не удалось открыть эту папку: {{reason}}",
-    "drop": "Перетащите сюда файлы или папки, чтобы загрузить их в эту папку",
     "column": {
       "name": "Имя",
       "size": "Размер",
@@ -29,7 +27,10 @@
     "menu": {
       "download": "Скачать",
       "rename": "Переименовать",
-      "delete": "Удалить"
+      "delete": "Удалить",
+      "open": "Открыть",
+      "one": "{{name}}",
+      "folder": "Эта папка"
     },
     "rename": {
       "title": "Переименовать {{name}}",
@@ -45,7 +46,12 @@
       "fileText": "Файл удаляется с компьютера, а не перемещается в его корзину.",
       "folderText": "Папка и всё её содержимое удаляются с компьютера, а не перемещаются в его корзину.",
       "linkText": "Удаляется только ссылка: то, на что она ведёт, остаётся как есть.",
-      "confirm": "Удалить"
+      "confirm": "Удалить",
+      "manyTitle_one": "Удалить {{count}} элемент?",
+      "manyTitle_few": "Удалить {{count}} элемента?",
+      "manyTitle_many": "Удалить {{count}} элементов?",
+      "manyTitle_other": "Удалить {{count}} элемента?",
+      "manyText": "Они удаляются с компьютера, а не перемещаются в его корзину. Папки удаляются вместе со всем содержимым."
     },
     "replace": {
       "title_one": "{{name}} уже есть здесь",
@@ -59,17 +65,22 @@
     "transfer": {
       "list": "Передачи",
       "upload": "Загрузка {{name}}",
-      "uploadMany_one": "Загрузка {{count}} элемента",
-      "uploadMany_few": "Загрузка {{count}} элементов",
-      "uploadMany_many": "Загрузка {{count}} элементов",
-      "uploadMany_other": "Загрузка {{count}} элемента",
       "download": "Скачивание {{name}}",
       "progress": "{{done}} из {{total}}",
       "done": "Готово",
       "cancelled": "Отменено",
       "failed": "Не получилось: {{reason}}",
-      "cancel": "Отменить",
-      "dismiss": "Закрыть"
+      "cancel": "Отменить {{name}}",
+      "dismiss": "Убрать {{name}} из списка",
+      "clear": "Убрать завершённые",
+      "fold": "Показать или скрыть список",
+      "waiting": "Ожидание...",
+      "left_zero": "Всё завершено",
+      "left_one": "{{count}} в пути",
+      "left_few": "{{count}} в пути",
+      "left_many": "{{count}} в пути",
+      "left_other": "{{count}} в пути",
+      "rate": "{{done}} из {{total}}, {{speed}}, осталось {{left}}"
     },
     "error": {
       "missing": "этого там (больше) нет",
@@ -78,6 +89,34 @@
       "badName": "имя не может содержать \\ / : * ? \" < > | и заканчиваться точкой или пробелом",
       "lost": "связь с компьютером прервана",
       "other": "{{reason}}"
-    }
+    },
+    "actions": "Действия",
+    "up": "На папку выше",
+    "select": {
+      "none": "Снять выделение",
+      "all": "Выделить всё",
+      "one": "Выделить {{name}}"
+    },
+    "chosen_zero": "Ничего не выбрано",
+    "chosen_one": "Выбран {{count}} элемент",
+    "chosen_few": "Выбрано {{count}} элемента",
+    "chosen_many": "Выбрано {{count}} элементов",
+    "chosen_other": "Выбрано {{count}} элемента",
+    "chosenSize_one": "Выбран {{count}} элемент, {{size}}",
+    "chosenSize_few": "Выбрано {{count}} элемента, {{size}}",
+    "chosenSize_many": "Выбрано {{count}} элементов, {{size}}",
+    "chosenSize_other": "Выбрано {{count}} элемента, {{size}}",
+    "summary_zero": "Нет элементов",
+    "summary_one": "{{count}} элемент",
+    "summary_few": "{{count}} элемента",
+    "summary_many": "{{count}} элементов",
+    "summary_other": "{{count}} элемента",
+    "free": "Свободно {{free}} на {{drive}}",
+    "driveName": "Диск {{drive}}",
+    "drives": "Диск {{drive}}, выбрать другой диск",
+    "drivesTitle": "Диски",
+    "dropInto": "Отпустите, чтобы загрузить в {{folder}}",
+    "emptyHint": "Перетащите сюда файлы или загрузите их кнопкой.",
+    "newFolderName": "Новая папка"
   }
 }

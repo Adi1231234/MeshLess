@@ -2,8 +2,9 @@
 // own. The address names the view (lib/route.js): opening one adds a history entry, so the
 // phone's Back button returns to the list, Forward opens it again, and a reload shows it again.
 // The hub pushes the list each time it changes (list/live.js), so it is never asked for again.
-// The parts of the page this file looks into itself (lib/markup.js): the icons, and the screen's
-// and terminal's views, whose Back and menu buttons it wires below.
+// The parts of the page this file looks into itself (lib/markup.js): the icons, and the screen's,
+// terminal's and files' views, whose Back and menu buttons it wires below.
+import "./files/markup.js";
 import "./icons/markup.js";
 import "./screen/markup.js";
 import "./terminal/markup.js";
@@ -13,7 +14,18 @@ import { languageReady } from "./i18n/setup.js";
 import { setText } from "./i18n/text.js";
 import { $, showView } from "./lib/dom.js";
 import { revealPage } from "./lib/reveal.js";
-import { openedFromList, pushLog, pushScreen, replaceWithList, routedFiles, routedLog, routedPc, routedTerminal } from "./lib/route.js";
+import {
+  leaveToList,
+  openedFromList,
+  pushLog,
+  pushScreen,
+  replaceWithList,
+  routedFiles,
+  routedFolder,
+  routedLog,
+  routedPc,
+  routedTerminal,
+} from "./lib/route.js";
 import { listDevices, openablePc } from "./list/devices.js";
 import { watchDevices } from "./list/live.js";
 import { drawSkeleton } from "./list/skeleton.js";
@@ -68,7 +80,7 @@ async function showRoute() {
   }
   if (device && routedFiles()) {
     leavePc(await loadFiles());
-    return files.showFiles(device);
+    return files.showFiles(device, routedFolder());
   }
   if (device) {
     leavePc(await loadScreen());
@@ -87,7 +99,7 @@ function open(device) {
 
 // Back from a screen, a terminal, files or the log: to the view it was opened from, else the list.
 function backToList() {
-  if (openedFromList()) return history.back(); // popstate then shows the list
+  if (openedFromList()) return leaveToList(); // popstate then shows the list
   replaceWithList();
   showRoute();
 }
