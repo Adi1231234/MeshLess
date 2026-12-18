@@ -1,5 +1,6 @@
 // The enrolled devices, in the hub's own SQLite. Only a token's SHA-256 is kept; an empty one
-// matches no token, which is how a device's token is revoked while its record stays.
+// matches no token, which is how a device's token is revoked while its record stays. A device
+// that signs in with its own key (enroll/) has the key and an empty token.
 
 /** "removing": the site asked for MeshLess to be uninstalled from it, not yet done;
  *  "uninstalled": it was uninstalled on the PC itself, at `state_at`. */
@@ -8,16 +9,19 @@ type State = "removing" | "uninstalled";
  *  `disconnected_at`: when its last connection ended; null when the hub has not seen one end.
  *  `version`: the MeshLess version it said it runs when it last connected; null if it did not say.
  *  `claim_hash`, `claim_until`: its installer's one-time code (claim/claim.ts), until it is
- *  traded or the PC connects. */
+ *  traded or the PC connects.
+ *  `public_key`: its device key (enroll/sign.ts), one device's at most; null for a device with a token. */
 export type Device = {
   id: string; name: string; token_hash: string; state: State | null; state_at: number | null;
   connected_at: number | null; disconnected_at: number | null; version: string | null; claim_hash: string | null; claim_until: number | null;
+  public_key: string | null;
 };
 
 // Columns added after the table was first made: a hub made before them gets them empty, and each
 // device fills them in when it next connects. Never drop or rename one: the rows must stay.
 const ADDED_COLUMNS = {
   connected_at: "INTEGER", version: "TEXT", claim_hash: "TEXT", claim_until: "INTEGER", disconnected_at: "INTEGER",
+  public_key: "TEXT",
 };
 
 export class Registry {
@@ -28,6 +32,7 @@ export class Registry {
     for (const [column, type] of Object.entries(ADDED_COLUMNS)) {
       if (!columns.includes(column)) sql.exec(`ALTER TABLE devices ADD COLUMN ${column} ${type}`);
     }
+    sql.exec("CREATE UNIQUE INDEX IF NOT EXISTS devices_key ON devices (public_key)");
   }
 
   all(): Device[] {
@@ -38,9 +43,24 @@ export class Registry {
     return this.sql.exec<Device>("SELECT * FROM devices WHERE id = ?", id).toArray()[0];
   }
 
-  /** Adds a device, or gives an existing one a new name and token and clears the rest of its record. */
+  /** Adds a device, or gives an existing one a new name and token and clears the rest of its record
+   *  (its key with it). */
   put(id: string, name: string, tokenHash: string): void {
     this.sql.exec("INSERT OR REPLACE INTO devices (id, name, token_hash) VALUES (?, ?, ?)", id, name, tokenHash);
+  }
+
+  /** Adds a device that signs in with `key`, under an id no device has. */
+  putWithKey(id: string, name: string, key: string): void {
+    this.sql.exec("INSERT INTO devices (id, name, token_hash, public_key) VALUES (?, ?, '', ?)", id, name, key);
+  }
+
+  byKey(key: string): Device | undefined {
+    return this.sql.exec<Device>("SELECT * FROM devices WHERE public_key = ?", key).toArray()[0];
+  }
+
+  /** It signs in with `key` from now on, and no more with its token. */
+  setKey(id: string, key: string): void {
+    this.sql.exec("UPDATE devices SET public_key = ?, token_hash = '' WHERE id = ?", key, id);
   }
 
   /** False when there is no such device. */
@@ -82,9 +102,10 @@ export class Registry {
     this.sql.exec("UPDATE devices SET state = ?, state_at = ? WHERE id = ?", state, state && Date.now(), id);
   }
 
-  /** Keeps the record, marked with the time, and revokes its token. */
+  /** Keeps the record, marked with the time, and revokes its token or key. */
   markUninstalled(id: string): void {
-    this.sql.exec("UPDATE devices SET state = 'uninstalled', state_at = ?, token_hash = '' WHERE id = ?", Date.now(), id);
+    this.sql.exec("UPDATE devices SET state = 'uninstalled', state_at = ?, token_hash = '', public_key = NULL " +
+      "WHERE id = ?", Date.now(), id);
   }
 
   /** False when there is no such device. */

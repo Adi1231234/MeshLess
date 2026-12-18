@@ -26,7 +26,7 @@ export async function connectDevice(id: string, token: string): Promise<WebSocke
 export function listen(ws: WebSocket): string[] {
   const got: string[] = [];
   ws.accept();
-  ws.addEventListener("message", (event) => got.push(String(event.data)));
+  ws.addEventListener("message", (event) => { got.push(String(event.data)); });
   return got;
 }
 

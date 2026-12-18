@@ -1,7 +1,9 @@
 // A new PC from the site end to end, on the hub's own address: the installer carries a code, never
-// a token; the code buys the PC's token; once the PC has connected the code is dead.
-import { SELF } from "cloudflare:test";
+// a token; the code buys the PC's token; once the PC has connected the code is dead. Or, with
+// INSTALLER "approval", it carries no secret at all and the PC asks to join.
+import { env, SELF } from "cloudflare:test";
 import { expect, it } from "vitest";
+import worker from "../src/index";
 
 const HUB = "https://hub.example.workers.dev";
 const asClient = { Authorization: "Bearer test-client-token" };
@@ -31,4 +33,20 @@ it("hands out a code that buys the PC's token until the PC connects", async () =
   socket.webSocket?.close();
 
   expect((await claimWith("front-desk", code)).status).toBe(401);
+});
+
+it("hands out an installer with no secret, and adds no PC, in approval mode", async () => {
+  const approval = { ...env, INSTALLER: "approval" };
+  const ask = (init: RequestInit = {}) => worker.fetch(new Request(`${HUB}/api/installer`, { ...init, headers: asClient }), approval);
+  expect(await (await ask()).json()).toEqual({ mode: "approval" });
+  expect(await (await SELF.fetch(`${HUB}/api/installer`, { headers: asClient })).json()).toEqual({ mode: "code" });
+
+  const before = await (await SELF.fetch(`${HUB}/api/devices`, { headers: asClient })).json<unknown[]>();
+  const made = await ask({ method: "POST", body: "{}" });
+  expect(made.headers.get("Content-Disposition")).toContain('filename="MeshLess-setup.ps1"');
+  const script = await made.text();
+  expect(script).not.toMatch(/^\$(ClaimCode|DeviceToken|DeviceId) = /m);
+  expect(script).toMatch(/^\$Hub = 'https:\/\/hub\.example\.workers\.dev'$/m);
+  expect(script).toMatch(/^\$AdminKey = @\('ssh-ed25519 AAAAtest operator'\)$/m);
+  expect(await (await SELF.fetch(`${HUB}/api/devices`, { headers: asClient })).json()).toHaveLength(before.length);
 });

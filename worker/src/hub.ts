@@ -1,12 +1,13 @@
 // The one Durable Object: every device keeps a hibernating WebSocket here, clients connect when
 // they need a device, and the hub only passes signaling messages between them. It also keeps the
-// event log (events/) and tells the site's open pages of every change (watch/).
+// event log (events/), tells the site's open pages of every change (watch/) and keeps the PCs
+// asking to join (enroll/).
 import { DurableObject } from "cloudflare:workers";
 import { actorOf } from "./actor";
 import { Arrivals } from "./arrivals/arrivals";
-import { bearer, sameDigest, sha256 } from "./auth";
 import { claim, enrollWithCode } from "./claim/claim";
 import { describe } from "./describe";
+import { enrollParts } from "./enroll/parts";
 import type { Env } from "./env";
 import { changeEntry } from "./events/changes";
 import { listEvents } from "./events/list";
@@ -17,15 +18,12 @@ import { enroll, rename } from "./manage/manage";
 import { type Device, Registry } from "./registry";
 import { Presence } from "./presence";
 import { reply } from "./reply";
-import { readBody } from "./request";
+import { readBody, versionOf } from "./request";
 import { readDeviceEvent } from "./signal/device-event";
 import { relay } from "./signal/relay";
-import { CLIENT, DEVICE, Sockets } from "./sockets";
+import { CLIENT, DEVICE, ENROLL, Sockets } from "./sockets";
 import { Uninstall } from "./uninstall/uninstall";
 import { Watchers } from "./watch/watch";
-
-// The version a device says it runs (`/ws/device?v=0.8.4`); anything else is not kept.
-const versionOf = (url: URL) => url.searchParams.get("v")?.match(/^[\w.+-]{1,32}$/)?.[0] ?? null;
 
 export class Hub extends DurableObject<Env> {
   private devices: Registry;
@@ -36,18 +34,21 @@ export class Hub extends DurableObject<Env> {
   private presence: Presence;
   private uninstall: Uninstall;
   private arrivals: Arrivals;
+  private joining: ReturnType<typeof enrollParts>;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.devices = new Registry(ctx.storage.sql);
     this.sockets = new Sockets(ctx);
     this.log = new EventLog(ctx.storage.sql, (id) => this.devices.get(id)?.name);
-    this.watchers = new Watchers(this.sockets, () => this.devices.all().map(this.describe));
+    this.watchers = new Watchers(this.sockets, () => this.devices.all().map(this.describe),
+      () => this.joining.waiting.list());
     this.log.onRecord = (entry) => this.watchers.event(entry);
     this.sessions = new Sessions(this.log);
     this.presence = new Presence(this.sockets, this.devices, this.log, this.watchers);
     this.uninstall = new Uninstall(this.devices, this.presence);
     this.arrivals = new Arrivals(this.devices, this.describe);
+    this.joining = enrollParts(ctx, this.devices, this.sockets, this.log, this.watchers);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); // keepalives never wake it
     this.recordOpenSockets();
     recordStart(ctx, this.log, env.VERSION.id);
@@ -93,19 +94,19 @@ export class Hub extends DurableObject<Env> {
       case "POST /api/devices/uninstall": return this.uninstall.request(id);
       case "DELETE /api/devices/uninstall": return this.uninstall.cancel(id);
       case "POST /api/uninstalled":
-        return (await this.isDevice(request, id)) ? this.uninstall.uninstalled(id) : reply.unauthorized();
+        return (await this.joining.signIn.isDevice(request, id)) ? this.uninstall.uninstalled(id) : reply.unauthorized();
     }
-    return reply.noRoute();
+    return (await this.joining.enrollment.route(route, request, url, actorOf(request))) ?? reply.noRoute();
   }
 
-  private async isDevice(request: Request, id: string): Promise<boolean> {
-    const device = this.devices.get(id);
-    return device !== undefined && sameDigest(await sha256(bearer(request) ?? ""), device.token_hash);
+  /** The time the next request to join ends (enroll/waiting.ts). */
+  async alarm(): Promise<void> {
+    await this.joining.waiting.expire();
   }
 
   private async acceptDevice(request: Request, id: string, version: string | null): Promise<Response> {
-    if (!(await this.isDevice(request, id))) return reply.unauthorized();
-    const response = this.presence.connect(id, version);
+    if (!(await this.joining.signIn.isDevice(request, id))) return reply.unauthorized();
+    const response = this.presence.connect(id, version, new URL(request.url).origin);
     this.uninstall.connected(id);
     this.arrivals.connected(id);
     return response;
@@ -114,9 +115,10 @@ export class Hub extends DurableObject<Env> {
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     const tag = this.sockets.tag(ws);
     if (tag.startsWith(DEVICE)) {
+      if (await this.joining.registerKey.handled(ws, tag.slice(DEVICE.length), message)) return;
       const report = readDeviceEvent(message);
       if (report) return this.sessions.reported(tag.slice(DEVICE.length), report);
-    } else if (!tag.startsWith(CLIENT)) return; // a watcher only listens
+    } else if (!tag.startsWith(CLIENT)) return; // a watcher, or a PC asking to join, only listens
     const sent = relay(ws, tag, message, (to) => this.sockets.open(to));
     if (sent?.type === "offer" && tag.startsWith(CLIENT)) this.sessions.offered(sent, this.sockets.note(ws).actor ?? null);
   }
@@ -128,6 +130,8 @@ export class Hub extends DurableObject<Env> {
     if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) ws.close(code, reason);
     else ws.close();
     this.presence.closed(ws, code, reason);
+    const tag = this.sockets.tag(ws);
+    if (tag.startsWith(ENROLL)) this.joining.waiting.closed(tag);
   }
 
   private describe = (d: Device) => describe(d, this.sockets.device(d.id).length > 0);
