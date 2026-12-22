@@ -24,6 +24,7 @@ type device struct {
 	mu       sync.Mutex
 	hub      *hub.Conn
 	sessions map[string]*webrtc.PeerConnection
+	reports  reports
 	// startUninstall starts the uninstaller (uninstall.go); uninstalling: it already runs.
 	startUninstall func() error
 	uninstalling   bool
@@ -33,8 +34,10 @@ type device struct {
 // closes every direct connection before it returns, so each client hears at once that this end
 // is gone (otherwise it notices only after the path has been silent for 25 s).
 func Run(ctx context.Context, cfg Config) {
-	d := &device{cfg: cfg, sessions: map[string]*webrtc.PeerConnection{}, startUninstall: leave.Start}
+	d := &device{cfg: cfg, sessions: map[string]*webrtc.PeerConnection{}, startUninstall: leave.Start,
+		reports: reports{wake: make(chan struct{}, 1)}}
 	defer d.closeSessions()
+	go d.sendReports(ctx)
 	if len(cfg.AdminKeys) > 0 {
 		server, err := sshd.New(cfg.HostKeyFile, cfg.AdminKeys, cfg.Version)
 		if err != nil {

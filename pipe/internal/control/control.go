@@ -11,6 +11,8 @@ import (
 	"log"
 
 	"github.com/sourcegraph/jsonrpc2"
+
+	"github.com/Adi1231234/MeshLess/pipe/internal/event"
 )
 
 // Application error codes, beside JSON-RPC's own (docs/protocol.md).
@@ -29,16 +31,26 @@ var methods = map[string]method{
 }
 
 // Serve answers requests on conn until it ends, each request on its own goroutine, so a
-// message waiting for its answer holds nothing else up.
-func Serve(conn io.ReadWriteCloser) {
+// message waiting for its answer holds nothing else up. A power action done goes to report.
+func Serve(conn io.ReadWriteCloser, report event.Report) {
 	stream := jsonrpc2.NewBufferedStream(conn, jsonrpc2.PlainObjectCodec{})
-	handler := jsonrpc2.HandlerWithError(handle).SuppressErrClosed()
+	handler := jsonrpc2.HandlerWithError(handle(report)).SuppressErrClosed()
 	quiet := jsonrpc2.SetLogger(log.New(io.Discard, "", 0))
 	c := jsonrpc2.NewConn(context.Background(), stream, jsonrpc2.AsyncHandler(handler), quiet)
 	<-c.DisconnectNotify()
 }
 
-func handle(_ context.Context, _ *jsonrpc2.Conn, req *jsonrpc2.Request) (any, error) {
+func handle(report event.Report) func(context.Context, *jsonrpc2.Conn, *jsonrpc2.Request) (any, error) {
+	return func(_ context.Context, _ *jsonrpc2.Conn, req *jsonrpc2.Request) (any, error) {
+		result, err := dispatch(req)
+		if plan, ok := result.(powerPlan); ok && err == nil {
+			report(event.Power, event.Detail{"action": plan.Action})
+		}
+		return result, err
+	}
+}
+
+func dispatch(req *jsonrpc2.Request) (any, error) {
 	m, ok := methods[req.Method]
 	if !ok {
 		return nil, &jsonrpc2.Error{Code: jsonrpc2.CodeMethodNotFound, Message: "no method " + req.Method}

@@ -11,6 +11,7 @@ func (d *device) setHub(conn *hub.Conn) {
 	d.mu.Lock()
 	d.hub = conn
 	d.mu.Unlock()
+	d.reports.stir()
 }
 
 // send goes over whichever hub socket is current, so a reconnect does not strand a session.

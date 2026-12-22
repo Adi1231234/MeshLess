@@ -8,6 +8,7 @@ import (
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/bridge"
 	"github.com/Adi1231234/MeshLess/pipe/internal/control"
+	"github.com/Adi1231234/MeshLess/pipe/internal/event"
 	"github.com/Adi1231234/MeshLess/pipe/internal/files"
 	"github.com/Adi1231234/MeshLess/pipe/internal/session"
 	"github.com/Adi1231234/MeshLess/pipe/internal/shell"
@@ -28,8 +29,9 @@ var channels = map[string]bridge.Window{
 
 // serveChannel joins a data channel to what its label names (docs/protocol.md): "ssh" is the
 // SSH server inside this program, "screen" a screen helper started for this viewer (an RFB
-// server, see internal/screen), "control", "files" and "shell" the site's other tools.
-func (d *device) serveChannel(dc *webrtc.DataChannel) {
+// server, see internal/screen), "control", "files" and "shell" the site's other tools. What is
+// done over it goes to report.
+func (d *device) serveChannel(dc *webrtc.DataChannel, report event.Report) {
 	label := dc.Label()
 	window, ok := channels[label]
 	if !ok {
@@ -40,7 +42,7 @@ func (d *device) serveChannel(dc *webrtc.DataChannel) {
 		if err != nil {
 			return
 		}
-		conn, err := d.open(label)
+		conn, err := d.open(label, report)
 		if err != nil {
 			log.Printf("%s: %v", label, err)
 			_ = raw.Close()
@@ -50,17 +52,19 @@ func (d *device) serveChannel(dc *webrtc.DataChannel) {
 	})
 }
 
-func (d *device) open(label string) (io.ReadWriteCloser, error) {
+func (d *device) open(label string, report event.Report) (io.ReadWriteCloser, error) {
 	switch label {
 	case "screen":
-		return session.StartScreen()
+		conn, err := session.StartScreen()
+		return opened(conn, err, event.ScreenOpened, report)
 	case "shell":
-		return shell.Start()
+		conn, err := shell.Start()
+		return opened(conn, err, event.ShellOpened, report)
 	case "control":
-		return served(func(c net.Conn) { control.Serve(c) }), nil
+		return served(func(c net.Conn) { control.Serve(c, report) }), nil
 	case "files":
 		return served(func(c net.Conn) {
-			if err := files.Serve(c); err != nil {
+			if err := files.Serve(c, report); err != nil {
 				log.Printf("files: %v", err)
 			}
 		}), nil
@@ -68,7 +72,16 @@ func (d *device) open(label string) (io.ReadWriteCloser, error) {
 	if d.ssh == nil {
 		return nil, errNoSSH
 	}
-	return served(d.ssh.Serve), nil
+	return served(func(c net.Conn) { d.ssh.Serve(c, report) }), nil
+}
+
+// opened reports name once conn is open.
+func opened(conn io.ReadWriteCloser, err error, name string, report event.Report) (io.ReadWriteCloser, error) {
+	if err != nil {
+		return nil, err
+	}
+	report(name, nil)
+	return conn, nil
 }
 
 // served runs serve on one end of a pipe and returns the other, for the data channel.

@@ -10,11 +10,13 @@ import (
 	"testing"
 
 	"golang.org/x/crypto/ssh"
+
+	"github.com/Adi1231234/MeshLess/pipe/internal/event"
 )
 
 // link hands one end of a loopback TCP connection to the server and returns the other end.
 // (net.Pipe would not do: both SSH sides write their greeting first, and a pipe holds nothing.)
-func link(t *testing.T, server *Server) net.Conn {
+func link(t *testing.T, server *Server, report event.Report) net.Conn {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -30,12 +32,17 @@ func link(t *testing.T, server *Server) net.Conn {
 	if err != nil {
 		t.Fatal(err)
 	}
-	go server.Serve(theirs)
+	go server.Serve(theirs, report)
 	return conn
 }
 
 // connect starts a server for one fresh administrator key and returns a client signed in with it.
 func connect(t *testing.T) *ssh.Client {
+	t.Helper()
+	return connectReporting(t, func(string, event.Detail) {})
+}
+
+func connectReporting(t *testing.T, report event.Report) *ssh.Client {
 	t.Helper()
 	_, private, _ := ed25519.GenerateKey(rand.Reader)
 	signer, _ := ssh.NewSignerFromKey(private)
@@ -43,7 +50,7 @@ func connect(t *testing.T) *ssh.Client {
 	if err != nil {
 		t.Fatal(err)
 	}
-	client, err := signIn(t, server, signer)
+	client, err := signInReporting(t, server, signer, report)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,9 +60,14 @@ func connect(t *testing.T) *ssh.Client {
 // signIn opens a connection to server and signs in with signer.
 func signIn(t *testing.T, server *Server, signer ssh.Signer) (*ssh.Client, error) {
 	t.Helper()
+	return signInReporting(t, server, signer, func(string, event.Detail) {})
+}
+
+func signInReporting(t *testing.T, server *Server, signer ssh.Signer, report event.Report) (*ssh.Client, error) {
+	t.Helper()
 	config := &ssh.ClientConfig{User: "admin", Auth: []ssh.AuthMethod{ssh.PublicKeys(signer)},
 		HostKeyCallback: ssh.InsecureIgnoreHostKey()}
-	conn, chans, reqs, err := ssh.NewClientConn(link(t, server), "device", config)
+	conn, chans, reqs, err := ssh.NewClientConn(link(t, server, report), "device", config)
 	if err != nil {
 		return nil, err
 	}

@@ -7,11 +7,17 @@ import (
 	"io"
 
 	"github.com/pkg/sftp"
+
+	"github.com/Adi1231234/MeshLess/pipe/internal/event"
+	"github.com/Adi1231234/MeshLess/pipe/internal/files/transfers"
 )
 
-// Serve answers SFTP requests on rw until the other side ends the session, which is no error.
-func Serve(rw io.ReadWriteCloser) error {
-	server, err := sftp.NewServer(rw)
+// Serve answers SFTP requests on rw until the other side ends the session, which is no error. Each
+// file moved goes to report.
+func Serve(rw io.ReadWriteCloser, report event.Report) error {
+	watched := transfers.Watch(rw, report)
+	defer watched.End()
+	server, err := sftp.NewServer(watched)
 	if err != nil {
 		return err
 	}

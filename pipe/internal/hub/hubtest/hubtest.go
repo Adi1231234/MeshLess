@@ -13,6 +13,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/Adi1231234/MeshLess/pipe/internal/hub"
 	"github.com/gorilla/websocket"
 )
 
@@ -26,6 +27,8 @@ type Hub struct {
 	askKey  string
 	// Connected hears the device id of each device socket the hub opens.
 	Connected chan string
+	// Events hears each event a device reports of itself.
+	Events chan hub.Message
 	// Asked hears each request to join: its query (computer, user, windows, v).
 	Asked chan map[string]string
 }
@@ -33,7 +36,8 @@ type Hub struct {
 // New starts a hub with no devices; it stops with the test.
 func New(t *testing.T) *Hub {
 	h := &Hub{devices: map[string]string{}, nonces: map[string]bool{}, Connected: make(chan string, 16),
-		Asked: make(chan map[string]string, 16)}
+		Events: make(chan hub.Message, 16),
+		Asked:  make(chan map[string]string, 16)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/challenge", h.challenge)
 	mux.HandleFunc("GET /ws/device", h.device)
