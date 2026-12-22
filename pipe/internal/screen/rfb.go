@@ -38,6 +38,7 @@ type message struct {
 	extended    bool              // msgEncodings: and is told the monitors (desktop_layout.go)
 	keycodes    bool              // msgEncodings: the viewer can send keycodes
 	pointers    bool              // msgEncodings: the viewer draws the pointer shapes it is sent
+	positions   bool              // msgEncodings: and is told where the PC's pointer is
 	copyRect    bool              // msgEncodings: the viewer copies regions of its own screen
 	continuous  bool              // msgEncodings: the viewer can take continuous updates
 	enable      bool              // msgContinuous: continuous updates on, or off
@@ -125,6 +126,7 @@ func readEncodings(r *bufio.Reader) (message, error) {
 		m.extended = m.extended || e == encodingExtendedDesktopSize
 		m.keycodes = m.keycodes || e == encodingQEMUKeys
 		m.pointers = m.pointers || e == encodingVMwareCursor
+		m.positions = m.positions || e == encodingPointerPos
 		m.copyRect = m.copyRect || e == encodingCopyRect
 		m.continuous = m.continuous || e == encodingContinuousUpdates
 		m.clipboard = m.clipboard || e == clipboard.Encoding

@@ -42,12 +42,23 @@ func (p *pointerWatch) changed(again bool) *cursor {
 // currentPointer is the pointer showing on this thread's desktop, or 0 when it is hidden (as
 // on a PC with no mouse, or while touch is used).
 func currentPointer() win.HCURSOR {
-	info := cursorInfo{size: uint32(unsafe.Sizeof(cursorInfo{}))}
-	ok, _, _ := procGetCursorInfo.Call(uintptr(unsafe.Pointer(&info)))
-	if ok == 0 || info.flags&cursorShowing == 0 {
+	info, ok := readCursorInfo()
+	if !ok || info.flags&cursorShowing == 0 {
 		return 0
 	}
 	return info.handle
+}
+
+// pointerAt is where the pointer is on the virtual desktop, whether it shows or not.
+func pointerAt() (image.Point, bool) {
+	info, ok := readCursorInfo()
+	return image.Pt(int(info.at.X), int(info.at.Y)), ok
+}
+
+func readCursorInfo() (cursorInfo, bool) {
+	info := cursorInfo{size: uint32(unsafe.Sizeof(cursorInfo{}))}
+	ok, _, _ := procGetCursorInfo.Call(uintptr(unsafe.Pointer(&info)))
+	return info, ok != 0
 }
 
 // pointerShape reads a pointer's bitmaps. Windows loads each pointer at the size it draws it

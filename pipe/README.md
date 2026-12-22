@@ -77,6 +77,10 @@ message boundaries, so `shell` frames written back to back may arrive as one.
   A channel closed before its command ends ends the command (`cut.go`).
 - `internal/job`: runs a command in a Windows job, to end it with everything it started, or to
   let go of them once it ended.
+- `internal/event`: the events the pipe reports to the hub's log (`docs/protocol.md`, "The event
+  log"). `internal/serve/report.go` queues and sends them, so no session waits for the hub.
+  `internal/files/transfers` finds the files an SFTP session moved in its packets, as pkg/sftp
+  has no hook for it.
 - `internal/files`, `internal/shell`, `internal/control`: the site's `files` (pkg/sftp),
   `shell` (PowerShell in a ConPTY, `charmbracelet/x/conpty`, ttyd's framing) and `control`
   (JSON-RPC 2.0 by `sourcegraph/jsonrpc2`: PC details from `shirou/gopsutil`, a message box
@@ -159,6 +163,11 @@ message boundaries, so `shell` frames written back to back may arrive as one.
   from the cursor's bitmaps (`GetIconInfo`, through `lxn/win`, which `kbinani/screenshot`
   already brings) and sent again only when the cursor's handle changes, checked with each frame.
   Pixels that invert the screen (the text I-beam) become black edged in white.
+- The pointer's place goes only to a viewer that lists RFB's PointerPos (-232), and only when it
+  is not where that viewer put it (`screen/pointer_place.go`). Each injected move is read back at
+  once, as Windows may have put the pointer elsewhere (the edge of a monitor). No loop looks for
+  moves: Desktop Duplication wakes the capture on them, and the GDI fallback looks with each
+  frame.
 - Only the IPv6 address the OS itself would use is offered, and virtual adapters are skipped
   (`docs/findings.md`, the direct path). Local candidates are held until the offer or answer is
   sent, so the other side never gets a candidate before the description it belongs to.

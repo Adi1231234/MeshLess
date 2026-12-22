@@ -2,7 +2,10 @@ package sshd
 
 import (
 	"log"
+	"math"
+	"time"
 
+	"github.com/Adi1231234/MeshLess/pipe/internal/event"
 	"github.com/Adi1231234/MeshLess/pipe/internal/files"
 	"golang.org/x/crypto/ssh"
 )
@@ -18,7 +21,7 @@ const (
 )
 
 // serveSession waits for the one thing a session asks for: a command, a shell or SFTP.
-func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
+func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request, report event.Report) {
 	defer ch.Close()
 	var as runAs
 	for req := range reqs {
@@ -30,10 +33,14 @@ func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 				continue
 			}
 			_ = req.Reply(true, nil)
-			exit(ch, run(ch, reqs, payload.Command, as))
+			began := time.Now()
+			code := run(ch, reqs, payload.Command, as)
+			report(event.CommandRun, ran(code, time.Since(began), as))
+			exit(ch, code)
 			return
 		case "shell":
 			_ = req.Reply(true, nil)
+			report(event.ShellOpened, nil)
 			exit(ch, run(ch, reqs, "", as))
 			return
 		case "subsystem":
@@ -41,7 +48,7 @@ func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 			ok := ssh.Unmarshal(req.Payload, &payload) == nil && payload.Name == "sftp"
 			_ = req.Reply(ok, nil)
 			if ok {
-				exit(ch, serveFiles(ch))
+				exit(ch, serveFiles(ch, report))
 				return
 			}
 		case "env":
@@ -67,12 +74,21 @@ func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 
 // serveFiles runs SFTP until the client ends it, and returns the exit code to report, as
 // OpenSSH does for a subsystem (scp treats a missing one as a failure).
-func serveFiles(ch ssh.Channel) int {
-	if err := files.Serve(ch); err != nil {
+func serveFiles(ch ssh.Channel, report event.Report) int {
+	if err := files.Serve(ch, report); err != nil {
 		log.Printf("sftp: %v", err)
 		return 1
 	}
 	return 0
+}
+
+// ran is what is reported of a command: never its text, which may hold a secret.
+func ran(code int, took time.Duration, as runAs) event.Detail {
+	d := event.Detail{"exit": code, "seconds": math.Round(took.Seconds()*10) / 10}
+	if as.user {
+		d["as_user"] = true
+	}
+	return d
 }
 
 func exit(ch ssh.Channel, code int) {

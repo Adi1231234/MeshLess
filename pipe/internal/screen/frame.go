@@ -10,9 +10,10 @@ import (
 
 // frame is one look at the view the viewer chose, lent to the sender until it closes done.
 type frame struct {
-	img     *image.RGBA // the view, at 0,0; nil when only the pointer changed
-	moves   []dup.Move  // what Windows moved since the last frame, in the order it moved them
-	pointer *cursor     // the pointer's new shape, or nil for the same
+	img     *image.RGBA  // the view, at 0,0; nil when only the pointer changed
+	moves   []dup.Move   // what Windows moved since the last frame, in the order it moved them
+	pointer *cursor      // the pointer's new shape, or nil for the same
+	place   *image.Point // where the pointer is on the view, or nil if the viewer knows
 	layout  layout.Layout
 	choice  uint32 // the view: layout.All or a monitor's ID
 	seq     uint64 // the last pick the source saw

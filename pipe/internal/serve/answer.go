@@ -61,7 +61,8 @@ func (d *device) newSession(m hub.Message) (*webrtc.PeerConnection, func(), erro
 	if err != nil {
 		return nil, nil, err
 	}
-	pc.OnDataChannel(d.serveChannel)
+	report := d.reporter(m.Session)
+	pc.OnDataChannel(func(dc *webrtc.DataChannel) { d.serveChannel(dc, report) })
 	d.mu.Lock()
 	_, taken := d.sessions[m.Session]
 	if !taken {

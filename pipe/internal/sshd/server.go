@@ -11,6 +11,8 @@ import (
 	"net"
 
 	"golang.org/x/crypto/ssh"
+
+	"github.com/Adi1231234/MeshLess/pipe/internal/event"
 )
 
 // Server answers SSH connections handed to it one at a time.
@@ -43,8 +45,8 @@ func New(hostKeyPath string, adminKeys []string, version string) (*Server, error
 	return &Server{config: config}, nil
 }
 
-// Serve runs one connection until the client leaves.
-func (s *Server) Serve(conn net.Conn) {
+// Serve runs one connection until the client leaves. What it does goes to report.
+func (s *Server) Serve(conn net.Conn, report event.Report) {
 	defer conn.Close()
 	sc, channels, requests, err := ssh.NewServerConn(conn, s.config)
 	if err != nil {
@@ -62,6 +64,6 @@ func (s *Server) Serve(conn net.Conn) {
 		if err != nil {
 			continue
 		}
-		go serveSession(ch, reqs)
+		go serveSession(ch, reqs, report)
 	}
 }

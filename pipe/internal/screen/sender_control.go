@@ -7,7 +7,8 @@ import "github.com/Adi1231234/MeshLess/pipe/internal/screen/clipboard"
 func (s *sender) control(m message) error {
 	switch m.kind {
 	case msgEncodings:
-		s.resizable, s.copyRect, s.pointers = m.resizable, m.copyRect, m.pointers
+		s.resizable, s.copyRect = m.resizable, m.copyRect
+		s.pointers, s.positions = m.pointers, m.positions
 		s.extended, s.told = m.extended, false
 		s.clipboard = m.clipboard
 		if m.clipboard { // the extension asks for this answer to every such SetEncodings

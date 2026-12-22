@@ -7,7 +7,8 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// device is GET /ws/device: it reads the device's messages, and ignores them, until it leaves.
+// device is GET /ws/device: it reads the device's messages until it leaves, and
+// passes on its events.
 func (h *Hub) device(w http.ResponseWriter, r *http.Request) {
 	id := r.URL.Query().Get("id")
 	if h.signedIn(r, id) == "" {
@@ -21,8 +22,12 @@ func (h *Hub) device(w http.ResponseWriter, r *http.Request) {
 	defer ws.Close()
 	h.Connected <- id
 	for {
-		if _, _, err := ws.ReadMessage(); err != nil {
+		var m hub.Message
+		if err := ws.ReadJSON(&m); err != nil {
 			return
+		}
+		if m.Type == "event" {
+			h.Events <- m
 		}
 	}
 }

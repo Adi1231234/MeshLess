@@ -235,7 +235,23 @@ Only the Worker names a request's actor: it passes it to the Durable Object in t
   on its socket for what only it sees (a command run, a file sent): `event` lowercase letters,
   digits and `-`, 1 to 32, starting with a letter; `detail` an object of at most 2,000 characters
   as JSON. Its actor is the actor of the `session` entry with that `session`, else `null`. The
-  hub answers a report that does not fit `bad message`, as any message. No device sends one yet.
+  hub answers a report that does not fit `bad message`, as any message. The pipe reports, each
+  with the session it happened in:
+  - `command-run`, when a command over `ssh` ends: `{"exit", "seconds", "as_user"?: true}` (as
+    the person signed in at the screen). Never the command's text or output: either may hold a
+    secret.
+  - `shell-opened` and `screen-opened`: a terminal, or the screen, was started. No detail.
+  - `file-received` (by the PC) and `file-sent`, when an SFTP client closes a file:
+    `{"path", "size", "cut"?: true}`, `size` the bytes moved. `cut`: the session ended before
+    the file was closed, so it may not be whole. `path` is as the client gave it, without the
+    ending of a part file (`.meshless-part`, `.<8 hex>.meshless-part`), and only its last 900
+    characters after `...` if it is longer.
+  - `files-more`, when an SFTP session that moved more than 50 files ends: `{"files", "size"}`,
+    the sum of those after the 50th, which have no entry each.
+  - `power`: `{"action"}`, a confirmed power action that Windows accepted.
+
+  What happens while the hub is away is sent once the device is connected again, in order (the
+  entry's time is when the hub got it); what the hub has not heard when the pipe stops is lost.
 
 ## Data channels
 
@@ -321,6 +337,13 @@ message 251); there is no message of MeshLess's own. All numbers are big-endian.
   the view goes back to All and the viewer is told with reason 0. A viewer that keeps a list of
   monitors takes it from reason 0 messages that show All (their screens are every monitor).
 - Pointer events are relative to the view shown: 0,0 is its top left.
+- A viewer whose SetEncodings lists PointerPos (-232) is told where the PC's pointer is: a
+  rectangle with x, y = the pointer's place (its hotspot, not the picture's corner) relative to
+  the view shown, width = height = 0, encoding -232 and no data. It comes in a FramebufferUpdate,
+  alone or among others: at the start, when anything but this viewer moved the pointer (someone
+  at the PC, a program, another viewer), and when a change of the view changed those numbers.
+  A move this viewer made with its own PointerEvent is never sent back to it. Nothing is sent
+  while the pointer is outside the view shown; its place is sent once it is back.
 - noVNC reads the -308 rectangle and resizes, but keeps only the first screen's id. A site that
   lists monitors reads the screens itself (for example by wrapping `rfb._handleExtendedDesktopSize`
   and peeking `4 + 16 * n` bytes with `rfb._sock.rQpeekBytes` before calling it). Keep noVNC's

@@ -6,14 +6,20 @@ import (
 	"net"
 	"testing"
 
+	"github.com/Adi1231234/MeshLess/pipe/internal/event"
 	"github.com/sourcegraph/jsonrpc2"
 )
 
 // dial serves a control channel over a pipe and returns the site's end of it.
 func dial(t *testing.T) *jsonrpc2.Conn {
 	t.Helper()
+	return dialReporting(t, func(string, event.Detail) {})
+}
+
+func dialReporting(t *testing.T, report event.Report) *jsonrpc2.Conn {
+	t.Helper()
 	pc, site := net.Pipe()
-	go Serve(pc)
+	go Serve(pc, report)
 	stream := jsonrpc2.NewBufferedStream(site, jsonrpc2.PlainObjectCodec{})
 	c := jsonrpc2.NewConn(context.Background(), stream, jsonrpc2.HandlerWithError(nil))
 	t.Cleanup(func() { c.Close() })

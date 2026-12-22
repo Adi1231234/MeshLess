@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/Adi1231234/MeshLess/pipe/internal/event"
 	"github.com/pkg/sftp"
 )
 
@@ -52,7 +53,7 @@ func TestBrowse(t *testing.T) {
 func connect(t *testing.T) (*sftp.Client, <-chan error) {
 	pc, site := net.Pipe()
 	done := make(chan error, 1)
-	go func() { done <- Serve(pc) }()
+	go func() { done <- Serve(pc, func(string, event.Detail) {}) }()
 	c, err := sftp.NewClientPipe(site, site)
 	if err != nil {
 		t.Fatal(err)

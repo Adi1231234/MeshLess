@@ -21,6 +21,7 @@ type sender struct {
 	resizable  bool
 	copyRect   bool
 	pointers   bool    // the viewer draws the pointer: its shape is sent when it changes
+	positions  bool    // and is told where the PC's pointer is
 	pointer    *cursor // the pointer's shape, sent again with every whole screen
 	continuous bool    // the viewer turned continuous updates on
 	announced  bool    // EndOfContinuousUpdates was sent to say they are supported
@@ -115,6 +116,9 @@ func (s *sender) show(f frame) error {
 		if s.pointers {
 			u.pointer = f.pointer
 		}
+	}
+	if s.positions {
+		u.place = f.place
 	}
 	if err != nil || u.empty() {
 		return err
