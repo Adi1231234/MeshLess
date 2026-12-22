@@ -1,5 +1,6 @@
-# The MeshLess-pipe service's registration with Windows: made on a first install, taken out by the
-# uninstaller. An update keeps it (swap.ps1). The names and paths are pipe.ps1's.
+# The MeshLess-pipe service: its registration with Windows, made on a first install and taken out by
+# the uninstaller (an update keeps it, swap.ps1), its stopping, and the putting aside of its program.
+# The names and paths are pipe.ps1's.
 
 # Windows deletes a service at once only when no program has it open. Otherwise, the Services
 # window (services.msc) for one, it marks the service for deletion (DeleteFlag 1 in its registry
@@ -28,6 +29,35 @@ function Add-PipeService([string] $New) {
     Move-Item -LiteralPath $New $PipeProgram
     Invoke-Checked $PipeProgram @('service', 'install', '--config', $PipeConfig)
     Start-Service $PipeService
+}
+
+# Stops the service and waits for its process to end: Windows reports a service stopped a moment
+# before its process has ended (docs/findings.md), and the program that starts next should not
+# run beside the one still closing its connections. Only the service's own process: a screen
+# helper or a `forward` still running the old program does not stop the update.
+function Stop-PipeService {
+    $servicePid = (Get-CimInstance Win32_Service -Filter "Name = '$PipeService'").ProcessId
+    Stop-Service $PipeService
+    if ($servicePid) { Wait-ProcessEnd $servicePid }
+}
+
+# Renames the installed program to a name of its own beside it and answers that name, or $null
+# when there is no program there. Windows will not overwrite or delete a program that some process
+# runs, but lets it be renamed.
+function Move-PipeProgramAside {
+    if (-not (Test-Path -LiteralPath $PipeProgram)) { return $null }
+    $aside = Join-Path $PipeHome "MeshLess-pipe.$([guid]::NewGuid().ToString('N')).old"
+    Move-Item -LiteralPath $PipeProgram $aside
+    $aside
+}
+
+# Deletes the programs put aside. One that a process still runs cannot be deleted yet and stays,
+# for the next install (or the uninstaller, with the whole folder) to delete.
+function Remove-AsidePipeProgram {
+    foreach ($old in @(Get-ChildItem -LiteralPath $PipeHome -Filter 'MeshLess-pipe.*.old')) {
+        try { Remove-Item -LiteralPath $old.FullName -Force }
+        catch { Write-Warning "$($old.Name) is still in use, so it stays until the next install: $($_.Exception.Message)" }
+    }
 }
 
 # Stops the service and takes it out of Windows, when it is there. One already marked for

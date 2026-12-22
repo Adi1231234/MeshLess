@@ -16,6 +16,17 @@ is kept from `pipe.json`, and `-AdminKey` is added to the keys already there (re
 editing that file); from PowerShell it also takes several, `-AdminKey 'ssh-ed25519 ...', '...'`. `-Version v0.8.4` installs that release instead of the latest; `-PipeExe
 <path>` installs a local build. `tools/rollout/` runs it on PCs that already have MeshLess.
 
+At most 5 PCs behind one public IP address, and 20 in all, can wait for approval at a time; the
+hub answers others `429` (`docs/protocol.md`), so approve or refuse some first.
+
+## Which Windows
+
+64-bit (x64) Windows 10 version 1809 or later, Windows 11, or Windows Server 2019 or later.
+[Go needs Windows 10 or Server 2016](https://go.dev/wiki/MinimumRequirements#windows); the
+terminal needs the
+[pseudoconsole](https://learn.microsoft.com/windows/console/createpseudoconsole), which came
+with 1809. The scripts need Windows PowerShell 5.1, part of all of these.
+
 ## From the site, in one file
 
 The site's "add a PC" button downloads `MeshLess-setup.ps1`, made by the hub: no secret, only
@@ -56,12 +67,10 @@ read. The program is not code-signed.
   overwriting it), puts the new one in its name, has it give the service that is there its own
   registration (`service configure`: start type, recovery, description, dependencies, in place,
   the service is never deleted) and restarts the service. A change to the registration
-  (`pipe/internal/svc`) so reaches every PC on its next update. When the old one cannot be
-  renamed or the new one cannot configure the service or does not start, the old one runs again
-  and the install fails with the reason: the PC never drops off MeshLess. The renamed one is
-  deleted then, or, while a process still runs it, by the next install. Releases before v0.8.8
-  have no `service configure`: to go back to one, run that release's own installer
-  (`tools/rollout/` with `--ref`).
+  (`pipe/internal/svc`) so reaches every PC on its next update. An update that does
+  not work is undone (below). The renamed one is deleted at the end, or, while a process still
+  runs it, by the next install. Releases before v0.8.8 have no `service configure`: to go back to
+  one, run that release's own installer (`tools/rollout/` with `--ref`).
 - `service.ps1`: registers the service on a first install and removes it on uninstall. A service
   Windows has marked for deletion (deleted while a program such as the Services window has it
   open) cannot be started or made again: the installer stops it so Windows can finish, and when
@@ -76,11 +85,33 @@ read. The program is not code-signed.
 No account is created, and nothing else is installed: no VNC server, and not Windows' own
 OpenSSH Server. The screen is inside `MeshLess-pipe` too.
 
+## An update that does not work
+
+When the old program cannot be renamed, or the new one cannot configure the service or does not
+start, the installer itself puts the old one back. For what shows only later, it registers a
+scheduled task (`MeshLess update check`, SYSTEM, no window) just before the new program takes the
+old one's name. The task needs neither the installer nor the connection that started the update,
+and starts again with Windows when the PC restarts meanwhile. For 4 minutes it looks every 2 s,
+as the program announces nothing it could wait for, and puts the old program and its
+registration back when
+
+- the program crashed (the service stopped with an error; one a person stops does not count), or
+- `pipe.log` does not say, by the end, that the hub took the PC (`hub: connected as ...`, or
+  `hub: asked to join as request ...`).
+
+It then deletes the other program and itself, so it goes back once at most. When the hub or the
+internet is down for both programs, the old one stays until the next update. The installer waits
+for the verdict and fails when the update was undone; closing it changes nothing. The verdict is
+also a line in `%ProgramData%\MeshLess\update.log`. A program that breaks only after the 4 minutes,
+or stays connected to the hub but cannot be used, is not noticed.
+
+`tests/` runs all this in CI on a real service with a fake program; it refuses to run elsewhere.
+
 ## Remove
 
 From the site: "remove" on the PC's card (`worker/README.md`). The service then starts
 `uninstall.ps1`, which the installer keeps beside the program (`C:\Program Files\MeshLess`, with
-`lib.ps1`, `pipe.ps1` and `service.ps1`), in a process of its own; its output goes to
+`lib.ps1`, `pipe.ps1`, `service.ps1` and `swap.ps1`), in a process of its own; its output goes to
 `uninstall.log` in a new folder `MeshLess-uninstall-<random>` of the system's temporary folder
 (`C:\Windows\SystemTemp` on Windows 11), which only administrators may open.
 

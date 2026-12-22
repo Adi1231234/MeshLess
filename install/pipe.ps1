@@ -7,8 +7,9 @@ $PipeHome = Join-Path $env:ProgramFiles 'MeshLess'
 $PipeProgram = Join-Path $PipeHome 'MeshLess-pipe.exe'
 $MeshLessData = Join-Path $env:ProgramData 'MeshLess'
 $PipeConfig = Join-Path $MeshLessData 'pipe.json'
-# The uninstaller stays beside the program: the service starts it when the site removes the PC.
-$UninstallerFiles = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1', 'service.ps1'
+# These stay beside the program: the service starts the uninstaller when the site removes the PC,
+# and the check of an update (swap.ps1) outlives the folder the install ran from.
+$KeptFiles = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1', 'service.ps1', 'swap.ps1'
 
 # Puts the new program beside the old one, which the running service still holds; answers its path.
 # A release's program is checked against GitHub's digest of it (release.ps1).
@@ -43,16 +44,22 @@ function Write-PipeConfig([string] $Hub, [string[]] $AdminKey) {
     Set-PlainText $PipeConfig ($config | ConvertTo-Json -Depth 10)
 }
 
-# The config is written first, so the values given here are kept for a run after a failure.
+# The config is written first, so the values given here are kept for a run after a failure. An
+# earlier update still being checked ends first, so there is one program to go back to; one whose
+# check cannot end does not stop this repair.
 function Install-MeshLessPipe([string] $Hub, [string[]] $AdminKey, [string] $Version, [string] $PipeExe) {
     Write-PipeConfig $Hub $AdminKey
+    try { Wait-PipeUpdateCheck } catch { Write-Warning "Going on with this install: $_" }
     Complete-PipeServiceDeletion
     $new = Save-NewPipeProgram $Version $PipeExe
-    Copy-Item ($UninstallerFiles | ForEach-Object { Join-Path $PSScriptRoot $_ }) $PipeHome -Force
+    Copy-Item ($KeptFiles | ForEach-Object { Join-Path $PSScriptRoot $_ }) $PipeHome -Force
     try {
         if (Get-Service $PipeService -ErrorAction SilentlyContinue) { Update-PipeProgram $new }
         else { Add-PipeService $new }
-    } finally { Remove-AsidePipeProgram }
+    } finally {
+        # A check that still runs needs the program put aside, and deletes it itself.
+        if (-not (Get-PipeUpdateCheck)) { Remove-AsidePipeProgram }
+    }
 }
 
 # Tells the hub, while the program and its device key are still here, so the site shows the PC as
@@ -67,6 +74,9 @@ function Send-UninstallReport {
 
 # Removes the service, its program and its data (config, device key, SSH host key, log).
 function Uninstall-MeshLessPipe {
+    # The check of an update would put a program back.
+    Get-PipeUpdateCheck | Stop-ScheduledTask
+    Remove-PipeUpdateCheck
     Send-UninstallReport
     # A folder that is some process's working folder cannot be deleted, this one's included.
     Set-Location $env:SystemRoot; [Environment]::CurrentDirectory = $env:SystemRoot

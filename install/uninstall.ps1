@@ -9,6 +9,7 @@ $ErrorActionPreference = 'Stop'
 Assert-NativePowerShell
 . "$PSScriptRoot\pipe.ps1"
 . "$PSScriptRoot\service.ps1"
+. "$PSScriptRoot\swap.ps1"
 
 Uninstall-MeshLessPipe
 Write-Host 'MeshLess is removed from this PC.'
