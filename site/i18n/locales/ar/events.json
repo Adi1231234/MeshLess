@@ -35,6 +35,26 @@
       "keyRegistered": "صار يتصل بمفتاحه الخاص",
       "other": "{{type}}"
     },
+    "reported": {
+      "commandDone": "شُغّل أمر: نجح خلال {{seconds, duration}}",
+      "commandFailed": "شُغّل أمر: انتهى برمز الخروج {{exit}} بعد {{seconds, duration}}",
+      "commandDoneAsUser": "شُغّل أمر باسم المستخدم المسجّل دخوله: نجح خلال {{seconds, duration}}",
+      "commandFailedAsUser": "شُغّل أمر باسم المستخدم المسجّل دخوله: انتهى برمز الخروج {{exit}} بعد {{seconds, duration}}",
+      "shellOpened": "بدأت الطرفية",
+      "screenOpened": "بدأت مشاركة الشاشة",
+      "fileReceived": "استُلم ملف: {{path}} ({{size, bytes}})",
+      "fileReceivedCut": "استُلم ملف، لكن النقل انقطع وقد يكون غير مكتمل: {{path}} ({{size, bytes}})",
+      "fileSent": "أُرسل ملف: {{path}} ({{size, bytes}})",
+      "fileSentCut": "أُرسل ملف، لكن النقل انقطع وقد يكون غير مكتمل: {{path}} ({{size, bytes}})",
+      "filesMore_one": "نُقل ملف آخر ({{size, bytes}})",
+      "filesMore_two": "نُقل ملفان آخران ({{size, bytes}})",
+      "filesMore_few": "نُقلت {{count}} ملفات أخرى ({{size, bytes}})",
+      "filesMore_many": "نُقل {{count}} ملفًا آخر ({{size, bytes}})",
+      "filesMore_other": "نُقل {{count}} ملف آخر ({{size, bytes}})",
+      "restart": "أُعيد تشغيله بناءً على طلب",
+      "shutdown": "أُوقف تشغيله بناءً على طلب",
+      "sleep": "أُدخل في السكون بناءً على طلب"
+    },
     "who": {
       "pc": "الحاسوب نفسه",
       "mcp": "Claude (MCP)",

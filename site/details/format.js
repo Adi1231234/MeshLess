@@ -1,8 +1,7 @@
 // Sizes and times in the page's language. A size's number is the browser's Intl (its digits and
 // separators), its unit a page text ("units.megabyte"), so a language writes every unit one way:
 // Intl's own short units mix a word and symbols ("190 בייט" beside "15.9 MB" in Hebrew, "1.5
-// كيلوبايت" beside "15.9 م.ب" in Arabic). details.js adds both as i18next formatters:
-// "{{total, bytes}}" and "{{uptime, duration}}" in a text.
+// كيلوبايت" beside "15.9 م.ب" in Arabic). formatters.js gives both to the page's texts.
 const UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"];
 
 /** Bytes in the largest unit (of 1024, as Windows counts) that leaves at least 1, its unit written
@@ -14,13 +13,17 @@ export function bytes(value, language, t, { perSecond = false } = {}) {
   return perSecond ? t("units.perSecond", { size }) : size;
 }
 
-/** Seconds in the two largest units: "3 days, 4 hours", "2 hours, 5 minutes", "42 seconds";
- *  `style` "short" gives "2 min, 5 sec". */
+/** Seconds in the two largest units: "3 days, 4 hours", "2 hours, 5 minutes", "42 minutes, 7
+ *  seconds"; under a minute to a tenth: "3.4 seconds". `style` "short" gives "2 min, 5 sec". */
 export function duration(seconds, language, style = "long") {
+  if (seconds < 60) {
+    const unit = { style: "unit", unit: "second", unitDisplay: style, maximumFractionDigits: 1 };
+    return new Intl.NumberFormat(language, unit).format(seconds);
+  }
   const whole = Math.floor(seconds);
   const [days, hours, minutes] = [Math.floor(whole / 86400), Math.floor(whole / 3600) % 24, Math.floor(whole / 60) % 60];
   const all = { days, hours, minutes, seconds: whole % 60 };
-  const first = Object.values(all).findIndex(Boolean); // a PC is up for a second at least
+  const first = Object.values(all).findIndex(Boolean);
   const parts = Object.fromEntries(Object.entries(all).slice(first, first + 2));
   return new Intl.DurationFormat(language, { style }).format(parts);
 }

@@ -35,6 +35,24 @@
       "keyRegistered": "עבר להתחבר במפתח משלו",
       "other": "{{type}}"
     },
+    "reported": {
+      "commandDone": "הורצה פקודה: הצליחה, תוך {{seconds, duration}}",
+      "commandFailed": "הורצה פקודה: הסתיימה בקוד יציאה {{exit}}, אחרי {{seconds, duration}}",
+      "commandDoneAsUser": "הורצה פקודה בשם המשתמש המחובר: הצליחה, תוך {{seconds, duration}}",
+      "commandFailedAsUser": "הורצה פקודה בשם המשתמש המחובר: הסתיימה בקוד יציאה {{exit}}, אחרי {{seconds, duration}}",
+      "shellOpened": "נפתח טרמינל",
+      "screenOpened": "התחיל שיתוף המסך",
+      "fileReceived": "התקבל קובץ: {{path}} ({{size, bytes}})",
+      "fileReceivedCut": "התקבל קובץ, אבל ההעברה נקטעה וייתכן שהוא לא שלם: {{path}} ({{size, bytes}})",
+      "fileSent": "נשלח קובץ: {{path}} ({{size, bytes}})",
+      "fileSentCut": "נשלח קובץ, אבל ההעברה נקטעה וייתכן שהוא לא שלם: {{path}} ({{size, bytes}})",
+      "filesMore_one": "הועבר עוד קובץ אחד ({{size, bytes}})",
+      "filesMore_two": "הועברו עוד שני קבצים ({{size, bytes}})",
+      "filesMore_other": "הועברו עוד {{count}} קבצים ({{size, bytes}})",
+      "restart": "הופעל מחדש לפי בקשה",
+      "shutdown": "כובה לפי בקשה",
+      "sleep": "הוכנס לשינה לפי בקשה"
+    },
     "who": {
       "pc": "המחשב עצמו",
       "mcp": "Claude (MCP)",

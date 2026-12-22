@@ -1,5 +1,6 @@
 // One row of the log: when (in the page's language and time zone), which PC (its name at the
 // time, so a PC since renamed or taken off the list is still named), what happened and who did it.
+import "../details/formatters.js"; // sizes and times in the texts
 import { setText } from "../i18n/text.js";
 import { $ } from "../lib/dom.js";
 import { wholeOf, whatHappened, whoDidIt } from "./what.js";
