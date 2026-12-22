@@ -7,7 +7,7 @@
 # Windows, in a job of their own so the rest stays on Linux; the install scripts install, update,
 # undo a bad update of and uninstall a fake program (install/tests); every PowerShell script passes
 # PSScriptAnalyzer. release.yml runs the same checks on a tag before it publishes anything.
-# Actions are pinned by commit, kept current by dependabot.yml.
+# Actions are pinned by commit.
 name: check
 on:
   push:
