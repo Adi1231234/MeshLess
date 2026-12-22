@@ -1,6 +1,7 @@
 package control
 
 import (
+	"errors"
 	"log"
 	"time"
 
@@ -8,20 +9,21 @@ import (
 )
 
 var (
-	powrprof        = windows.NewLazySystemDLL("powrprof.dll")
-	setSuspendState = powrprof.NewProc("SetSuspendState")
+	powrprof            = windows.NewLazySystemDLL("powrprof.dll")
+	isPwrSuspendAllowed = powrprof.NewProc("IsPwrSuspendAllowed")
+	setSuspendState     = powrprof.NewProc("SetSuspendState")
 )
 
 // plannedOther is the reason the event log records: planned, other (SHTDN_REASON_FLAG_PLANNED).
 const plannedOther = 0x80000000
 
-// shutDown asks Windows to restart or shut down in seconds, closing programs without asking,
-// as the MCP's device_power does. Windows shows the person why meanwhile.
+// shutDown asks Windows to restart or shut down in seconds, closing programs without asking.
+// Windows shows the person why meanwhile.
 func shutDown(restart bool) error {
 	if err := allowShutdown(); err != nil {
 		return err
 	}
-	why, err := windows.UTF16PtrFromString("Asked for on the MeshLess site.")
+	why, err := windows.UTF16PtrFromString("Asked for through MeshLess.")
 	if err != nil {
 		return err
 	}
@@ -31,10 +33,16 @@ func shutDown(restart bool) error {
 // sleep puts the PC to sleep (not hibernation) a second from now, once the answer went out:
 // SetSuspendState returns only when the PC wakes.
 func sleep() error {
-	if err := allowShutdown(); err != nil {
+	if err := setSuspendState.Find(); err != nil {
 		return err
 	}
-	if err := setSuspendState.Find(); err != nil {
+	if err := isPwrSuspendAllowed.Find(); err != nil {
+		return err
+	}
+	if allowed, _, _ := isPwrSuspendAllowed.Call(); byte(allowed) == 0 { // a BOOLEAN: one byte
+		return errors.New("this PC cannot sleep: powercfg /a tells why")
+	}
+	if err := allowShutdown(); err != nil {
 		return err
 	}
 	time.AfterFunc(time.Second, func() {

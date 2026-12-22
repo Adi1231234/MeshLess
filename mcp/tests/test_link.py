@@ -5,7 +5,7 @@ from pathlib import Path
 import asyncssh
 import pytest
 
-from meshless_mcp import link
+from meshless_mcp import forward, link
 from meshless_mcp.config import Config
 
 
@@ -50,12 +50,12 @@ def test_a_channel_refused_on_an_open_connection_is_not_tried_again(monkeypatch)
 def test_a_forward_that_never_gets_ready_is_ended_when_connecting_times_out(monkeypatch):
     started = []
 
-    async def forward(*_args, **kwargs):
+    async def start(*_args, **kwargs):
         started.append(await spawn(sys.executable, "-c", "import time; time.sleep(60)", **kwargs))
         return started[0]
     spawn = asyncio.create_subprocess_exec
-    monkeypatch.setattr(link.asyncio, "create_subprocess_exec", forward)
-    monkeypatch.setattr(link, "config", lambda: Config("https://hub.example", "token", Path("key"), "pipe"))
+    monkeypatch.setattr(forward.asyncio, "create_subprocess_exec", start)
+    monkeypatch.setattr(forward, "config", lambda: Config("https://hub.example", "token", Path("key"), "pipe"))
     monkeypatch.setattr(link, "CONNECT_SECONDS", 0.5)
 
     async def connect_then_close():

@@ -2,6 +2,7 @@
 
 import asyncio
 import re
+from collections.abc import Awaitable, Callable
 from typing import TypedDict
 
 import asyncssh
@@ -10,7 +11,7 @@ from . import spare
 from .lost import told
 from .remote import command_line
 
-QUICK_SECONDS = 30  # a short command of our own: a probe, device info, power, a toast
+QUICK_SECONDS = 30  # a short command of our own: a probe, device info, a toast
 # The runner's last line on stderr: the command's exit code, all 32 bits (remote/runner.ps1).
 _EXIT_LINE = re.compile(r"^MeshLess-exit (-?\d+)\r?\n?", re.MULTILINE)
 # The runner's line when the screen went to another session after it started (remote/as_user.ps1).
@@ -104,7 +105,12 @@ async def _run_in(proc: asyncssh.SSHClientProcess, device: str, command: str, ti
 
 async def run_many(devices: list[str], command: str, timeout: float,
                    as_user: bool = False, show: bool = False) -> dict[str, Reply]:
-    """`run` on every device at once, keyed by device: once each, however often it is named."""
+    """`run` on every device (`on_each`)."""
+    return await on_each(devices, lambda device: run(device, command, timeout, as_user, show))
+
+
+async def on_each(devices: list[str], one: Callable[[str], Awaitable[Reply]]) -> dict[str, Reply]:
+    """`one` on every device at once, keyed by device: once each, however often it is named."""
     devices = list(dict.fromkeys(devices))
-    replies = await asyncio.gather(*(run(d, command, timeout, as_user, show) for d in devices))
+    replies = await asyncio.gather(*(one(device) for device in devices))
     return dict(zip(devices, replies, strict=True))
