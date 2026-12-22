@@ -2,7 +2,8 @@
 
 What to do when something is lost. Each step was checked against the code; **(not rehearsed)**
 marks what nobody has done for real yet. Commands with `wrangler` run in `worker/`, signed in to
-Cloudflare. Everything at Cloudflare can also be done in its dashboard from any computer.
+Cloudflare; with access to several accounts, set `CLOUDFLARE_ACCOUNT_ID` to the hub's first, for them
+and for the backup tool. Everything at Cloudflare can also be done in its dashboard from any computer.
 
 ## The laptop is lost or stolen
 
