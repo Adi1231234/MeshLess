@@ -4,6 +4,9 @@ and packing or unpacking gzip. pkg/sftp inside MeshLess-pipe serves no hash exte
 
 Each op is a script here, run after sha.ps1 with the PowerShell object `$job` made of `job`; it
 writes one line of JSON, which is returned.
+
+Windows PowerShell picks [Math]::Min and Max by the first argument: an int there fails, for that
+statement only, on a second one of 2 GiB or more. So the first is always a [long].
 """
 
 import json
