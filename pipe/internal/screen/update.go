@@ -17,18 +17,19 @@ const (
 	tightJPEG        = 0x90 // Tight compression-control byte: JPEG
 )
 
-// update is one FramebufferUpdate: a new screen size, a new pointer, regions the viewer copies
+// update is one FramebufferUpdate: a new screen size, a new pointer, where it is, regions the viewer copies
 // on its own screen, then regions sent as JPEG at quality.
 type update struct {
 	resized bool
 	pointer *cursor
+	place   *image.Point
 	copies  []dup.Move
 	rects   []image.Rectangle
 	quality int
 }
 
 func (u update) empty() bool {
-	return !u.resized && u.pointer == nil && len(u.copies) == 0 && len(u.rects) == 0
+	return !u.resized && u.pointer == nil && u.place == nil && len(u.copies) == 0 && len(u.rects) == 0
 }
 
 // changed returns the parts of cur that differ from prev, which has the same size.
@@ -98,6 +99,9 @@ func writeUpdate(w *bufio.Writer, img *image.RGBA, u update) error {
 	if u.pointer != nil {
 		count++
 	}
+	if u.place != nil {
+		count++
+	}
 	_ = binary.Write(w, binary.BigEndian, []uint16{0, uint16(count)}) // type 0, padding, count
 	if u.resized {
 		b := img.Bounds()
@@ -105,6 +109,9 @@ func writeUpdate(w *bufio.Writer, img *image.RGBA, u update) error {
 	}
 	if u.pointer != nil {
 		writeCursor(w, *u.pointer)
+	}
+	if u.place != nil {
+		writePointerPos(w, *u.place)
 	}
 	for _, c := range u.copies {
 		writeRectHeader(w, c.To, encodingCopyRect)

@@ -20,6 +20,7 @@ type viewer struct {
 	// origin is the top left of the view on the virtual desktop, which the viewer's pointer
 	// positions are relative to.
 	origin *atomic.Pointer[image.Point]
+	place  *pointerPlace
 }
 
 // serve acts on the viewer's input and clipboard text and passes every other message to the
@@ -74,7 +75,7 @@ func (v *viewer) input(m message) {
 		v.in.Key(m.down, m.keysym, m.keycode)
 		return
 	}
-	v.in.Pointer(m.buttons, v.origin.Load().Add(image.Pt(m.x, m.y)))
+	v.place.byViewer(func() { v.in.Pointer(m.buttons, v.origin.Load().Add(image.Pt(m.x, m.y))) })
 }
 
 // paste puts the viewer's text on the PC's clipboard, then lets through the input held for it.

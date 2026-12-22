@@ -43,10 +43,11 @@ func RunHelper() error {
 	}()
 	clip, copies := watchClipboard()
 	send := newSender(w, l, processCPU)
-	go watchScreen(l, ready, send.picks, frames)
+	place := &pointerPlace{read: pointerAt}
+	go watchScreen(l, ready, send.picks, frames, place)
 	go func() { failed <- send.run(controls, frames, ready, copies) }()
 	v := viewer{desk: &d, in: input.New(func() { fmt.Fprintln(os.Stderr, "sas") }), clip: clip,
-		origin: &send.origin}
+		origin: &send.origin, place: place}
 	defer v.letGo()
 	return v.serve(messages, controls, failed)
 }

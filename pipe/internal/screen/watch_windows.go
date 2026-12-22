@@ -9,18 +9,21 @@ import (
 )
 
 // watchScreen sends a frame of the view the viewer picked each time the sender asks on ready,
-// as soon as it or the pointer's shape differs from the last frame. It keeps its own OS thread,
+// as soon as it, the pointer's shape or its place differs from the last frame. It keeps its own OS thread,
 // attached to whichever desktop has the input, to read the pointer.
-func watchScreen(l layout.Layout, ready <-chan struct{}, picks <-chan pick, frames chan<- frame) {
+func watchScreen(l layout.Layout, ready <-chan struct{}, picks <-chan pick, frames chan<- frame,
+	place *pointerPlace) {
 	runtime.LockOSThread()
 	var d desk
 	var pointer pointerWatch
 	c := newComposer(l, layout.Current, watchOutputs)
 	for range ready {
 		var f frame
-		for f.img == nil && f.pointer == nil {
+		for f.img == nil && f.pointer == nil && f.place == nil {
 			f = c.next(picks)
 			f.pointer = pointer.changed(d.follow()) // another desktop: its pointer
+			view, _ := f.layout.View(f.choice)
+			f.place = place.changed(view)
 		}
 		f.done = make(chan struct{})
 		frames <- f
