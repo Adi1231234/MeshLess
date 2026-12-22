@@ -5,7 +5,7 @@
 //   `MeshLess-pipe forward`) with the client token.
 // README.md lists the routes; anything else on the site's address is a file of the web page (site/).
 import { isSite, signedInAs } from "./access";
-import { CLIENT, withActor } from "./actor";
+import { MCP, withActor } from "./actor";
 import { isClient } from "./auth";
 import type { Env } from "./env";
 import { iceServers } from "./ice/servers";
@@ -52,6 +52,6 @@ export default {
     if (url.pathname === "/ws/enroll" && isUpgrade(request)) return byDevice();
     if (ENROLL_ROUTES.includes(url.pathname)) return reply.siteOnly();
     if (!(await isClient(request, env))) return reply.unauthorized();
-    return (await clientRoute(request, CLIENT, env, hub)) ?? reply.noRoute();
+    return (await clientRoute(request, MCP, env, hub)) ?? reply.noRoute();
   },
 } satisfies ExportedHandler<Env>;

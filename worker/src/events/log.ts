@@ -8,7 +8,7 @@ const KEEP_ROWS = 100_000;
 export const MAX_LIST = 200;
 const DEFAULT_LIST = 100;
 
-/** `actor`: the site's person (their email), "client" (a client program), or null (the device
+/** `actor`: the site's person (their email), "mcp" (the client token's holder), or null (the device
  *  itself); `name`: the device's name at the time; `detail`: what the type adds. */
 export type LogEntry = {
   device: string; type: string; actor?: string | null; name?: string | null;

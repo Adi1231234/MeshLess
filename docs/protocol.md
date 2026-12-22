@@ -201,8 +201,9 @@ The hub keeps what happened to each device, and who did it, in its own SQLite
 is still named), `type`, `actor`, `session` and `detail` (an object, or `null`).
 
 `actor` is who did it: the site's person, by the email Cloudflare Access signed them in as;
-`"client"` for a client program (the MCP, `MeshLess-pipe forward`), which signs in with the client
-token and so is whoever holds it; `"hub"` for the hub's own entries; `null` for the device itself.
+`"mcp"` for a client program, which signs in with the client token: that is the MCP's key, so
+whoever else holds it (a `MeshLess-pipe forward` run by hand) is logged as the MCP too (older
+hubs logged `"client"`); `"hub"` for the hub's own entries; `null` for the device itself.
 Only the Worker names a request's actor: it passes it to the Durable Object in the header
 `MeshLess-Actor`, which it sets or removes on every request, so a caller's own copy never counts.
 

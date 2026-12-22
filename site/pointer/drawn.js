@@ -1,8 +1,11 @@
 // On a touch screen noVNC's pointer floats on the page where the finger last was: hidden until a
 // first touch, left behind when the picture moves, and missing from a full-screen view. There the
-// PC's pointer is drawn on the picture instead, at the spot the page last sent the PC, which is
-// where it is on the PC unless someone there moved it since (the PC does not say).
-import { onPicture, watchSpot } from "./novnc-cursor.js";
+// PC's pointer is drawn on the picture instead, where it is on the PC: the spot the page last sent
+// the PC, or the one the PC told since (someone there moved it, pc-spot.js). With a mouse the
+// pointer is a CSS cursor under that mouse, and is drawn only from a spot the PC told until the
+// mouse here next moves on the picture.
+import { noVncFloats, onPicture, watchSpot } from "./novnc-cursor.js";
+import { watchPcSpot } from "./pc-spot.js";
 import { placeOf } from "./place.js";
 import { resample } from "./resample.js";
 
@@ -19,16 +22,23 @@ export function drawPointer(rfb, host, picture) {
   const canvas = pointerCanvas();
   host.append(canvas);
   let image = null;
-  let spot = null; // in the PC's pixels; none before the page first sends one
+  let spot = null; // in the PC's pixels; none before the page first sends one or the PC tells one
+  let told = false; // the PC told it
   const place = () => {
     const box = (element) => element.getBoundingClientRect();
-    const at = image?.w && spot && placeOf(box(picture), box(host), onPicture(rfb, spot), {
+    const drawn = image?.w && spot && (noVncFloats || told);
+    const at = drawn && placeOf(box(picture), box(host), onPicture(rfb, spot), {
       x: image.hotx, y: image.hoty });
     canvas.hidden = !at;
+    picture.classList.toggle("pc-pointer-drawn", Boolean(at));
     if (at) Object.assign(canvas.style, { left: `${at.x}px`, top: `${at.y}px` });
   };
   watchSpot(rfb, (next) => {
-    spot = next ?? spot;
+    if (next) [spot, told] = [next, false];
+    place();
+  });
+  watchPcSpot(rfb, (next) => {
+    [spot, told] = [next, true];
     place();
   });
   // The picture re-centres in a resized host without changing its own size.
