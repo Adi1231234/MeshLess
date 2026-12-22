@@ -28,6 +28,9 @@ uv run python ../tools/backup/backup.py
 uv run python ../tools/backup/backup.py --timestamp 2026-01-02T03:04:05Z
 ```
 
+With access to several Cloudflare accounts, set `CLOUDFLARE_ACCOUNT_ID` to the hub's first: without it
+the export stops and lists them.
+
 `--timestamp` is for a list already lost: the devices as they were then. Cloudflare keeps 30 days of
 every SQLite Durable Object (point-in-time recovery), as long as the object was not deleted.
 
