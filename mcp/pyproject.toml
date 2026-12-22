@@ -13,6 +13,11 @@ dependencies = [
     # The hub's HTTP API (also tools/rollout). httpx2 is Pydantic's maintained continuation of httpx,
     # the same API under a new name, and the client mcp 2 itself uses: one HTTP library, not two.
     "httpx2>=2.18",
+    # Serving every client over HTTP (shared/). starlette and uvicorn are mcp's own.
+    "starlette>=1",
+    "uvicorn>=0.58",
+    "winloop>=0.8; sys_platform == 'win32'",  # the event loop there (shared/serve.py says why)
+    "watchdog>=7.1.1",  # tells when this package's files change (shared/newcode.py)
     "pydantic>=2",  # mcp's own: a tool argument checked before the call (tools/files.py)
 ]
 

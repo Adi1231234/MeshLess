@@ -46,6 +46,27 @@ MESHLESS_HUB=https://hub.example.workers.dev uv run MeshLess-mcp
 It also reads `MESHLESS_TOKEN` (or the file `~/.MeshLess/client-token`), `MESHLESS_KEY`
 (default `~/.MeshLess/id_ed25519`) and `MESHLESS_PIPE` (default: `MeshLess-pipe` on PATH).
 
+### One server for every client (`shared/`)
+
+By default each client starts its own copy, on stdio. With a port in `MCP_HTTP_PORT` one process
+serves them all, over Streamable HTTP at `http://127.0.0.1:<port>/mcp`:
+
+```
+MCP_HTTP_PORT=47000 MESHLESS_HUB=https://hub.example.workers.dev uv run MeshLess-mcp
+```
+
+- **Who can use it.** It listens on 127.0.0.1 only, and refuses a `Host` that is not its own and
+  any `Origin`, so no web page reaches it, DNS rebinding included. There is no sign-in: **any
+  program on this machine that can open the port, whichever account runs it, can run commands as
+  SYSTEM on every PC**, without `MESHLESS_TOKEN` or the key. Share it only on a machine where every
+  account and program may do that.
+- **One client's calls are its own.** A client that cancels a call, or goes, stops that call's
+  command on the PC and no other, in protocol 2026-07-28 and in the older ones (`calls.py`).
+- **Local paths** (`local_path`) must be absolute: the server does not run in the client's folder.
+- **New code.** Once a `.py` or `.ps1` file of the package changes, the server ends as soon as no
+  call or transfer runs, with exit code 0, and whoever started it should start it again
+  (`newcode.py`). A call that comes as it ends gets HTTP 503 before anything runs.
+
 ### The client pipe
 
 Each call runs `MeshLess-pipe forward`, the same program the PCs run, so the operator keeps one,
