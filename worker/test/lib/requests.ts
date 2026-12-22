@@ -1,7 +1,7 @@
 // The PCs asking to join, as the site sees and answers them in the hub's tests.
 import { SELF } from "cloudflare:test";
 import { fromSite } from "./access";
-import { asClient, HUB, listen, settle, type Entry } from "./hub";
+import { asClient, heard, HUB, listen, type Entry } from "./hub";
 import { askToJoin, type DeviceKey } from "./keys";
 
 export type Listed = { id: string; computer: string; user: string; windows: string; version: string | null;
@@ -19,14 +19,19 @@ export async function rejectAll(token: string): Promise<void> {
 
 export type Asking = { ws: WebSocket; got: { from?: string; type: string; request?: string; id?: string }[] };
 
-/** A PC asking to join, its socket accepted, with what the hub has told it so far. */
+/** A PC asking to join, once the hub told it how it stands (its first message), with all it has
+ *  told it so far. */
 export async function asking(k: DeviceKey, computer: string, ip: string): Promise<Asking> {
   const reply = await askToJoin(k, computer, ip);
   if (!reply.webSocket) throw new Error(`asking to join refused: ${reply.status}`);
-  const texts = listen(reply.webSocket);
-  await settle();
-  return { ws: reply.webSocket, get got() { return texts.map((t) => JSON.parse(t)); } };
+  const ws = reply.webSocket;
+  const texts = listen(ws);
+  await heard({ ws, got: texts }, () => true);
+  return { ws, get got() { return texts.map((t) => JSON.parse(t)); } };
 }
+
+/** What the hub pushes to the site's pages when the list of waiting PCs changes. */
+export type Pushed = { type: string; requests?: { id: string; online: boolean }[] };
 
 /** The log's entries of type `type` about request `request`, newest first. */
 export async function enrollEvents(type: string, request: string): Promise<Entry[]> {

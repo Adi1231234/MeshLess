@@ -1,5 +1,6 @@
 // The enrolled devices, in the hub's own SQLite. Each signs in with its own device key (enroll/);
 // the hub keeps only the public half.
+import type { Kept } from "./restore/copy";
 
 /** "removing": the site asked for MeshLess to be uninstalled from it, not yet done;
  *  "uninstalled": it was uninstalled on the PC itself, at `state_at`. */
@@ -41,6 +42,12 @@ export class Registry {
   /** Adds a device that signs in with `key`, under an id no device has. */
   putWithKey(id: string, name: string, key: string): void {
     this.sql.exec("INSERT INTO devices (id, name, public_key) VALUES (?, ?, ?)", id, name, key);
+  }
+
+  /** Adds a device as a copy kept it (restore/), under an id and a key no device has. */
+  putKept({ id, name, public_key, state, state_at }: Kept): void {
+    this.sql.exec("INSERT INTO devices (id, name, public_key, state, state_at) VALUES (?, ?, ?, ?, ?)",
+      id, name, public_key, state, state_at);
   }
 
   byKey(key: string): Device | undefined {

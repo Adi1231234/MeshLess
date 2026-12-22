@@ -18,6 +18,7 @@ import { type Device, Registry } from "./registry";
 import { Presence } from "./presence";
 import { reply } from "./reply";
 import { readBody, versionOf } from "./request";
+import { restore } from "./restore/restore";
 import { readDeviceEvent } from "./signal/device-event";
 import { relay } from "./signal/relay";
 import { CLIENT, DEVICE, ENROLL, Sockets } from "./sockets";
@@ -86,6 +87,7 @@ export class Hub extends DurableObject<Env> {
       case "GET /api/events": return listEvents(this.log, url);
       case "PATCH /api/devices": return rename(this.devices, id, await readBody(request));
       case "DELETE /api/devices": return this.forget(id);
+      case "POST /api/devices/restore": return restore(this.devices, this.log, await readBody(request), actorOf(request));
       case "POST /api/devices/uninstall": return this.uninstall.request(id);
       case "DELETE /api/devices/uninstall": return this.uninstall.cancel(id);
       case "POST /api/uninstalled":

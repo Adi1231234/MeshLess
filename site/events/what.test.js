@@ -57,6 +57,10 @@ test("a request to join, what became of it, and a key a PC registered each have 
   assert.deepEqual(whatHappened(entry("key-registered")), ["events.what.keyRegistered"]);
 });
 
+test("a PC put back from a copy says so", () => {
+  assert.deepEqual(whatHappened(entry("restored", { actor: "person@example.com" })), ["events.what.restored"]);
+});
+
 test("who did it: the PC itself, the MCP ('client' from older hubs), the hub, or the person's email", () => {
   assert.deepEqual(whoDidIt(null), ["events.who.pc"]);
   assert.deepEqual(whoDidIt("mcp"), ["events.who.mcp"]);

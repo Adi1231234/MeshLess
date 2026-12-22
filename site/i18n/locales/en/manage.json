@@ -42,6 +42,16 @@
       "installed": "If MeshLess is still installed on the computer, it stays installed, and the computer can no longer be reached from here.",
       "confirm": "Delete from the list"
     },
+    "restore": {
+      "button": "Restore from a copy",
+      "title": "Put computers back from a copy?",
+      "text": "The copy is from {{at, datetime(dateStyle: short; timeStyle: short)}} and holds: {{names}}. Each one missing from the list is trusted again, with the key it has in the copy. Use only a copy you made yourself. A computer you removed after the copy was made is in it too: remove it again afterwards.",
+      "confirm": "Restore",
+      "notACopy": "This file is not a copy of the computer list",
+      "done": "The computers are back on the list. Each connects by itself, within about an hour",
+      "nothing": "Nothing was missing: every computer in the copy is on the list",
+      "conflicts": "Not added, because the list already has another computer with the same id or key: {{names}}"
+    },
     "menu": {
       "rename": "Rename",
       "remove": "Remove the computer",

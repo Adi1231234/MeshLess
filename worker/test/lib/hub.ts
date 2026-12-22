@@ -4,8 +4,6 @@ import { SELF } from "cloudflare:test";
 export const HUB = "https://hub.example.workers.dev";
 export const asClient = { Authorization: "Bearer test-client-token" };
 
-export const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
-
 /** Accepts a socket's test end and collects the messages it gets. */
 export function listen(ws: WebSocket): string[] {
   const got: string[] = [];
@@ -40,6 +38,11 @@ export async function openSocket(path: string): Promise<{ ws: WebSocket; got: st
 /** Closes the sockets `openSocket` opened, so the hub does not keep sending to a finished test. */
 export function closeSockets(): void {
   for (const ws of opened.splice(0)) ws.close();
+}
+
+/** The first message of `socket` that `match` takes, parsed: one it already got, or the next. */
+export async function heard<T>(socket: { ws: WebSocket; got: string[] }, match: (message: T) => boolean): Promise<T> {
+  return socket.got.map((text) => JSON.parse(text) as T).find(match) ?? nextMessage(socket.ws, match);
 }
 
 /** The first message `ws` gets from now on that `match` takes, parsed. */

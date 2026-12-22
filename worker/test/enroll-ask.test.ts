@@ -3,13 +3,13 @@
 import { env, runDurableObjectAlarm, runInDurableObject, SELF } from "cloudflare:test";
 import { afterEach, beforeAll, expect, it } from "vitest";
 import { signedIn } from "./lib/access";
-import { asClient, HUB, settle } from "./lib/hub";
+import { asClient, closeSockets, HUB, nextMessage, openSocket } from "./lib/hub";
 import { askToJoin, closedWith, connectWithKey, keyHeader, makeKey } from "./lib/keys";
-import { asking, enrollEvents, rejectAll, waitingList } from "./lib/requests";
+import { asking, enrollEvents, type Pushed, rejectAll, waitingList } from "./lib/requests";
 
 let person = "";
 beforeAll(async () => { person = await signedIn(); });
-afterEach(() => rejectAll(person));
+afterEach(async () => { closeSockets(); await rejectAll(person); });
 
 it("waits, listed on the site with its details, its IP and its end", async () => {
   const pc = await asking(await makeKey(), "TILL-1", "203.0.113.10");
@@ -21,8 +21,10 @@ it("waits, listed on the site with its details, its IP and its end", async () =>
   expect(Date.parse(listed.expiresAt) - Date.parse(listed.requestedAt)).toBe(24 * 60 * 60 * 1000);
   expect(await enrollEvents("enroll.requested", listed.id)).toMatchObject([{ device: "", actor: null, name: "TILL-1" }]);
 
+  const { ws } = await openSocket("/ws/watch");
+  const left = nextMessage<Pushed>(ws, (m) => m.requests?.some((r) => r.id === listed.id && !r.online) ?? false);
   pc.ws.close();
-  await settle();
+  await left;
   expect((await waitingList(person))[0]).toMatchObject({ id: listed.id, online: false });
 });
 
@@ -61,7 +63,7 @@ it("refuses an ask that is not signed, or whose details do not fit", async () =>
 });
 
 it("takes 5 waiting from one IP", async () => {
-  for (let n = 1; n <= 5; n++) await asking(await makeKey(), `SHOP-${n}`, "198.51.100.7");
+  await Promise.all([1, 2, 3, 4, 5].map(async (n) => asking(await makeKey(), `SHOP-${n}`, "198.51.100.7")));
   const sixth = await askToJoin(await makeKey(), "SHOP-6", "198.51.100.7");
   expect(sixth.status).toBe(429);
   expect((await askToJoin(await makeKey(), "SHOP-6", "198.51.100.8")).status).toBe(101);

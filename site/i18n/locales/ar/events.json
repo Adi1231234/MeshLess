@@ -33,6 +33,7 @@
       "enrollRejected": "رُفض طلب الانضمام",
       "enrollExpired": "انتهى طلب الانضمام دون رد بعد 24 ساعة",
       "keyRegistered": "صار يتصل بمفتاحه الخاص",
+      "restored": "أُعيد إلى القائمة من نسخة",
       "other": "{{type}}"
     },
     "reported": {

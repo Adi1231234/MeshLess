@@ -1,8 +1,8 @@
 // What the hub reads from a request besides its token (auth.ts).
 
 /** The fields a device route's JSON body may hold; `confirm` approves a PC that asks to join
- *  despite a warning (enroll/). */
-export type Body = { id?: unknown; name?: unknown; confirm?: unknown };
+ *  despite a warning (enroll/); `devices` is a copy to restore (restore/). */
+export type Body = { id?: unknown; name?: unknown; confirm?: unknown; devices?: unknown };
 
 /** The JSON object a request carries; a body that is not one (none, not JSON, null, a number, a
  *  list) has no fields, so the route answers which one it is missing. */

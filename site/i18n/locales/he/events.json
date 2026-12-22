@@ -33,6 +33,7 @@
       "enrollRejected": "הבקשה להצטרף נדחתה",
       "enrollExpired": "הבקשה להצטרף פגה אחרי 24 שעות בלי תשובה",
       "keyRegistered": "עבר להתחבר במפתח משלו",
+      "restored": "הוחזר לרשימה מעותק",
       "other": "{{type}}"
     },
     "reported": {

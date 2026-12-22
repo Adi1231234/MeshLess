@@ -7,6 +7,7 @@ const LOG = "log";
 const TERMINAL = "term";
 const FILES = "files";
 const FOLDER = "path";
+const RESTORE = "restore";
 
 const routed = () => new URLSearchParams(location.hash.slice(1));
 
@@ -15,6 +16,9 @@ export const routedPc = () => routed().get(SCREEN);
 export const routedTerminal = () => routed().get(TERMINAL);
 
 export const routedFiles = () => routed().get(FILES);
+
+/** Whether the address asks to put back PCs from a copy ("#restore", restore/), on the list. */
+export const routedRestore = () => routed().has(RESTORE);
 
 /** The folder of the PC's files the address names ("/C:/Users"), or null for its first drive. */
 export const routedFolder = () => routed().get(FOLDER);

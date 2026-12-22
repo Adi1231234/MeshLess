@@ -33,6 +33,7 @@
       "enrollRejected": "Request to join rejected",
       "enrollExpired": "Request to join ended unanswered after 24 hours",
       "keyRegistered": "Now signs in with its own key",
+      "restored": "Put back on the list from a copy",
       "other": "{{type}}"
     },
     "reported": {
