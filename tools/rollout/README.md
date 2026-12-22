@@ -11,7 +11,9 @@ On each PC, at once:
    runs through it. `--force` reinstalls it anyway.
 2. It writes `update.ps1` there and starts it in a process of its own: installing restarts the
    service that ran the command. `update.ps1` downloads this repo at `--ref` from GitHub and runs
-   its `install/install.ps1 -Version <tag>`, which keeps the PC's own settings.
+   its `install/install.ps1 -Version <tag>`, which keeps the PC's own settings. It takes over 4
+   minutes: the installer waits until the new pipe has proven itself, and an update that was
+   undone is reported as failed (`install/README.md`, "An update that does not work").
    Its files live in `%ProgramData%\MeshLess`, which only SYSTEM and administrators can write,
    not in SYSTEM's temporary folder, where any user can plant a file SYSTEM then runs.
 3. It waits for that process to end (a call that blocks on it) and reports with `status.ps1`,
