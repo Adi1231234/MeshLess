@@ -61,12 +61,19 @@ def test_new_code_ends_the_server_after_the_running_call_but_not_for_a_listening
         async with old_client(shared) as http, http.stream("GET", shared.url):
             call = asyncio.create_task(http.post(shared.url, json=work("one")))
             await shared.until(lambda: shared.calls == {"one": "running"})
-            shared.code.here = True
-            await asyncio.sleep(0.5)  # several of uvicorn's ticks
+            (shared.folder / "a.py").touch()
+            await asyncio.sleep(0.5)  # an idle server ends well within it
             assert not shared.server.should_exit
             shared.may_end.set()
             assert '"text":"one"' in (await call).text
-            await shared.until(lambda: shared.server.should_exit)
+            await shared.until(shared.served.done)
+    serving(test, tmp_path)
+
+
+def test_new_code_ends_the_server_at_once_when_no_call_is_running(tmp_path):
+    async def test(shared):
+        (shared.folder / "a.py").touch()
+        await shared.until(shared.served.done)
     serving(test, tmp_path)
 
 

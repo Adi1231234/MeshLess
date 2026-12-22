@@ -1,6 +1,6 @@
-"""Whether this package's files changed since this process read them."""
+"""Tells when this package's files changed since this process read them."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -14,13 +14,13 @@ SOURCES = ("**/*.py", "**/*.ps1")  # the PowerShell that runs on the PCs is read
 
 
 class NewCode(PatternMatchingEventHandler):
-    """`here` turns true once a source file under `folder` is newer than `since`."""
+    """While `watched`, calls `found` when a source file under `folder` is newer than `since`."""
 
     def __init__(self, folder: Path = PACKAGE, since: float = STARTED):
         super().__init__(patterns=list(SOURCES), ignore_directories=True)
         self._folder = folder
         self._since = since
-        self.here = False
+        self._found: Callable[[], object] = lambda: None
 
     def on_any_event(self, _: FileSystemEvent) -> None:
         self._look()
@@ -31,11 +31,13 @@ class NewCode(PatternMatchingEventHandler):
 
     def _look(self) -> None:
         """Compares the times: Windows also reports a file that was only read."""
-        self.here = self.here or any(_changed(file) > self._since
-                                     for kind in SOURCES for file in self._folder.glob(kind))
+        if any(_changed(file) > self._since for kind in SOURCES for file in self._folder.glob(kind)):
+            self._found()
 
     @contextmanager
-    def watched(self) -> Iterator[None]:
+    def watched(self, found: Callable[[], object]) -> Iterator[None]:
+        """`found` may be called more than once, and on another thread."""
+        self._found = found
         observer = Observer()
         observer.schedule(self, str(self._folder), recursive=True)
         observer.start()

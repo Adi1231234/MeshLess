@@ -22,12 +22,13 @@ class Shared:
             free.bind((HOST, 0))
             self.port = free.getsockname()[1]
         self.url = f"http://{HOST}:{self.port}/mcp"
-        self.code = NewCode(folder)
+        self.folder = folder  # its code: a source file written here is new
         self.calls: dict[str, str] = {}  # each call's name, and what became of it
         self.may_end = asyncio.Event()
         mcp = MCPServer("test")
         mcp.tool()(self.work)
-        self.server: Server = server(mcp, self.port, self.code)
+        self.server: Server = server(mcp, self.port, NewCode(folder))
+        self.served: asyncio.Task[None]
 
     async def work(self, name: str) -> str:
         self.calls[name] = "running"
@@ -49,13 +50,13 @@ def serving(test: Callable[[Shared], Awaitable[None]], folder: Path) -> None:
     """Runs `test` beside a shared server, on the loop the real one uses."""
     async def run() -> None:
         shared = Shared(folder)
-        served = asyncio.create_task(shared.server.serve())
+        shared.served = asyncio.create_task(shared.server.serve())
         await shared.until(lambda: shared.server.started)
         try:
             await test(shared)
         finally:
             shared.server.should_exit = True
-            await served
+            await shared.served
     asyncio.run(run(), loop_factory=loop_factory())
 
 

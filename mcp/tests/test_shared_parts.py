@@ -1,6 +1,7 @@
 """The parts of the shared server that need no HTTP: its port, its paths and its watch for new code."""
 
 import os
+import threading
 import time
 
 import pytest
@@ -53,25 +54,25 @@ def test_a_source_file_written_later_is_new_code(name, is_code, tmp_path):
     (tmp_path / "remote").mkdir()
     (tmp_path / "old.py").touch()
     os.utime(tmp_path / "old.py", (1, 1))
-    code = NewCode(tmp_path, since=time.time() - 1)
-    with code.watched():
-        assert not code.here
+    found = threading.Event()
+    with NewCode(tmp_path, since=time.time() - 1).watched(found.set):
+        assert not found.is_set()
         (tmp_path / name).write_text("new")
-        give_up = time.monotonic() + (5 if is_code else 0.5)
-        while not code.here and time.monotonic() < give_up:
-            time.sleep(0.01)
-    assert code.here == is_code
+        assert found.wait(5 if is_code else 0.5) == is_code
 
 
 def test_code_changed_before_the_watch_began_counts(tmp_path):
     (tmp_path / "a.py").touch()
-    code = NewCode(tmp_path, since=time.time() - 10)
-    with code.watched():
-        assert code.here
+    found = threading.Event()
+    with NewCode(tmp_path, since=time.time() - 10).watched(found.set):
+        assert found.is_set()
 
 
 def test_code_changed_in_events_the_system_lost_counts(tmp_path):
+    found = threading.Event()
+    code = NewCode(tmp_path, since=0)
+    with code.watched(found.set):
+        pass
     (tmp_path / "a.py").touch()
-    code = NewCode(tmp_path, since=time.time() - 10)
     code.dispatch(EventsLostEvent(str(tmp_path)))
-    assert code.here
+    assert found.is_set()

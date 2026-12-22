@@ -7,6 +7,7 @@ all (a browser sends one, an MCP client does not).
 """
 
 import asyncio
+import socket
 import sys
 
 import uvicorn
@@ -26,19 +27,22 @@ CLOSING_SECONDS = 3
 
 
 class Server(uvicorn.Server):
-    """uvicorn, which also ends once there is new code and no call is running: whoever started it
-    starts it again with the new code."""
+    """uvicorn, which new code also ends, once no call is running: whoever started it starts it
+    again with the new code."""
 
     def __init__(self, config: uvicorn.Config, calls: Calls, code: NewCode):
         super().__init__(config)
         self._calls = calls
         self._code = code
 
-    async def on_tick(self, counter: int) -> bool:
-        if self._code.here and not self._calls.running:
-            self.should_exit = True
-        self._calls.closed = await super().on_tick(counter)
-        return self._calls.closed
+    async def serve(self, sockets: list[socket.socket] | None = None) -> None:
+        loop = asyncio.get_running_loop()
+        # The watch tells of a change on a thread of its own.
+        with self._code.watched(lambda: loop.call_soon_threadsafe(self._calls.close_when_idle, self._end)):
+            await super().serve(sockets)
+
+    def _end(self) -> None:
+        self.should_exit = True
 
 
 def server(mcp: MCPServer, port: int, code: NewCode) -> Server:
@@ -50,9 +54,7 @@ def server(mcp: MCPServer, port: int, code: NewCode) -> Server:
 
 
 def serve(mcp: MCPServer, port: int) -> None:
-    code = NewCode()
-    with code.watched():
-        asyncio.run(server(mcp, port, code).serve(), loop_factory=loop_factory())
+    asyncio.run(server(mcp, port, NewCode()).serve(), loop_factory=loop_factory())
 
 
 def loop_factory():

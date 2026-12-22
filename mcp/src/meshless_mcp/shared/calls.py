@@ -11,6 +11,7 @@ running, so here a closed request sends that notification for it.
 """
 
 import json
+from collections.abc import Callable
 
 from mcp.server.streamable_http import MCP_SESSION_ID_HEADER
 from starlette.datastructures import Headers
@@ -27,6 +28,17 @@ class Calls:
         self._app = app
         self.running = 0
         self.closed = False
+        self._on_closed: Callable[[], None] | None = None
+
+    def close_when_idle(self, on_closed: Callable[[], None]) -> None:
+        """Closes now, or when the last running call ends, and then calls `on_closed`."""
+        self._on_closed = on_closed
+        self._close_if_idle()
+
+    def _close_if_idle(self) -> None:
+        if self._on_closed and not self.running:
+            self.closed = True
+            self._on_closed()
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope["method"] != "POST":
@@ -47,6 +59,7 @@ class Calls:
             await self._app(scope, _then(first, receive), send)
         finally:
             self.running -= 1
+            self._close_if_idle()
 
     def _cancelling(self, call_id: str | int, scope: Scope, receive: Receive) -> Receive:
         """`receive`, which cancels the call in its session when its client goes."""
