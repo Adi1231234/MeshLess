@@ -1,6 +1,6 @@
 // A device's report of something only it sees (a command run, a file sent), for the hub's event
 // log: {"to": "hub", "type": "event", "event": "<name>", "session"?, "detail"?}. The hub keeps it
-// as type "device.<name>" (docs/protocol.md). No device sends one yet.
+// as type "device.<name>" (docs/protocol.md, "The event log").
 import { isObject, toHub } from "./protocol";
 
 /** The largest `detail` kept, as JSON. */

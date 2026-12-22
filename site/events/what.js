@@ -38,6 +38,7 @@ const WHAT = {
   "enroll.rejected": () => ["events.what.enrollRejected"],
   "enroll.expired": () => ["events.what.enrollExpired"],
   "key-registered": () => ["events.what.keyRegistered"],
+  restored: () => ["events.what.restored"],
 };
 
 // A type of a newer hub that this page does not know yet is named as it came.

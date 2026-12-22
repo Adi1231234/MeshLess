@@ -3,40 +3,37 @@
 // waiting under one name or from one IP need a plain confirm.
 import { afterEach, beforeAll, expect, it } from "vitest";
 import { signedIn } from "./lib/access";
-import { closeSockets, listDevice, openSocket, settle } from "./lib/hub";
+import { closeSockets, heard, listDevice, nextMessage, openSocket } from "./lib/hub";
 import { closedWith, connectWithKey, makeKey } from "./lib/keys";
-import { answer, asking, enrollEvents, rejectAll, waitingList } from "./lib/requests";
+import { answer, asking, enrollEvents, type Pushed, rejectAll, waitingList } from "./lib/requests";
 
 let person = "";
 beforeAll(async () => { person = await signedIn(); });
 afterEach(async () => { closeSockets(); await rejectAll(person); });
 
-type Pushed = { type: string; requests?: { id: string; online: boolean }[] };
-
 it("approves a PC: the device is made with its key, and the PC and the site hear it", async () => {
   const watch = await openSocket("/ws/watch");
+  expect((await heard<Pushed>(watch, (m) => m.type === "enroll")).requests).toEqual([]);
   const k = await makeKey();
   const pc = await asking(k, "Front-Desk", "203.0.113.20");
   const request = pc.got[0].request ?? "";
+  await heard<Pushed>(watch, (m) => m.requests?.some((r) => r.id === request && r.online) ?? false);
+  const emptied = nextMessage<Pushed>(watch.ws, (m) => m.requests?.length === 0);
   const closed = closedWith(pc.ws);
   const approved = await answer(person, "approve", request, { name: "Front desk" });
   expect(approved.status).toBe(200);
   expect(await approved.json()).toMatchObject({ id: "front-desk", name: "Front desk" });
-  expect(pc.got.at(-1)).toEqual({ from: "hub", type: "approved", id: "front-desk" });
   expect(await closed).toMatchObject({ code: 1000 });
+  expect(pc.got.at(-1)).toEqual({ from: "hub", type: "approved", id: "front-desk" });
   expect(await waitingList(person)).toEqual([]);
   expect(await enrollEvents("enroll.approved", request))
     .toMatchObject([{ device: "front-desk", actor: "person@example.com", name: "Front-Desk" }]);
 
-  const pushed = watch.got.map((m) => JSON.parse(m) as Pushed).filter((m) => m.type === "enroll");
-  expect(pushed[0].requests).toEqual([]);
-  expect(pushed.some((m) => m.requests?.some((r) => r.id === request && r.online))).toBe(true);
-  expect(pushed.at(-1)?.requests).toEqual([]);
+  await emptied;
 
   const socket = await connectWithKey(k, "front-desk");
   expect(socket.status).toBe(101);
   socket.webSocket?.accept();
-  await settle();
   expect((await listDevice("front-desk"))?.online).toBe(true);
   socket.webSocket?.close();
 });
@@ -57,8 +54,8 @@ it("rejects a PC: the request is gone and the PC told", async () => {
   const closed = closedWith(pc.ws);
   const rejected = await answer(person, "reject", request);
   expect(await rejected.json()).toEqual({ id: request, rejected: true });
-  expect(pc.got.at(-1)).toEqual({ from: "hub", type: "rejected" });
   expect(await closed).toMatchObject({ code: 4001 });
+  expect(pc.got.at(-1)).toEqual({ from: "hub", type: "rejected" });
   expect(await waitingList(person)).toEqual([]);
   expect((await answer(person, "reject", request)).status).toBe(404);
   expect((await answer(person, "approve", request)).status).toBe(404);

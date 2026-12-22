@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { beforeEach, mock, test } from "node:test";
 import { AGAIN_MS, comeBack } from "./come-back.js";
 
 const pc = (fields) => ({ id: "pc", online: false, state: null, connectedAt: "2026-01-01T00:00:00.000Z", ...fields });
 const later = (minute, fields) => pc({ online: true, connectedAt: `2026-01-01T00:0${minute}:00.000Z`, ...fields });
+
+// The clock moves only when a test moves it, so a wait is exact however busy the computer is.
+beforeEach(() => { mock.timers.reset(); mock.timers.enable({ apis: ["Date"] }); });
 
 // A hub whose list shows `latest`, then pushes each of `pushes` ({record, fresh}) in turn, at
 // once. The waits it was asked for are kept.
@@ -46,11 +49,12 @@ test("still listed through the socket it is leaving: it waits for a newer connec
 
 test("a change to another PC, pushed before the wait is over, is no reason to try again", async () => {
   const h = hub(pc({ online: true }), { record: pc({ online: true }) }, { record: later(3) });
+  const next = h.next;
+  h.next = (wait) => (mock.timers.tick(400), next(wait));
   const attempt = tries(false, true);
   assert.equal(await comeBack(h, attempt, () => true), true);
   assert.equal(attempt.count, 2);
-  assert.equal(h.waits[0], AGAIN_MS[0]);
-  assert.ok(h.waits[1] > 0 && h.waits[1] <= AGAIN_MS[0]); // what is left of it
+  assert.deepEqual(h.waits, [AGAIN_MS[0], AGAIN_MS[0] - 400]); // then what is left of it
 });
 
 test("only the direct path dropped: the same connection is tried again, waiting longer each time", async () => {

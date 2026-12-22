@@ -146,6 +146,9 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   `storage-keys.js`: the choices this browser keeps are all `meshless.<name>` (appearance,
   language, picture size, the touch hint seen, the number of PCs last listed); this moves the two kept under older names
   (`meshless:appearance`, i18next's `i18nextLng`) once, before anything reads them.
+- `restore/`: "restore from a copy": puts back the PCs of a hub that lost its list, from a file of
+  `tools/backup/`, after showing its date and names. Offered while the list is empty, or at
+  `#restore` (`docs/recovery.md`).
 - `manage/`: managing PCs. `add-pc.js`: the "add a PC" button: the hub's one-file installer is
   downloaded (`worker/README.md`) and a dialog shows the one Win+R line that runs it; once
   installed, the PC asks to join and the request shows on the list to approve (`join/`).

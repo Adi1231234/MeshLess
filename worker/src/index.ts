@@ -19,8 +19,9 @@ export { Hub } from "./hub";
 
 const HUB_ROUTES = ["/api/devices", "/api/devices/uninstall", "/api/devices/connected", "/api/events"];
 const HUB_SOCKETS = ["/ws/client", "/ws/watch"];
-// Approving or rejecting a PC that asks to join: a person on the site only (enroll/).
-const ENROLL_ROUTES = ["/api/enroll", "/api/enroll/approve", "/api/enroll/reject"];
+// What decides which keys the hub trusts, so a person on the site only: approving or rejecting a PC
+// that asks to join (enroll/), and putting devices back from a copy (restore/).
+const PERSON_ROUTES = ["/api/enroll", "/api/enroll/approve", "/api/enroll/reject", "/api/devices/restore"];
 
 /** What a client may reach, once it is known to be one; `actor` is who asked (actor.ts). */
 async function clientRoute(request: Request, actor: string, env: Env, hub: DurableObjectStub): Promise<Response | null> {
@@ -40,7 +41,7 @@ export default {
       const person = await signedInAs(request, env);
       if (person === null) return reply.unauthorized();
       if (!isFromSite(request, url)) return reply.crossSite();
-      if (ENROLL_ROUTES.includes(url.pathname)) return hub.fetch(withActor(request, person));
+      if (PERSON_ROUTES.includes(url.pathname)) return hub.fetch(withActor(request, person));
       return (await clientRoute(request, person, env, hub)) ?? siteFile(request, env);
     }
     // A device's own routes, checked by the hub against its device key.
@@ -50,7 +51,7 @@ export default {
     // A PC signing in with its key, or asking to join with it (enroll/).
     if (url.pathname === "/api/challenge" && request.method === "GET") return byDevice();
     if (url.pathname === "/ws/enroll" && isUpgrade(request)) return byDevice();
-    if (ENROLL_ROUTES.includes(url.pathname)) return reply.siteOnly();
+    if (PERSON_ROUTES.includes(url.pathname)) return reply.siteOnly();
     if (!(await isClient(request, env))) return reply.unauthorized();
     return (await clientRoute(request, MCP, env, hub)) ?? reply.noRoute();
   },

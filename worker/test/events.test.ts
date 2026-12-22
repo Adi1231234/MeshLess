@@ -3,7 +3,7 @@ import { env, runInDurableObject, SELF } from "cloudflare:test";
 import { afterEach, expect, it } from "vitest";
 import worker from "../src/index";
 import { ACCESS, signedIn } from "./lib/access";
-import { asClient, closeSockets, eventsOf, HUB, listen, openSocket, settle } from "./lib/hub";
+import { asClient, closeSockets, eventsOf, heard, HUB, listen, openSocket } from "./lib/hub";
 import { connectDevice, enrollDevice } from "./lib/keys";
 
 afterEach(closeSockets);
@@ -39,13 +39,14 @@ it("logs the site's person by their Access email, whatever actor header the call
 
 it("logs a session once, and what its device reports as done by the session's actor", async () => {
   const device = await connectDevice("pc-session", await enrollDevice("pc-session"));
-  listen(device);
+  const got = listen(device);
+  const watch = await openSocket("/ws/watch");
   const { ws } = await openSocket("/ws/client");
   for (const type of ["offer", "offer"]) ws.send(JSON.stringify({ to: "device:pc-session", type, session: "s-a" }));
-  await settle();
-  device.send(JSON.stringify({ to: "hub", type: "event", event: "command-run", session: "s-a", detail: { exit: 0 } }));
+  await heard({ ws: device, got }, () => got.length === 2);
   device.send(JSON.stringify({ to: "hub", type: "event", event: "Bad Name" }));
-  await settle();
+  device.send(JSON.stringify({ to: "hub", type: "event", event: "command-run", session: "s-a", detail: { exit: 0 } }));
+  await heard<{ event?: { type: string } }>(watch, (m) => m.event?.type === "device.command-run");
   const [reported, session] = await eventsOf("pc-session");
   expect(session).toMatchObject({ type: "session", actor: "mcp", session: "s-a" });
   expect(reported).toMatchObject({ type: "device.command-run", actor: "mcp", session: "s-a", detail: { exit: 0 } });

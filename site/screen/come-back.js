@@ -39,16 +39,18 @@ export async function comeBack(hub, attempt, wanted) {
   let againAt = Infinity;
   while (news && wanted()) {
     const { record, fresh, due } = news;
+    let at = Date.now(); // when this news came, or when the try it led to failed
     const now = record ? standing(record) : "gone";
     if (now !== "online" && now !== "offline") return false; // removing, uninstalled
     const same = now === "online" && record.connectedAt === tried;
-    if (now === "online" && (!same || fresh || due || Date.now() >= againAt)) {
+    if (now === "online" && (!same || fresh || due || at >= againAt)) {
       if (!same) failed = 0;
       tried = record.connectedAt;
       if (await tryThrough(hub, attempt, tried)) return true;
-      againAt = Date.now() + AGAIN_MS[Math.min(failed++, AGAIN_MS.length - 1)];
+      at = Date.now();
+      againAt = at + AGAIN_MS[Math.min(failed++, AGAIN_MS.length - 1)];
     }
-    const wait = now === "online" && record.connectedAt === tried ? Math.max(0, againAt - Date.now()) : undefined;
+    const wait = now === "online" && record.connectedAt === tried ? Math.max(0, againAt - at) : undefined;
     news = wanted() ? await hub.next(wait) : undefined;
   }
   return false;

@@ -31,6 +31,7 @@ import { watchDevices } from "./list/live.js";
 import { drawSkeleton } from "./list/skeleton.js";
 import { openMenu } from "./manage/actions.js";
 import { setupAddPc } from "./manage/add-pc.js";
+import { setupRestore } from "./restore/restore.js";
 import { leaveFullscreen } from "./screen/fullscreen.js";
 import { setupSwitcher } from "./theme/switcher.js";
 
@@ -127,6 +128,7 @@ addEventListener("popstate", showRoute);
 // A closed tab tells the PC nothing: its screen helper ran on until the path timed out (26 s).
 addEventListener("pagehide", () => leavePc());
 setupAddPc();
+setupRestore();
 setupLog();
 setupSwitcher();
 greet();

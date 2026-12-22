@@ -1,30 +1,28 @@
 // GET /ws/watch: the site's open pages hear of every change at once, and a watcher only listens.
 import { SELF } from "cloudflare:test";
 import { afterEach, expect, it } from "vitest";
-import { asClient, closeSockets, eventsOf, HUB, listDevice, listen, nextMessage, openSocket, settle } from "./lib/hub";
+import { asClient, closeSockets, eventsOf, heard, HUB, listDevice, listen, nextMessage, openSocket } from "./lib/hub";
 import { connectDevice, enrollDevice } from "./lib/keys";
 
 afterEach(closeSockets);
 
-type Pushed = { type: string; devices?: { id: string; online: boolean; disconnectedAt: string | null }[];
+type Pushed = { type: string; devices?: { id: string; name: string; online: boolean; disconnectedAt: string | null }[];
   event?: { device: string; type: string } };
-const read = (got: string[]) => got.map((m) => JSON.parse(m) as Pushed);
-const lastList = (got: string[], id: string) =>
-  read(got).filter((m) => m.type === "devices").at(-1)?.devices?.find((d) => d.id === id);
+const lists = (id: string, field: "name" | "online", value: unknown) => (m: Pushed) =>
+  m.devices?.some((d) => d.id === id && d[field] === value) ?? false;
 
 it("sends the list on open, then on each connect and disconnect, with the log's entries", async () => {
   const k = await enrollDevice("pc-watched");
-  const { ws, got } = await openSocket("/ws/watch");
-  await settle();
-  expect(read(got)[0].type).toBe("devices");
-  expect(lastList(got, "pc-watched")?.online).toBe(false);
+  const page = await openSocket("/ws/watch");
+  const first = await heard<Pushed>(page, () => true);
+  expect(first.type).toBe("devices");
+  expect(lists("pc-watched", "online", false)(first)).toBe(true);
 
   const device = await connectDevice("pc-watched", k);
-  await settle();
-  expect(lastList(got, "pc-watched")?.online).toBe(true);
-  expect(read(got).some((m) => m.event?.device === "pc-watched" && m.event.type === "connected")).toBe(true);
+  await heard(page, lists("pc-watched", "online", true));
+  await heard<Pushed>(page, (m) => m.event?.device === "pc-watched" && m.event.type === "connected");
 
-  const gone = nextMessage<Pushed>(ws, (m) => m.devices?.find((d) => d.id === "pc-watched")?.online === false);
+  const gone = nextMessage(page.ws, lists("pc-watched", "online", false));
   device.accept();
   device.close(1001, "going away");
   const offline = (await gone).devices?.find((d) => d.id === "pc-watched");
@@ -36,17 +34,18 @@ it("sends the list on open, then on each connect and disconnect, with the log's 
 
 it("tells watchers of a change a client makes", async () => {
   await enrollDevice("pc-renamed");
-  const { got } = await openSocket("/ws/watch");
+  const page = await openSocket("/ws/watch");
   await SELF.fetch(`${HUB}/api/devices?id=pc-renamed`, { method: "PATCH", headers: asClient, body: '{"name":"Till 2"}' });
-  await settle();
-  expect(lastList(got, "pc-renamed")).toMatchObject({ name: "Till 2" });
+  await heard(page, lists("pc-renamed", "name", "Till 2"));
 });
 
 it("passes nothing a watcher sends", async () => {
-  const device = listen(await connectDevice("pc-quiet", await enrollDevice("pc-quiet")));
-  const { ws } = await openSocket("/ws/watch");
-  ws.send(JSON.stringify({ to: "device:pc-quiet", type: "offer", session: "w1" }));
-  await settle();
-  expect(device).toEqual([]);
+  const ws = await connectDevice("pc-quiet", await enrollDevice("pc-quiet"));
+  const got = listen(ws);
+  const offer = (session: string) => JSON.stringify({ to: "device:pc-quiet", type: "offer", session });
+  (await openSocket("/ws/watch")).ws.send(offer("watcher"));
+  (await openSocket("/ws/client")).ws.send(offer("client")); // passed on: by then the watcher's was read
+  await heard({ ws, got }, () => true);
+  expect(got.map((m) => JSON.parse(m).session)).toEqual(["client"]);
   expect((await listDevice("pc-quiet"))?.online).toBe(true);
 });
