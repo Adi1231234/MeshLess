@@ -7,7 +7,7 @@ function Get-MeshLessSha([string]$Path, [long]$Count) {
     $left = if ($Count -lt 0) { $file.Length } else { $Count }
     $sha = [Security.Cryptography.SHA256]::Create()
     $block = New-Object byte[] 4194304
-    while ($left -gt 0 -and ($read = $file.Read($block, 0, [Math]::Min($block.Length, $left))) -gt 0) {
+    while ($left -gt 0 -and ($read = $file.Read($block, 0, [Math]::Min([long]$block.Length, $left))) -gt 0) {
       [void]$sha.TransformBlock($block, 0, $read, $null, 0)
       $left -= $read
     }

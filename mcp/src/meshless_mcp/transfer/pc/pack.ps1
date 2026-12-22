@@ -13,14 +13,14 @@ function Test-MeshLessWorth([IO.FileInfo]$File) {
   try {
     foreach ($at in 0, [Math]::Floor(($File.Length - $job.sample) / 2), ($File.Length - $job.sample)) {
       $block = New-Object byte[] $job.sample
-      [void]$in.Seek([Math]::Max(0, $at), 'Begin')
+      [void]$in.Seek([Math]::Max([long]0, $at), 'Begin')
       $read = $in.Read($block, 0, $block.Length); $taken += $read
       $zip = New-Object IO.Compression.GZipStream $packed, ([IO.Compression.CompressionLevel]::Optimal), $true
       $zip.Write($block, 0, $read); $zip.Dispose()
     }
   } finally { $in.Dispose() }
-  $saving = $File.Length - $File.Length * $packed.Length / [Math]::Max($taken, 1)
-  $saving -ge [Math]::Max($job.least, $File.Length * $job.share)
+  $saving = $File.Length - $File.Length * $packed.Length / [Math]::Max([long]$taken, 1)
+  $saving -ge [Math]::Max([long]$job.least, $File.Length * $job.share)
 }
 
 function Get-MeshLessPacked([IO.FileInfo]$File) {
