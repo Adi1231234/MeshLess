@@ -1,0 +1,3 @@
+/* While the PC's pointer is drawn on the picture (drawn.js), the mouse shows none of its own there:
+   noVNC sets its cursor in the picture's style, so this has to outrank it. */
+.pc-pointer-drawn { cursor: none !important; }

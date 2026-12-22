@@ -28,6 +28,7 @@ test("a rename names the old name, and an uninstall says where it was asked", ()
 
 test("a session is a screen from the site and a connection from a client program", () => {
   assert.deepEqual(whatHappened(entry("session", { actor: "person@example.com" })), ["events.what.sessionScreen"]);
+  assert.deepEqual(whatHappened(entry("session", { actor: "mcp" })), ["events.what.sessionClient"]);
   assert.deepEqual(whatHappened(entry("session", { actor: "client" })), ["events.what.sessionClient"]);
 });
 
@@ -56,8 +57,9 @@ test("a request to join, what became of it, and a key a PC registered each have 
   assert.deepEqual(whatHappened(entry("key-registered")), ["events.what.keyRegistered"]);
 });
 
-test("who did it: the PC itself, the client token's holder, the hub, or the person's email", () => {
+test("who did it: the PC itself, the MCP ('client' from older hubs), the hub, or the person's email", () => {
   assert.deepEqual(whoDidIt(null), ["events.who.pc"]);
+  assert.deepEqual(whoDidIt("mcp"), ["events.who.mcp"]);
   assert.deepEqual(whoDidIt("client"), ["events.who.client"]);
   assert.deepEqual(whoDidIt("hub"), ["events.who.hub"]);
   assert.equal(whoDidIt("person@example.com"), null);

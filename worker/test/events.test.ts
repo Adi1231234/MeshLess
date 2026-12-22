@@ -10,7 +10,7 @@ afterEach(closeSockets);
 
 const ask = (path: string, init: RequestInit = {}) => SELF.fetch(`${HUB}${path}`, { headers: asClient, ...init });
 
-it("logs a client's changes as the client token holder's, newest first", async () => {
+it("logs the client token holder's changes as the MCP's, newest first", async () => {
   await enrollDevice("pc-log");
   await ask("/api/devices?id=pc-log", { method: "PATCH", body: '{"name":"Front till"}' });
   await ask("/api/devices/uninstall?id=pc-log", { method: "POST" });
@@ -18,7 +18,7 @@ it("logs a client's changes as the client token holder's, newest first", async (
   await ask("/api/devices?id=pc-log", { method: "DELETE" });
   const log = await eventsOf("pc-log");
   expect(log.map((e) => e.type)).toEqual(["deleted", "uninstall-cancelled", "uninstall-requested", "renamed"]);
-  expect(log.every((e) => e.actor === "client" && e.device === "pc-log")).toBe(true);
+  expect(log.every((e) => e.actor === "mcp" && e.device === "pc-log")).toBe(true);
   expect(log[3]).toMatchObject({ name: "Front till", detail: { from: "pc-log" } });
   expect(log[0].name).toBe("Front till"); // still named once off the list
 });
@@ -34,7 +34,7 @@ it("logs the site's person by their Access email, whatever actor header the call
   await ask("/api/devices?id=pc-site", { method: "PATCH", headers: { ...asClient, "MeshLess-Actor": "someone" }, body: '{"name":"x"}' });
   const [byClient, byPerson] = await eventsOf("pc-site");
   expect(byPerson).toMatchObject({ type: "renamed", actor: "person@example.com" });
-  expect(byClient).toMatchObject({ type: "renamed", actor: "client" });
+  expect(byClient).toMatchObject({ type: "renamed", actor: "mcp" });
 });
 
 it("logs a session once, and what its device reports as done by the session's actor", async () => {
@@ -47,8 +47,8 @@ it("logs a session once, and what its device reports as done by the session's ac
   device.send(JSON.stringify({ to: "hub", type: "event", event: "Bad Name" }));
   await settle();
   const [reported, session] = await eventsOf("pc-session");
-  expect(session).toMatchObject({ type: "session", actor: "client", session: "s-a" });
-  expect(reported).toMatchObject({ type: "device.command-run", actor: "client", session: "s-a", detail: { exit: 0 } });
+  expect(session).toMatchObject({ type: "session", actor: "mcp", session: "s-a" });
+  expect(reported).toMatchObject({ type: "device.command-run", actor: "mcp", session: "s-a", detail: { exit: 0 } });
   expect((await eventsOf("pc-session")).filter((e) => e.type === "session")).toHaveLength(1);
 });
 

@@ -35,15 +35,19 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
 - `pointer/`: the PC's pointer at the picture's scale (the picture's CSS width over the PC's
   pixels), so it looks on the picture as it does on the PC, as a CSS cursor or, on touch screens
   (where noVNC would float its own canvas only under a finger), a canvas of ours on the picture at
-  the last spot sent to the PC, following the picture as it moves (`drawn.js`, `place.js`). It is redrawn at the screen's device pixels with the browser's best
+  the last spot the page sent the PC or the PC told since, following the picture as it moves
+  (`drawn.js`, `place.js`). It is redrawn at the screen's device pixels with the browser's best
   smoothing, and again when the picture's box, its pixels or the device pixel ratio change
   (`ResizeObserver`, `MutationObserver`, a `resolution` media query). Never below 14 CSS px (the
   arrow stays about 8 px tall on a phone's fitted picture), never above 128 (Chrome and Firefox
   ignore a bigger cursor image). noVNC 1.7.0 has no public way to size its pointer, so
   `pointer/novnc-cursor.js` alone takes the images its `Cursor` would draw; re-check it when the
-  pinned noVNC version changes. noVNC's dot for a hidden pointer keeps its own size. The drawn
-  pointer does not follow a mouse moved by someone at the PC itself: the PC sends the pointer's
-  shape, not where it is (`pipe/internal/screen/cursor.go`).
+  pinned noVNC version changes. noVNC's dot for a hidden pointer keeps its own size. When
+  someone at the PC moves its mouse, the PC tells where (RFB's PointerPos pseudo-encoding, -232,
+  which noVNC does not know; `pc-spot.js` lists it and reads it) and the pointer is drawn there,
+  also on a computer with a mouse, whose own cursor hides over the picture meanwhile
+  (`pointer.css`), until the person here moves theirs on the picture. A PC whose pipe is too old
+  to tell shows the pointer only where this page last put it.
 - `typing/`: typing from a phone, the way noVNC's own client does it: a hidden field the phone's
   keyboard types into, read by how its text changes (on-screen keyboards do not report keys),
   each character sent as its keysym and a new line as Return; a row of keys a phone lacks (Esc,
@@ -79,7 +83,7 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   30 s, and at once when the tab is shown again, and the hub sends the whole list each time it
   opens. Nothing on the page asks for the list again by itself.
 - `events/`: the activity log, what the hub recorded of each PC and who did it (the person's
-  email, the command tool, or the PC itself), newest first, of every PC or of one picked
+  email, Claude through the MCP, or the PC itself), newest first, of every PC or of one picked
   (`GET /api/events`, 50 at a time with "Show older"). `log.js`: the view; an entry the hub
   pushes goes on top at once. `entry.js`: one row. `what.js`: each entry type's words (tested
   in node, `what.test.js`); a hub version id shows its first 8 characters, the whole one on

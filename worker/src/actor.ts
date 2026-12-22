@@ -4,8 +4,9 @@
 
 export const ACTOR_HEADER = "MeshLess-Actor";
 
-/** The site's person (their Access email) or a client program (`CLIENT`); none for a device. */
-export const CLIENT = "client";
+/** The site's person (their Access email) or the MCP (`MCP`); none for a device. The MCP is told
+ *  by the client token, its key: any other program given the token is logged as the MCP. */
+export const MCP = "mcp";
 
 export function withActor(request: Request, actor: string | null): Request {
   const marked = new Request(request);

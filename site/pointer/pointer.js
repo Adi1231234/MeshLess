@@ -1,7 +1,7 @@
 // The PC's pointer drawn at the picture's own scale, so it sits on the picture as it does on the
 // PC: smaller when the picture is shrunk to fit, bigger when the picture is enlarged.
 import { drawPointer } from "./drawn.js";
-import { hookPointer, isPcPointer, noVncFloats } from "./novnc-cursor.js";
+import { hookPointer, isPcPointer } from "./novnc-cursor.js";
 import { pixelsOf, resample } from "./resample.js";
 import { pictureScale, watchScale } from "./scale.js";
 
@@ -45,14 +45,14 @@ export function scalePointer(rfb) {
     image = next;
     draw();
   });
-  const drawn = noVncFloats ? drawPointer(rfb, pointer.host, pointer.picture) : null;
+  const drawn = drawPointer(rfb, pointer.host, pointer.picture);
   const show = (shown, sharp) => {
     pointer.show(shown, sharp);
-    drawn?.show(shown, sharp);
+    drawn.show(shown, sharp);
   };
   const stopScale = watchScale(pointer.picture, draw);
   rfb.addEventListener("disconnect", () => {
     stopScale();
-    drawn?.stop();
+    drawn.stop();
   }, { once: true });
 }

@@ -1,8 +1,10 @@
 // What a log entry says, as page texts ([key, values]): what happened, and who did it. The entry
 // types and their details are the hub's (docs/protocol.md, "The event log").
 
-/** The actor of a client program (the MCP, `MeshLess-pipe forward`): whoever holds the client token. */
-export const CLIENT = "client";
+/** The actor of the MCP: whoever holds the client token. */
+const MCP = "mcp";
+/** The same, as older hubs logged it. */
+const CLIENT = "client";
 /** The actor of the hub's own entries. */
 const HUB = "hub";
 
@@ -28,7 +30,7 @@ const WHAT = {
   "uninstall-cancelled": () => ["events.what.uninstallCancelled"],
   uninstalled: ({ detail }) => [detail?.removed ? "events.what.uninstalledAsked" : "events.what.uninstalledAtPc"],
   // The site opens only screens; a client program opens what it was asked to (commands, files).
-  session: ({ actor }) => [actor === CLIENT ? "events.what.sessionClient" : "events.what.sessionScreen"],
+  session: ({ actor }) => [actor === MCP || actor === CLIENT ? "events.what.sessionClient" : "events.what.sessionScreen"],
   "hub.started": ({ detail }) => ["events.what.hubStarted", { version: (detail?.version ?? "").slice(0, SHORT) }],
   // A PC that asked to join by its own key, and what became of the request (the entry's name is
   // the computer's).
@@ -52,9 +54,10 @@ export const whatHappened = (entry) => (Object.hasOwn(WHAT, entry.type) ? WHAT[e
 export const wholeOf = ({ type, detail }) =>
   type === "hub.started" && detail?.version?.length > SHORT ? detail.version : null;
 
-/** Who did it: the PC itself (no actor), the client token's holder, the hub, or the signed-in person. */
+/** Who did it: the PC itself (no actor), the MCP, the hub, or the signed-in person. */
 export function whoDidIt(actor) {
   if (actor === null || actor === undefined) return ["events.who.pc"];
+  if (actor === MCP) return ["events.who.mcp"];
   if (actor === CLIENT) return ["events.who.client"];
   if (actor === HUB) return ["events.who.hub"];
   return null; // the person's email, shown as it is

@@ -25,7 +25,7 @@
       "uninstalledAsked": "MeshLess הוסר כמבוקש, והמחשב ירד מהרשימה",
       "uninstalledAtPc": "MeshLess הוסר במחשב עצמו",
       "sessionScreen": "המסך נפתח",
-      "sessionClient": "נפתח חיבור מכלי הפקודות",
+      "sessionClient": "נפתח חיבור לפקודות או לקבצים",
       "reported": "המחשב דיווח: {{event}}",
       "hubStarted": "השרת הופעל (גרסה {{version}})",
       "enrollRequested": "ביקש להצטרף",
@@ -37,6 +37,7 @@
     },
     "who": {
       "pc": "המחשב עצמו",
+      "mcp": "Claude (MCP)",
       "client": "כלי הפקודות (מפתח לקוח)",
       "hub": "השרת"
     }

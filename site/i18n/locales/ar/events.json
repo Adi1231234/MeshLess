@@ -25,7 +25,7 @@
       "uninstalledAsked": "أُزيلت MeshLess كما طُلب، وخرج الحاسوب من القائمة",
       "uninstalledAtPc": "أُزيلت MeshLess على الحاسوب نفسه",
       "sessionScreen": "فُتحت الشاشة",
-      "sessionClient": "فُتح اتصال من أداة الأوامر",
+      "sessionClient": "فُتح اتصال للأوامر أو الملفات",
       "reported": "أبلغ الحاسوب: {{event}}",
       "hubStarted": "بدأ تشغيل الخادم (الإصدار {{version}})",
       "enrollRequested": "طلب الانضمام",
@@ -37,6 +37,7 @@
     },
     "who": {
       "pc": "الحاسوب نفسه",
+      "mcp": "Claude (MCP)",
       "client": "أداة الأوامر (مفتاح العميل)",
       "hub": "الخادم"
     }

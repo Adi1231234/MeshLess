@@ -25,7 +25,7 @@
       "uninstalledAsked": "MeshLess uninstalled as asked, and taken off the list",
       "uninstalledAtPc": "MeshLess uninstalled at the computer itself",
       "sessionScreen": "Screen opened",
-      "sessionClient": "Connection opened from the command tool",
+      "sessionClient": "Connection opened for commands or files",
       "reported": "The computer reported: {{event}}",
       "hubStarted": "The server started (version {{version}})",
       "enrollRequested": "Asked to join",
@@ -37,6 +37,7 @@
     },
     "who": {
       "pc": "The computer itself",
+      "mcp": "Claude (MCP)",
       "client": "Command tool (client token)",
       "hub": "The server"
     }
