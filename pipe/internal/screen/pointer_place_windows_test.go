@@ -16,7 +16,7 @@ func TestInjectedMoveIsReadBackAtOnce(t *testing.T) {
 	}
 	before, ok := pointerAt()
 	if !ok {
-		t.Skip("no desktop")
+		t.Fatal("no desktop")
 	}
 	in := input.New(func() {})
 	defer in.Pointer(0, before)
