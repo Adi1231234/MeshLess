@@ -248,7 +248,8 @@ Only the Worker names a request's actor: it passes it to the Durable Object in t
     characters after `...` if it is longer.
   - `files-more`, when an SFTP session that moved more than 50 files ends: `{"files", "size"}`,
     the sum of those after the 50th, which have no entry each.
-  - `power`: `{"action"}`, a confirmed power action that Windows accepted.
+  - `power`: `{"action"}`, a confirmed power action that Windows accepted, asked for on the site
+    or through the MCP's `device_power`.
 
   What happens while the hub is away is sent once the device is connected again, in order (the
   entry's time is when the hub got it). At most 1,000 events wait: later ones are dropped, and
@@ -294,7 +295,7 @@ A client opens channels on the direct connection by label:
   text the helper set itself. While the secure desktop shows (lock, sign-in, UAC) the clipboard
   is neither read nor set. The original ClientCutText (ISO 8859-1) is taken too; a viewer
   without the extension is never sent the PC's clipboard.
-- `control`, `files`, `shell`: for the site, below.
+- `control`, `files`, `shell`: for the site, below; the MCP uses `control` for `power`.
 - `ready`: `forward`'s own, so the offer has a data section and it knows when the path is up.
   The device ignores it and any other label.
 
@@ -402,8 +403,8 @@ why). Methods:
   nothing is done and the answer is error `1` whose `data` is the plan, `{"action", "user"
   (who is signed in, `""` for no one), "seconds" (until it happens)}`, for the site to show
   and ask about; sent again with `confirm` it does it and answers the plan. Restart and
-  shutdown come 5 s later, forced (unsaved work is lost), with "Asked for on the MeshLess
-  site." on the screen; sleep 1 s later.
+  shutdown come 5 s later, forced (unsaved work is lost), with "Asked for through
+  MeshLess." on the screen; sleep 1 s later, and a PC that cannot sleep answers error `2`.
 
 ## On the device
 

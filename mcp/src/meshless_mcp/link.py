@@ -6,19 +6,16 @@ forward or SSH ends; the next call makes a new one.
 """
 
 import asyncio
-import os
-from collections import deque
 from collections.abc import Awaitable, Callable
 
 import asyncssh
 
+from . import forward
 from .config import config
+from .forward import CONNECT_SECONDS
 from .held import Held
 
 SSH_USER = "MeshLess"  # any name works: the SSH server inside MeshLess-pipe checks only the key
-# The most a new connection may take: the hub calls the forward makes, its own shorter limit to
-# find a path (docs/protocol.md, Signaling), and SSH sign-in, which takes well under a second.
-CONNECT_SECONDS = 40
 asyncssh.set_log_level("WARNING")  # its INFO logs every channel, and every command is one
 
 
@@ -47,30 +44,14 @@ class Link:
             self._opening = None
 
     async def _open(self) -> asyncssh.SSHClientConnection:
-        cfg = config()
-        env = os.environ | {"MESHLESS_HUB": cfg.hub, "MESHLESS_TOKEN": cfg.token}
-        # Its stdin is ours: when this process ends, however it ends, the forward ends too.
-        proc = await asyncio.create_subprocess_exec(
-            cfg.pipe, "forward", "--device", self.device, "--target", "ssh", "--until-stdin-closes",
-            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE, env=env)
-        log: deque[str] = deque(maxlen=20)
-        drained = self._held.keep(_drain(proc.stderr, log))
+        proc, host, port = await forward.start(self.device, "ssh", self._held)
         try:
-            line = (await proc.stdout.readline()).decode(errors="replace").split()
-            if line[:1] != ["ready"]:
-                await drained
-                raise ConnectionError(log[-1] if log else f"the pipe to {self.device} ended")
-            host, port = line[1].rsplit(":", 1)
             # The pipe already proved it reached this PC (the hub vouches for both ends), so the
             # SSH host key adds nothing and PCs need no known_hosts entry.
-            conn = await asyncssh.connect(host, int(port), username=SSH_USER, known_hosts=None,
-                                          client_keys=[str(cfg.key)], keepalive_interval=30)
-        except BaseException:
-            # Also when this call is cancelled or times out: the forward must not outlive it.
-            if proc.returncode is None:
-                proc.kill()
-            self._held.keep(proc.wait())
+            conn = await asyncssh.connect(host, port, username=SSH_USER, known_hosts=None,
+                                          client_keys=[str(config().key)], keepalive_interval=30)
+        except BaseException:  # also a cancel or the time limit, as in forward.start
+            forward.end(proc, self._held)
             raise
         self._held.keep(self._end_together(conn, proc))
         return conn
@@ -98,12 +79,6 @@ class Link:
         if proc.returncode is None:
             proc.kill()
         await asyncio.gather(*pending)  # its pipes close with it, before the loop that owns them
-
-
-async def _drain(stream: asyncio.StreamReader, log: deque[str]) -> None:
-    """Keeps the forward's log flowing (a full pipe would stall it), its last lines kept."""
-    while line := await stream.readline():
-        log.append(line.decode(errors="replace").strip())
 
 
 _links: dict[str, Link] = {}

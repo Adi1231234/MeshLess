@@ -29,10 +29,9 @@ Libraries: [mcp](https://pypi.org/project/mcp/) 2 (`MCPServer`), [asyncssh](http
   it was given), and a transfer cut because the connection was lost says so, as `run_command`
   does (`lost.py`).
 - `probe_devices`, `device_info` (with the PC's MeshLess-pipe version).
-- `device_power`: reboot, shut down or sleep, 5 s from now, and refuses without `confirm=True`.
-  Sleep is powrprof's `SetSuspendState` with hibernation off (`power/sleep.ps1`), after enabling
-  the shutdown privilege SYSTEM holds disabled; `rundll32 powrprof.dll,SetSuspendState` would
-  hibernate wherever hibernation is on. Nothing wakes a PC again.
+- `device_power`: reboot, shut down or sleep, and refuses without `confirm=True`. It asks the PC's
+  pipe over its `control` channel (`control.py`), as the site does, so there is one way to do it
+  and one `power` event in the hub's log. Nothing wakes a PC again.
 
 A failure the model can act on (a PC out of reach, a missing file, the hub) reaches it with its
 message (`tool` in `app.py`); mcp 2 shows nothing of any other exception.

@@ -9,8 +9,8 @@ from .. import hub
 from ..app import tool
 from ..link import server_version
 from ..outcome import succeeded, summary
-from ..power import COMMANDS, Action
-from ..run import QUICK_SECONDS, run, run_many
+from ..power import Action, power
+from ..run import QUICK_SECONDS, on_each, run, run_many
 
 _INFO = """\
 $os = Get-CimInstance Win32_OperatingSystem
@@ -58,7 +58,7 @@ async def device_info(device: str) -> dict:
 
 @tool
 async def device_power(devices: list[str], action: Action, confirm: bool = False) -> str:
-    """Reboot, shut down or put PCs to sleep, 5 seconds from now.
+    """Reboot, shut down or put PCs to sleep, within 5 seconds.
 
     Reboot and shutdown close open programs. Sleep keeps them open and is real sleep, never
     hibernation; nothing here wakes a PC again, and asleep it is offline until someone wakes it.
@@ -67,5 +67,5 @@ async def device_power(devices: list[str], action: Action, confirm: bool = False
     """
     if not confirm:
         return f"Refused: pass confirm=True to really {action} these PCs."
-    replies = await run_many(devices, COMMANDS[action], QUICK_SECONDS)
-    return summary(replies, f"{action} in 5 s on", "failed")
+    replies = await on_each(devices, lambda device: power(device, action))
+    return summary(replies, f"{action} within 5 s on", "failed")
