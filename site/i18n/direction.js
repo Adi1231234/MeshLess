@@ -6,3 +6,6 @@
 
 /** `text` as a part of a line that reads its own way. */
 export const isolated = (text) => `⁨${text}⁩`;
+
+/** `text` as a part of a line that always reads left to right (a path, whatever its letters). */
+export const leftToRight = (text) => `\u2066${text}\u2069`;

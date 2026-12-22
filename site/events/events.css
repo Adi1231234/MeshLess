@@ -23,7 +23,7 @@ body:not([data-view="log"]) #log, body[data-view="log"] #list { display: none; }
 #log-entries > li + li { border-top: 1px solid var(--color-border); }
 #log-entries time { grid-area: time; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 #log-entries .pc { grid-area: pc; font-weight: 600; overflow-wrap: anywhere; }
-#log-entries .what { grid-area: what; }
+#log-entries .what { grid-area: what; overflow-wrap: anywhere; } /* a long path has no spaces */
 #log-entries .who { grid-area: who; color: var(--color-muted); overflow-wrap: anywhere; }
 
 /* A phone stacks a row: the PC and the time, then what happened, then who did it. */

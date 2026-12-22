@@ -16,4 +16,4 @@ export const date = (ms) =>
 export const speed = (value) => isolated(bytes(value, language(), i18next.t, { perSecond: true }));
 
 /** Seconds left, short: "2 min, 5 sec". */
-export const timeLeft = (seconds) => isolated(duration(Math.max(1, seconds), language(), "short"));
+export const timeLeft = (seconds) => isolated(duration(Math.max(1, Math.floor(seconds)), language(), "short"));

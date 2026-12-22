@@ -85,9 +85,11 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
 - `events/`: the activity log, what the hub recorded of each PC and who did it (the person's
   email, Claude through the MCP, or the PC itself), newest first, of every PC or of one picked
   (`GET /api/events`, 50 at a time with "Show older"). `log.js`: the view; an entry the hub
-  pushes goes on top at once. `entry.js`: one row. `what.js`: each entry type's words (tested
-  in node, `what.test.js`); a hub version id shows its first 8 characters, the whole one on
-  hover (`title`, as a file's long name). `events.css`: rows in a column grid, stacked on a phone.
+  pushes goes on top at once. `entry.js`: one row. `what.js`: each entry type's words, and
+  `reported.js` those of what a PC reports of itself (a command's result and time, a file's path
+  and size), an event it does not know by its name (both tested in node); a hub version id shows
+  its first 8 characters, the whole one on hover (`title`, as a file's long name). `events.css`:
+  rows in a column grid, stacked on a phone.
 - `tools/`, `terminal/`, `details/`, `message/`, `power/`: a connected PC's tools, first in its
   menu (the card's "more" button, and the same button on its screen's and terminal's bars,
   `tools/menu.js`), over the PC's `shell` and `control` channels (`docs/protocol.md`).

@@ -1,5 +1,7 @@
 // What a log entry says, as page texts ([key, values]): what happened, and who did it. The entry
-// types and their details are the hub's (docs/protocol.md, "The event log").
+// types and their details are the hub's (docs/protocol.md, "The event log"); the words of what a
+// PC reports of itself are in reported.js.
+import { PREFIX, whatReported } from "./reported.js";
 
 /** The actor of the MCP: whoever holds the client token. */
 const MCP = "mcp";
@@ -7,9 +9,6 @@ const MCP = "mcp";
 const CLIENT = "client";
 /** The actor of the hub's own entries. */
 const HUB = "hub";
-
-/** What a PC reports of itself ("device.<event>", docs/protocol.md) is logged under this prefix. */
-const REPORTED = "device.";
 
 // A deploy's version id is a UUID: its first 8 characters tell deploys apart, as a short commit id
 // does, and keep the row on one line; the whole is the row's tooltip (wholeOf).
@@ -41,14 +40,11 @@ const WHAT = {
   "key-registered": () => ["events.what.keyRegistered"],
 };
 
-// What a PC reported of itself, or a type of a newer hub that this page does not know yet, is
-// named as it came.
-function unknown({ type }) {
-  if (type.startsWith(REPORTED)) return ["events.what.reported", { event: type.slice(REPORTED.length) }];
-  return ["events.what.other", { type }];
-}
+// A type of a newer hub that this page does not know yet is named as it came.
+const unlisted = (entry) =>
+  entry.type.startsWith(PREFIX) ? whatReported(entry) : ["events.what.other", { type: entry.type }];
 
-export const whatHappened = (entry) => (Object.hasOwn(WHAT, entry.type) ? WHAT[entry.type] : unknown)(entry);
+export const whatHappened = (entry) => (Object.hasOwn(WHAT, entry.type) ? WHAT[entry.type] : unlisted)(entry);
 
 /** The whole of what an entry's words cut short (a deploy's version id), for its tooltip; else null. */
 export const wholeOf = ({ type, detail }) =>

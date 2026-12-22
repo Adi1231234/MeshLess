@@ -35,6 +35,23 @@
       "keyRegistered": "Now signs in with its own key",
       "other": "{{type}}"
     },
+    "reported": {
+      "commandDone": "Ran a command: it succeeded, in {{seconds, duration}}",
+      "commandFailed": "Ran a command: it ended with exit code {{exit}}, after {{seconds, duration}}",
+      "commandDoneAsUser": "Ran a command as the signed-in user: it succeeded, in {{seconds, duration}}",
+      "commandFailedAsUser": "Ran a command as the signed-in user: it ended with exit code {{exit}}, after {{seconds, duration}}",
+      "shellOpened": "Terminal started",
+      "screenOpened": "Screen sharing started",
+      "fileReceived": "File received: {{path}} ({{size, bytes}})",
+      "fileReceivedCut": "File received, but cut off, so it may be incomplete: {{path}} ({{size, bytes}})",
+      "fileSent": "File sent: {{path}} ({{size, bytes}})",
+      "fileSentCut": "File sent, but cut off, so it may be incomplete: {{path}} ({{size, bytes}})",
+      "filesMore_one": "{{count}} more file moved ({{size, bytes}})",
+      "filesMore_other": "{{count}} more files moved ({{size, bytes}})",
+      "restart": "Restarted on request",
+      "shutdown": "Shut down on request",
+      "sleep": "Put to sleep on request"
+    },
     "who": {
       "pc": "The computer itself",
       "mcp": "Claude (MCP)",

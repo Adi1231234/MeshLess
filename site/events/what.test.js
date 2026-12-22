@@ -32,8 +32,8 @@ test("a session is a screen from the site and a connection from a client program
   assert.deepEqual(whatHappened(entry("session", { actor: "client" })), ["events.what.sessionClient"]);
 });
 
-test("what a PC reported, and a type this page does not know, are named as they came", () => {
-  assert.deepEqual(whatHappened(entry("device.file-sent")), ["events.what.reported", { event: "file-sent" }]);
+test("what a PC reported has its own words (reported.test.js), a type this page does not know its name", () => {
+  assert.deepEqual(whatHappened(entry("device.shell-opened")), ["events.reported.shellOpened"]);
   assert.deepEqual(whatHappened(entry("something-new")), ["events.what.other", { type: "something-new" }]);
   assert.deepEqual(whatHappened(entry("constructor")), ["events.what.other", { type: "constructor" }]);
 });

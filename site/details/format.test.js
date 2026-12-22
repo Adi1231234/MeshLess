@@ -38,3 +38,11 @@ test("a time is in its two largest units", () => {
   assert.equal(duration(3 * 86400 + 59, "en"), "3 days");
   assert.equal(duration(125, "en", "short"), "2 min, 5 sec");
 });
+
+test("a time under a minute is in seconds, to a tenth", () => {
+  assert.equal(duration(0, "en"), "0 seconds");
+  assert.equal(duration(1, "en"), "1 second");
+  assert.equal(duration(3.4, "en"), "3.4 seconds");
+  assert.equal(duration(3.4, "he"), "3.4 שניות");
+  assert.equal(duration(5, "en", "short"), "5 sec");
+});
