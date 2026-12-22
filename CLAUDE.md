@@ -34,7 +34,7 @@
   `keysyms.txt` against the noVNC version `site/index.html` pins), `tsc` and a dry-run bundle of
   the hub, the MCP's pytest and ruff (also on `tools/`; its tests marked `windows` on a Windows
   runner), and PSScriptAnalyzer
-  (`.github/PSScriptAnalyzerSettings.psd1`). Actions are pinned by commit; Dependabot updates them.
+  (`.github/PSScriptAnalyzerSettings.psd1`). Actions are pinned by commit.
 
 ## Releasing
 - A tag `v*` runs every CI check on the tagged commit and only then builds `MeshLess-pipe.exe`
