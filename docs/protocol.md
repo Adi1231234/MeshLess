@@ -32,8 +32,8 @@ the data channels and the names one value goes by. Each side's code: the hub
 On the Worker's own address everything but `/ws/device`, `/api/uninstalled`, `/api/challenge`
 and `/ws/enroll` needs `Authorization: Bearer <client token>`; the first two take the device key's
 signature, the third nothing and the last a new PC's signature (see "Adding a PC by approval").
-`/api/enroll` and its sub-routes are the site's only: `403` on the Worker's own address, even
-with the client token. On the site's address every request needs Cloudflare Access's signed token
+`/api/enroll`, its sub-routes and `/api/devices/restore` decide which keys the hub trusts, so they
+are the site's only: `403` on the Worker's own address, even with the client token. On the site's address every request needs Cloudflare Access's signed token
 instead (`worker/src/access.ts`), and one that changes something or opens a socket (any method
 but `GET` and `HEAD`, or a WebSocket upgrade) also an `Origin` of the site's own address, else
 `403`: Access's sign-in cookie is
@@ -81,6 +81,11 @@ but `GET` and `HEAD`, or a WebSocket upgrade) also an `Origin` of the site's own
 - `POST /api/devices/uninstall?id=<id>`: uninstall MeshLess from it (the site's "remove"): now
   when it is connected, else it is `"removing"` until it next connects. `DELETE` on the same path
   cancels a pending one (`409` when none is).
+- `POST /api/devices/restore {"devices"}`: put devices back from a copy (`tools/backup/`): a list of
+  `{"id", "name", "public_key", "state", "state_at"}`. Only adds: a device the hub has is not changed.
+  Answers lists of ids: `restored`; `present`, already there with that key; `conflicts`, not added
+  because the id is there with another key, or the key under another id. A removal still waiting in
+  the copy is dropped. `400`, and nothing added, when any of it cannot be read.
 - `POST /api/installer`: the one-file installer (`install/README.md`), `MeshLess-setup.ps1`, the
   same for every PC. Nothing is added to the list: the installer holds no secret, only the hub's
   address and the operator keys, and the PC asks to join (see "Adding a PC by approval"). `503`
@@ -196,7 +201,9 @@ sign-in (`401`) once an hour (`pipe/internal/hub/ended.go`, `pipe/internal/serve
 ## The event log
 
 The hub keeps what happened to each device, and who did it, in its own SQLite
-(`worker/src/events/`): 90 days, and at most the last 100,000 entries. An entry is `id` (rising),
+(`worker/src/events/`): 90 days, and at most the last 20,000 entries of each
+device and 100,000 in all (counted once every 1,000 entries, so a little over at times:
+`events/trim.ts`). An entry is `id` (rising),
 `at` (ISO time), `device` (its id), `name` (its name then, so a device renamed or deleted since
 is still named), `type`, `actor`, `session` and `detail` (an object, or `null`).
 
@@ -216,6 +223,7 @@ Only the Worker names a request's actor: it passes it to the Durable Object in t
   `uninstall-requested`, `uninstall-cancelled`, and `uninstalled` (`POST /api/uninstalled`, actor
   `null`): `{"removed"}`, `true` when it was asked for and the device left the list, `false` when
   it was uninstalled at the PC.
+- `restored` (the site's person): put back from a copy.
 - `enroll.requested` (actor `null`, `device` `""`), `enroll.rejected` (the site's person,
   `device` `""`), `enroll.expired` (actor `"hub"`, `device` `""`) and `enroll.approved` (the
   site's person, `device` the new id): `{"request", "computer", "user", "windows", "version",
