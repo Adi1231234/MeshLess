@@ -66,7 +66,7 @@ The PCs are fine and keep asking. They need only be on the list again, with the 
    **(not rehearsed)**.
 4. Open the site with `#restore` at the end of its address, "Restore from a copy", choose the file,
    read the names, confirm. It adds what is missing and changes nothing that is there
-   **(tested by the hub's tests, not rehearsed on the live hub)**.
+   **(tested by the hub's tests and on a local hub, not on the live one)**.
 5. **Remove again any PC you removed after the copy was made**: the copy makes it trusted again.
    One whose removal was still waiting comes back as an ordinary PC; ask for it again.
 6. Wait. A refused PC asks once an hour, so all are back within about an hour. A restarted PC asks
