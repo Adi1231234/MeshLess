@@ -5,15 +5,16 @@ from typing import Annotated
 from pydantic import AfterValidator
 
 from ..app import tool
-from ..paths import absolute
+from ..paths import absolute, absolute_here
 from ..transfer import files
 
 # Checked before the call reaches the PC, where a relative path would land in a drive's root.
 OnThePC = Annotated[str, AfterValidator(absolute)]
+Here = Annotated[str, AfterValidator(absolute_here)]
 
 
 @tool
-async def upload_file(device: str, local_path: str, remote_path: OnThePC) -> str:
+async def upload_file(device: str, local_path: Here, remote_path: OnThePC) -> str:
     """Upload a local file, or a whole folder, to a PC.
 
     Give absolute paths: a remote_path without its drive is refused. A file goes to
@@ -30,7 +31,7 @@ async def upload_file(device: str, local_path: str, remote_path: OnThePC) -> str
 
 
 @tool
-async def download_file(device: str, remote_path: OnThePC, local_path: str) -> str:
+async def download_file(device: str, remote_path: OnThePC, local_path: Here) -> str:
     """Download a file, or a whole folder, from a PC to this machine.
 
     Give absolute paths: a remote_path without its drive is refused. A file goes to

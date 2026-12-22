@@ -5,6 +5,8 @@ import ntpath
 import re
 from pathlib import Path
 
+from .shared.port import port
+
 # A drive and a folder from its root: C:\a, C:/a, or /C:/a as SFTP writes it.
 _ABSOLUTE = re.compile(r"/?[A-Za-z]:/")
 
@@ -16,6 +18,15 @@ def absolute(path: str) -> str:
     if not _ABSOLUTE.match(path.replace("\\", "/")):
         raise ValueError(f"{path!r} is not an absolute path on the PC: give its drive and every "
                          r"folder from there, such as C:\folder\file.txt")
+    return path
+
+
+def absolute_here(path: str) -> str:
+    """`path` on this machine, which must be absolute when the server is shared: it runs in a folder
+    of its own, not in the client's."""
+    if port() is not None and not Path(path).is_absolute():
+        raise ValueError(f"{path!r} is not an absolute path on this machine. This server is shared, so it "
+                         "does not know your current folder: give the full path")
     return path
 
 
