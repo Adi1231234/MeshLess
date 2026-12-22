@@ -251,7 +251,9 @@ Only the Worker names a request's actor: it passes it to the Durable Object in t
   - `power`: `{"action"}`, a confirmed power action that Windows accepted.
 
   What happens while the hub is away is sent once the device is connected again, in order (the
-  entry's time is when the hub got it); what the hub has not heard when the pipe stops is lost.
+  entry's time is when the hub got it). At most 1,000 events wait: later ones are dropped, and
+  `pipe.log` on the PC says how many once those that waited are sent. What the hub has not heard
+  when the pipe stops is lost.
 
 ## Data channels
 
