@@ -269,6 +269,11 @@ screens) and goes to the PC as characters, each its own keysym, whatever the PC'
 The site's own tests (`*.test.js`, for what runs without a browser) run in Node:
 `node --test "site/**/*.test.js"`; `.assetsignore` keeps them out of the deployed page.
 
+The whole page is tested in the installed Chrome with Playwright (`e2e/`, Windows only), against
+a local hub and a real pipe on the same PC: `npm ci` in `worker/` and in `e2e/`, then `npm test`
+in `e2e/`, which needs Go to build the pipe. `e2e/hub.ts` stands in for Cloudflare Access. The
+screen's test runs only on CI, where the pipe is installed as a service (`e2e/pc.ts`).
+
 To look at the layout without a hub, serve `site/` with any static server and answer
 `GET /api/devices` with `[{"id": "a1", "name": "pc-1", "online": true, "state": null,
 "connectedAt": "2026-01-01T00:00:00Z", "version": "0.8.4"}]`.
