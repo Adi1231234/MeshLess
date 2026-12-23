@@ -57,6 +57,9 @@ message boundaries, so `shell` frames written back to back may arrive as one.
 ## Layout
 
 - `internal/hub`: reaching the hub: the signaling WebSocket and its authenticated HTTP calls.
+- `internal/netchange`: hears from Windows that this PC's network changed
+  (`NotifyIpInterfaceChange` for the link, `NotifyUnicastIpAddressChange` for the addresses,
+  which DHCP brings later; both from `x/sys/windows`).
 - `internal/peer`: one WebRTC connection, its network filters and candidate timing.
 - `internal/bridge`: one data channel to one stream (a TCP connection or the screen helper),
   with backpressure. While a screen is watched, files and commands keep the upload line's queue
@@ -64,6 +67,8 @@ message boundaries, so `shell` frames written back to back may arrive as one.
 - `internal/serve`: the device side. It answers a malformed signaling message with an error,
   and reconnects by the hub's reason (`retry.go`): at once after a drop, an hour later once the
   hub no longer admits the device, and ever later while another PC with its id replaces it.
+  While the hub is out of reach the waits grow to a minute; a change of this PC's network ends
+  such a wait and starts them over (`reconnect.go`).
   `internal/forward`: the operator side.
 - `internal/sshd`: the SSH server: commands run through `cmd.exe /c` as Windows' own OpenSSH
   does (as SYSTEM, or as the person signed in at the screen when the session sets

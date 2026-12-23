@@ -32,3 +32,9 @@ func nextPause(err error, up bool, last time.Duration) time.Duration {
 	}
 	return min(max(2*last, firstPause), maxPause)
 }
+
+// hubAskedToWait: the pause after err is the hub's own wish, not that of a PC that could not
+// reach it, so a change of this PC's network must not cut it short.
+func hubAskedToWait(err error) bool {
+	return errors.Is(err, hub.ErrRemoved) || errors.Is(err, hub.ErrTooMany) || errors.Is(err, hub.ErrReplaced)
+}

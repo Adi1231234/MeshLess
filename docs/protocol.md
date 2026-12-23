@@ -198,6 +198,9 @@ socket with `4000` when the same id connected again, and `4001` when the device 
 the list or uninstalled. The pipe reconnects at once after a dropped socket,
 after `4000` in a minute and longer each time up to an hour, and after `4001` or a refused
 sign-in (`401`) once an hour (`pipe/internal/hub/ended.go`, `pipe/internal/serve/retry.go`).
+A hub it cannot reach it tries again after 1 s, then after twice as long each time up to a
+minute, and once this PC's network changed and was then quiet for 1 s
+(`pipe/internal/serve/reconnect.go`).
 
 ## The event log
 
