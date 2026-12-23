@@ -79,9 +79,11 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   a PC added later rises in, so the list never blinks. A new list cancels a request still
   waiting, whose older answer would otherwise draw the list as it was. `live.js`: the hub pushes
   the list each time a PC connects, disconnects, or is added, renamed or removed, and each new log
-  entry (`GET /ws/watch`, `docs/protocol.md`); a dropped socket comes back after 1 s, doubling to
-  30 s, and at once when the tab is shown again, and the hub sends the whole list each time it
-  opens. Nothing on the page asks for the list again by itself.
+  entry (`GET /ws/watch`, `docs/protocol.md`), and the whole list each time the socket opens.
+  `socket.js` (tested in node): a dropped socket comes back after 1 s, doubling to 30 s, and at
+  once when the tab is shown again or the browser is back on a network (`online`), where a socket
+  left from before is replaced even if it still says it is open. Nothing on the page asks for the
+  list again by itself.
 - `events/`: the activity log, what the hub recorded of each PC and who did it (the person's
   email, Claude through the MCP, or the PC itself), newest first, of every PC or of one picked
   (`GET /api/events`, 50 at a time with "Show older"). `log.js`: the view; an entry the hub
