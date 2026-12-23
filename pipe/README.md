@@ -67,8 +67,8 @@ message boundaries, so `shell` frames written back to back may arrive as one.
 - `internal/serve`: the device side. It answers a malformed signaling message with an error,
   and reconnects by the hub's reason (`retry.go`): at once after a drop, an hour later once the
   hub no longer admits the device, and ever later while another PC with its id replaces it.
-  While the hub is out of reach the waits grow to a minute; a change of this PC's network ends
-  such a wait and starts them over (`reconnect.go`).
+  While the hub is out of reach, or drops the socket again within 2 minutes, the waits grow to a
+  minute; a change of this PC's network ends such a wait and starts them over (`reconnect.go`).
   `internal/forward`: the operator side.
 - `internal/sshd`: the SSH server: commands run through `cmd.exe /c` as Windows' own OpenSSH
   does (as SYSTEM, or as the person signed in at the screen when the session sets

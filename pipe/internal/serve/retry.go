@@ -10,6 +10,9 @@ import (
 const (
 	firstPause = time.Second
 	maxPause   = time.Minute
+	// calm: a socket that drops when none has for this long is tried again at once. It is longer
+	// than maxPause, so a hub that drops each socket it takes stays at one try a minute.
+	calm = 2 * maxPause
 	// replacedPause: another PC with this device id connected. Each would otherwise knock the
 	// other off at once, forever; waiting longer each time lets one of them keep the hub.
 	replacedPause = time.Minute
@@ -20,15 +23,16 @@ const (
 )
 
 // nextPause is how long to wait before connecting to the hub again, after the last connection
-// ended with err (up: it was open before it did) and last was the pause before it.
-func nextPause(err error, up bool, last time.Duration) time.Duration {
+// ended with err (nil: it did what it was for) and last was the pause before it. single: its
+// socket was open before it dropped, the first to drop for a while (calm).
+func nextPause(err error, single bool, last time.Duration) time.Duration {
 	switch {
 	case errors.Is(err, hub.ErrRemoved), errors.Is(err, hub.ErrTooMany):
 		return removedPause
 	case errors.Is(err, hub.ErrReplaced):
 		return min(max(2*last, replacedPause), removedPause)
-	case up:
-		return 0 // an open socket that dropped: at once
+	case err == nil, single:
+		return 0
 	}
 	return min(max(2*last, firstPause), maxPause)
 }
