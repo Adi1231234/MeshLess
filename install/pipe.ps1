@@ -63,7 +63,8 @@ function Install-MeshLessPipe([string] $Hub, [string[]] $AdminKey, [string] $Ver
 }
 
 # Tells the hub, so the site shows the PC as uninstalled. The hub then refuses this PC's key for
-# good, so only once the service is out, and while the program and the key are still here. Best effort: the uninstall goes on without it (the program says why it failed).
+# good, so only once the service is out, and while the program and the key are still here. Best
+# effort: the uninstall goes on without it (the program says why it failed).
 function Send-UninstallReport {
     if (-not ((Test-Path $PipeProgram) -and (Test-Path $PipeConfig))) { return }
     try {
