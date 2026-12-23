@@ -1,6 +1,12 @@
 # What install.Tests.ps1 does over and over: start updates to the fake programs in $TestDrive with the
 # scripts in $install, wait, and look at what the service runs.
 
+# The first install on a PC.
+function Install-First {
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$install\install.ps1" -Hub https://hub.example -PipeExe "$TestDrive\GOOD.exe" | Out-Host
+    $LASTEXITCODE | Should -Be 0
+}
+
 # Starts an update to a kind of program, as install.ps1 does it but with a short check.
 function Start-Update([string] $Kind) {
     $load = ('lib', 'pipe', 'service', 'swap', 'watch' | ForEach-Object { ". '$install\$_.ps1'" }) -join '; '
