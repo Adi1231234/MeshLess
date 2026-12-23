@@ -89,6 +89,10 @@ here are placeholders.
   exists". The old update failed so with such a handle open. One deleted while it runs goes the
   moment it stops, when nothing else holds it. The installer stops it, and when it is still
   there says what to close.
+- Windows can refuse to delete the service (`sc sdset` without the right `SD` does it, error 5). The
+  uninstaller told the hub first, so the service stayed installed while the hub refused the PC's
+  key for good, and the PC could not be reached. It now deletes the service while it runs, stops
+  it, then tells the hub: refused, it changes nothing (CI, `install/tests`).
 - Windows PowerShell started with `DETACHED_PROCESS` (no console at all) exits at once with code
   0 and runs nothing; the uninstaller, which must outlive the service, is started with
   `CREATE_NO_WINDOW`.

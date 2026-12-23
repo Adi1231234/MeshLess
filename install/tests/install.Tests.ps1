@@ -22,8 +22,7 @@ Describe 'install scripts' {
     BeforeEach { if (Test-Path $UpdateLog) { Remove-Item $UpdateLog } }
 
     It 'installs the service' {
-        powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$install\install.ps1" -Hub https://hub.example -PipeExe "$TestDrive\GOOD.exe"
-        $LASTEXITCODE | Should -Be 0
+        Install-First
         Assert-Running GOOD
     }
 
@@ -98,14 +97,33 @@ Describe 'install scripts' {
         Assert-Running GOOD2
     }
 
+    It 'changes nothing and tells the hub nothing when Windows refuses to delete the service' {
+        $rights = "$(sc.exe sdshow $PipeService)".Trim()
+        sc.exe sdset $PipeService 'D:(A;;CCDCLCSWRPWPDTLOCRRCWDWO;;;BA)'  # all but SD, to delete
+        $code = Invoke-Uninstall
+        sc.exe sdset $PipeService $rights
+        $code | Should -Not -Be 0
+        $env:FAKE_PIPE_REPORT | Should -Not -Exist
+        Assert-Running GOOD2
+    }
+
     It 'uninstalls during the check of an update, and nothing comes back' {
         Start-AbandonedUpdate MUTE
-        powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PipeHome\uninstall.ps1"
-        $LASTEXITCODE | Should -Be 0
+        Invoke-Uninstall | Should -Be 0
         Start-Sleep -Seconds 30  # longer than the check
-        Get-PipeWin32Service | Should -BeNullOrEmpty
-        Get-PipeUpdateCheck | Should -BeNullOrEmpty
-        $PipeHome, $MeshLessData | Where-Object { Test-Path $_ } | Should -BeNullOrEmpty
-        $env:FAKE_PIPE_REPORT | Should -Exist
+        Assert-Removed
+    }
+
+    It 'keeps a service that will not stop, the hub untold, and a second run finishes' {
+        if (Test-Path $env:FAKE_PIPE_REPORT) { Remove-Item $env:FAKE_PIPE_REPORT }
+        Install-First
+        sc.exe sdset $PipeService 'D:(A;;CCDCLCSWRPDTLOCRSDRCWDWO;;;BA)'  # all but WP, to stop
+        Invoke-Uninstall | Should -Not -Be 0
+        $env:FAKE_PIPE_REPORT | Should -Not -Exist
+        Assert-Running GOOD
+        Stop-Process -Id (Get-PipeWin32Service).ProcessId -Force  # as a restart of the PC ends it
+        Wait-Until { -not (Get-PipeWin32Service) }
+        Invoke-Uninstall | Should -Be 0
+        Assert-Removed
     }
 }

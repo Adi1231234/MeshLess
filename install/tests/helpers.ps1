@@ -1,6 +1,12 @@
 # What install.Tests.ps1 does over and over: start updates to the fake programs in $TestDrive with the
 # scripts in $install, wait, and look at what the service runs.
 
+# The first install on a PC.
+function Install-First {
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$install\install.ps1" -Hub https://hub.example -PipeExe "$TestDrive\GOOD.exe" | Out-Host
+    $LASTEXITCODE | Should -Be 0
+}
+
 # Starts an update to a kind of program, as install.ps1 does it but with a short check.
 function Start-Update([string] $Kind) {
     $load = ('lib', 'pipe', 'service', 'swap', 'watch' | ForEach-Object { ". '$install\$_.ps1'" }) -join '; '
@@ -57,4 +63,18 @@ function Assert-Running([string] $Kind) {
     (Get-FileHash $PipeProgram).Hash | Should -Be (Get-FileHash "$TestDrive\$Kind.exe").Hash
     Get-ChildItem $PipeHome -Filter '*.old' | Should -BeNullOrEmpty
     Get-PipeUpdateCheck | Should -BeNullOrEmpty
+}
+
+# Runs the uninstaller kept beside the program, as the service does, and answers its exit code.
+function Invoke-Uninstall {
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PipeHome\uninstall.ps1" | Out-Host
+    $LASTEXITCODE
+}
+
+# Nothing of MeshLess is left, and the hub was told.
+function Assert-Removed {
+    Get-PipeWin32Service | Should -BeNullOrEmpty
+    Get-PipeUpdateCheck | Should -BeNullOrEmpty
+    $PipeHome, $MeshLessData | Where-Object { Test-Path $_ } | Should -BeNullOrEmpty
+    $env:FAKE_PIPE_REPORT | Should -Exist
 }
