@@ -9,10 +9,12 @@ import sas from "../../../install/sas.ps1";
 import service from "../../../install/service.ps1";
 import swap from "../../../install/swap.ps1";
 import uninstall from "../../../install/uninstall.ps1";
+import watch from "../../../install/watch.ps1";
 
 const FILES = {
   "install.ps1": install, "lib.ps1": lib, "pipe.ps1": pipe, "release.ps1": release, "sas.ps1": sas,
   "service.ps1": service, "swap.ps1": swap, "uninstall.ps1": uninstall,
+  "watch.ps1": watch,
 };
 
 export type Values = { hub: string; adminKeys: string[] };
