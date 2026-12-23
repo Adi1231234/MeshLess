@@ -25,6 +25,17 @@ function Assert-AdminOwned([string] $Path) {
     }
 }
 
+# Opens the event $Name, made when there is none: one name for every session, and only SYSTEM and the
+# Administrators group may wait for it or set it. Once set it stays set while anyone has it open.
+function Open-AdminEvent([string] $Name) {
+    $access = [Security.AccessControl.EventWaitHandleSecurity]::new()
+    foreach ($sid in $SystemSid, $AdminsSid) {
+        $access.AddAccessRule([Security.AccessControl.EventWaitHandleAccessRule]::new([Security.Principal.SecurityIdentifier]::new($sid), 'FullControl', 'Allow'))
+    }
+    $isNew = $false
+    [Threading.EventWaitHandle]::new($false, 'ManualReset', "Global\$Name", [ref] $isNew, $access)
+}
+
 # Writes a text file as UTF-8 without a byte order mark, which Go's JSON reader expects.
 function Set-PlainText([string] $Path, [string] $Text) {
     [IO.File]::WriteAllText($Path, $Text, [Text.UTF8Encoding]::new($false))

@@ -8,8 +8,8 @@ $PipeProgram = Join-Path $PipeHome 'MeshLess-pipe.exe'
 $MeshLessData = Join-Path $env:ProgramData 'MeshLess'
 $PipeConfig = Join-Path $MeshLessData 'pipe.json'
 # These stay beside the program: the service starts the uninstaller when the site removes the PC,
-# and the check of an update (swap.ps1) outlives the folder the install ran from.
-$KeptFiles = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1', 'service.ps1', 'swap.ps1'
+# and the check of an update (swap.ps1, watch.ps1) outlives the folder the install ran from.
+$KeptFiles = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1', 'service.ps1', 'swap.ps1', 'watch.ps1'
 
 # Puts the new program beside the old one, which the running service still holds; answers its path.
 # A release's program is checked against GitHub's digest of it (release.ps1).

@@ -71,6 +71,8 @@ read. The program is not code-signed.
   not work is undone (below). The renamed one is deleted at the end, or, while a process still
   runs it, by the next install. Releases before v0.8.8 have no `service configure`: to go back to
   one, run that release's own installer (`tools/rollout/` with `--ref`).
+- `watch.ps1`: judges the new program of an update, whether it crashes and whether it reaches the
+  hub (below).
 - `service.ps1`: registers the service on a first install and removes it on uninstall. A service
   Windows has marked for deletion (deleted while a program such as the Services window has it
   open) cannot be started or made again: the installer stops it so Windows can finish, and when
@@ -91,18 +93,21 @@ When the old program cannot be renamed, or the new one cannot configure the serv
 start, the installer itself puts the old one back. For what shows only later, it registers a
 scheduled task (`MeshLess update check`, SYSTEM, no window) just before the new program takes the
 old one's name. The task needs neither the installer nor the connection that started the update,
-and starts again with Windows when the PC restarts meanwhile. For 4 minutes it looks every 2 s,
-as the program announces nothing it could wait for, and puts the old program and its
-registration back when
+and starts again with Windows when the PC restarts meanwhile. It watches the new program for 4
+minutes and puts the old program and its registration back when
 
-- the program crashed (the service stopped with an error; one a person stops does not count), or
-- `pipe.log` does not say, by the end, that the hub took the PC (`hub: connected as ...`, or
-  `hub: asked to join as request ...`).
+- the program crashed (the service stopped with an error; one a person stops does not count). It
+  looks for that every 2 s and goes back at once; or
+- `pipe.log`, read once at the end of the 4 minutes, does not say that the hub took the PC
+  (`hub: connected as ...`, or `hub: asked to join as request ...`).
 
 It then deletes the other program and itself, so it goes back once at most. When the hub or the
 internet is down for both programs, the old one stays until the next update. The installer waits
-for the verdict and fails when the update was undone; closing it changes nothing. The verdict is
-also a line in `%ProgramData%\MeshLess\update.log`. A program that breaks only after the 4 minutes,
+for the check to end, at most 90 s longer than the check takes, and fails when the update was undone
+or the check did not end; closing it changes nothing. The task ends that wait with a named event,
+which only SYSTEM and administrators may set and which carries no result: the installer looks
+itself whether the task is gone, and takes the verdict from the last line of
+`%ProgramData%\MeshLess\update.log`. A program that breaks only after the 4 minutes,
 or stays connected to the hub but cannot be used, is not noticed.
 
 `tests/` runs all this in CI on a real service with a fake program; it refuses to run elsewhere.

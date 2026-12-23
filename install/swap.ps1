@@ -3,7 +3,8 @@
 # (start type, recovery, description, dependencies), and the service starts it. Then a scheduled
 # task, which outlives the install that made it, watches the new one and puts the old one back when
 # it does not reach the hub or crashes (README.md, "An update that does not work"). The names and
-# paths are pipe.ps1's; stopping the service and putting its program aside are service.ps1's.
+# paths are pipe.ps1's; stopping the service and putting its program aside are service.ps1's;
+# judging the new program is watch.ps1's.
 
 $UpdateCheck = 'MeshLess update check'
 $UpdateCheckSeconds = 240  # rollout.py allows 600 s for a whole update
@@ -44,34 +45,45 @@ function Update-PipeProgram([string] $New) {
 # Starts the check of the program that is about to replace the one put aside at $Old, so an install
 # that dies half way is undone too. The task runs as SYSTEM, with no window, from the scripts kept
 # beside the program; Windows starts it again as it starts, for a PC restarted before the check
-# ended. The service is stopped now: what its log gains from here on is the new program's.
+# ended. The service is stopped now: what its log gains from here on is the new program's. The
+# task's description names the event that tells its end: a new name each time, since any user who
+# knew it could make an event of that name first.
 function Register-PipeUpdateCheck([string] $Old) {
     $log = Get-Item -LiteralPath $PipeLog -ErrorAction SilentlyContinue
     $logStart = if ($log) { $log.Length } else { 0 }
-    $load = ('lib', 'pipe', 'service', 'swap' | ForEach-Object { ". '$PipeHome\$_.ps1'" }) -join '; '
+    $load = ('lib', 'pipe', 'service', 'swap', 'watch' | ForEach-Object { ". '$PipeHome\$_.ps1'" }) -join '; '
     $command = "`$ErrorActionPreference = 'Stop'; $load; Complete-PipeUpdate '$Old' $logStart $UpdateCheckSeconds"
     $action = New-ScheduledTaskAction -Execute "$PSHOME\powershell.exe" -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command `"$command`""
     # By default a task does not start, and is stopped, on a laptop that runs on its battery.
     $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-    Register-ScheduledTask $UpdateCheck -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $settings -User 'SYSTEM' -RunLevel Highest -Force | Start-ScheduledTask
+    Register-ScheduledTask $UpdateCheck -Description "$UpdateCheck $([guid]::NewGuid())" -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $settings -User 'SYSTEM' -RunLevel Highest -Force | Start-ScheduledTask
 }
 
 function Get-PipeUpdateCheck { Get-ScheduledTask $UpdateCheck -ErrorAction SilentlyContinue }
 
-function Remove-PipeUpdateCheck { Get-PipeUpdateCheck | Unregister-ScheduledTask -Confirm:$false }
+# Removes the check, when there is one, and only then tells whoever waits for its end.
+function Remove-PipeUpdateCheck {
+    $check = Get-PipeUpdateCheck
+    if (-not $check) { return }
+    $check | Unregister-ScheduledTask -Confirm:$false
+    try {
+        $ended = Open-AdminEvent $check.Description
+        [void]$ended.Set()
+        $ended.Dispose()
+    } catch { Write-Warning "Whoever waits for the end of the update's check was not told: $_" }
+}
 
-# Waits for the check to end, when there is one: the task removes itself then.
+# Waits for the check to end, when there is one. The event only ends the wait: whether the check has
+# ended is whether the task is gone. A task that is there once the event is open sets it later.
 function Wait-PipeUpdateCheck {
-    if (-not (Get-PipeUpdateCheck)) { return }
-    Start-ScheduledTask $UpdateCheck  # does nothing when it runs already
+    $check = Get-PipeUpdateCheck
+    if (-not $check) { return }
+    $ended = Open-AdminEvent $check.Description
+    try { Start-ScheduledTask $UpdateCheck }  # does nothing when it runs already
+    catch { if (Get-PipeUpdateCheck) { throw } else { return } }
     Write-Host "Checking for $UpdateCheckSeconds s that the new program reaches the hub and does not crash; the check goes on by itself if this is closed."
-    $clock = [Diagnostics.Stopwatch]::StartNew()
-    while (Get-PipeUpdateCheck) {
-        if ($clock.Elapsed.TotalSeconds -gt $UpdateCheckSeconds + 90) {
-            throw "The check of the update did not end; it runs again when Windows starts. See $UpdateLog."
-        }
-        Start-Sleep -Seconds 2
-    }
+    [void]$ended.WaitOne(($UpdateCheckSeconds + 90) * 1000)
+    if (Get-PipeUpdateCheck) { throw "The check of the update did not end; it runs again when Windows starts. See $UpdateLog." }
 }
 
 # The task's whole work: keeps the new program or puts the one at $Old back, once, and ends the
@@ -90,35 +102,6 @@ function Complete-PipeUpdate([string] $Old, [long] $LogStart, [int] $Seconds) {
         Write-UpdateLog "The check of the update failed: $(Get-ErrorReason $_)"
         throw
     }
-}
-
-# Watches the new program for $Seconds and answers what is wrong with it, or nothing. It looks
-# every 2 s: the program tells that it reached the hub only by a line in its log. Windows restarts
-# a crashed service after 5 s (pipe/internal/svc), so no crash falls between two looks. Until the
-# service was seen running, an exit code is what the earlier program left.
-function Get-PipeUpdateFault([long] $LogStart, [int] $Seconds) {
-    $clock = [Diagnostics.Stopwatch]::StartNew()
-    $ran = $reached = $false
-    while ($clock.Elapsed.TotalSeconds -lt $Seconds) {
-        $service = Get-CimInstance Win32_Service -Filter "Name = '$PipeService'"
-        if ($service.State -eq 'Running') { $ran = $true }
-        # ERROR_SERVICE_SPECIFIC_ERROR, ERROR_PROCESS_ABORTED; a service someone stops ends with 0.
-        if ($ran -and $service.State -eq 'Stopped' -and $service.ExitCode -in 1066, 1067) { return 'the new program crashed' }
-        if (-not $reached) { $reached = Test-PipeReachedHub $LogStart }
-        Start-Sleep -Seconds 2
-    }
-    if (-not $reached) { "the new program did not reach the hub within $Seconds s" }
-}
-
-# Has the service logged since $LogStart that the hub took it, as a device or as a PC that asks to
-# join (pipe/internal/serve)? A log shorter than that was begun anew, so all of it is since then.
-function Test-PipeReachedHub([long] $LogStart) {
-    if (-not (Test-Path -LiteralPath $PipeLog)) { return $false }
-    $file = [IO.File]::Open($PipeLog, 'Open', 'Read', 'ReadWrite, Delete')
-    try {
-        if ($file.Length -ge $LogStart) { [void]$file.Seek($LogStart, 'Begin') }
-        [IO.StreamReader]::new($file).ReadToEnd() -match ' hub: (connected as|asked to join as request) '
-    } finally { $file.Dispose() }
 }
 
 # Puts the program at $Old back in the service's place, the new one aside, gives the service the
