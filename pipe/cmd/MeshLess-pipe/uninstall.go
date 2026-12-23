@@ -8,8 +8,8 @@ import (
 	"github.com/Adi1231234/MeshLess/pipe/internal/leave"
 )
 
-// reportUninstall tells the hub this PC is being uninstalled; install/uninstall.ps1 calls it
-// first. Its outcome goes to standard output: the uninstall goes on either way.
+// reportUninstall tells the hub this PC is being uninstalled; install/uninstall.ps1 calls it once
+// the service is out and before it deletes the program. Its outcome goes to standard output: the uninstall goes on either way.
 func reportUninstall(ctx context.Context, args []string) {
 	_, cfg := loadConfig(args)
 	if cfg.ID == "" {

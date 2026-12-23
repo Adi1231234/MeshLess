@@ -130,8 +130,10 @@ powershell -ExecutionPolicy Bypass -File "C:\Program Files\MeshLess\uninstall.ps
 `-ExecutionPolicy Bypass` for the same reason as above: under Windows' default policy `&
 '...\uninstall.ps1'` stops with "running scripts is disabled on this system".
 
-Either way, `uninstall.ps1` first tells the hub (`MeshLess-pipe report-uninstall`, 5 s at most),
-so the site shows the PC as uninstalled, then removes the service, its program and its data.
+Either way, `uninstall.ps1` first removes the service, then tells the hub (`MeshLess-pipe
+report-uninstall`, 5 s at most), so the site shows the PC as uninstalled, then deletes the program
+and its data. In that order because the hub, once told, refuses the PC's key for good: when Windows
+refuses to delete the service, nothing has changed, the PC stays reachable, and it can be run again.
 When the hub cannot be reached it goes on, and the site shows the PC as not connected (or still
 "removing") until it is deleted from the list. The Ctrl+Alt+Del policy stays: other programs may
 rely on it.
