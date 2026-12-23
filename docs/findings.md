@@ -26,6 +26,31 @@ here are placeholders.
 - Throughput is the lines' own: 70 MB/s on one machine, and between two ISPs about 95% of the
   slower side (see "Moving files" below).
 
+## Why devices lose the hub (2026-12)
+
+- Every 3 to 4 hours (40 times in 6 days, median 3.55 h) every device lost its socket at the same
+  moment and the hub's object started again under the same version (`hub.started`), so not a
+  deploy. Cloudflare does it: the hub's analytics had no exception, CPU or memory error (2.7 MB of
+  128 at most), nothing in the code can reset the object, and an unrelated Worker's objects in the
+  same account were cut within 20 s of 19 of the 40 restarts, against 1.5 expected by chance.
+  "Durable Objects will occasionally shut down and objects are restarted", among others for
+  "Cloudflare updates to the Workers runtime system" and "decisions on where to host objects"
+  ([lifecycle](https://developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/)).
+  Which of the two each one was cannot be read anywhere.
+- Hibernation, which the hub uses, does not prevent it: it keeps the sockets while the object sleeps
+  and through a deploy, but "when a Durable Object shuts down, WebSocket connections are terminated
+  automatically" (same page).
+- One device also drops alone, with the same `close 1006 ... unexpected EOF`: the other end finished
+  the stream without a Close frame. It is not the pipe's ping or read deadline (the drops fall
+  evenly over the 25 s ping cycle and none is a timeout). Of 23 such drops 13 came in the 10 minutes
+  before a restart of the hub, a window that is 4.6% of the time, so nearly all of those come with
+  it. What cut the others is not known: Cloudflare's edge, the line and the router are all possible,
+  and a packet capture at the PC's side would tell.
+- Over 113 drops a device was back after 3 s (median), 12 s at most, nearly always on its first try.
+  Open sessions are direct and went on through six restarts. A call that started in the gap failed:
+  the hub answered `unreachable` at once. It now holds the message until the device is back
+  (`docs/protocol.md`, "Signaling").
+
 ## The command channel: an SSH server inside the pipe
 
 - The first version used Windows' own OpenSSH Server with a hidden local administrator account
