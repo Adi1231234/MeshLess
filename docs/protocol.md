@@ -49,8 +49,9 @@ but `GET` and `HEAD`, or a WebSocket upgrade) also an `Origin` of the site's own
   `GET /api/devices` has it; for each new log entry `{"type": "event", "event": {...}}`, the
   entry as `GET /api/events` lists it; on open and each time the list of PCs asking to join
   changes, `{"type": "enroll", "requests": [...]}`, the list as `GET /api/enroll` has it. The
-  site reopens a closed one after 1 s, doubling to 30 s, and at once when its tab is shown again,
-  so it never asks for the list again.
+  site reopens a closed one after 1 s, doubling to 30 s, at once when its tab is shown again,
+  and replaces any it has at once when the browser is back on a network (`online`), so it never
+  asks for the list again.
 - `GET /api/ice`: the STUN servers, and TURN when configured, both sides use. TURN
   (Cloudflare Realtime) is free for the first 1,000 GB it sends a month, then charged, and has
   no spending cap, so the hub stops it itself (`worker/src/ice/`): it hands out TURN only while
