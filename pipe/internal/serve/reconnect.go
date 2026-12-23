@@ -18,11 +18,11 @@ const settle = time.Second
 func reconnect(ctx context.Context, changed <-chan struct{}, connect func(context.Context) (up bool, err error)) {
 	var pause time.Duration
 	for ctx.Err() == nil {
-		select {
-		case <-changed: // from before this try, which sees the network as it is now
-		default:
-		}
+		forget(changed) // from before this try, which sees the network as it is now
 		up, err := connect(ctx)
+		if up {
+			forget(changed) // from while the socket was open: it is not why the PC tries again
+		}
 		if errors.Is(err, errTurnedDown) {
 			log.Printf("hub: %v; this PC asks again when its service starts again", err)
 			<-ctx.Done()
@@ -41,6 +41,14 @@ func reconnect(ctx context.Context, changed <-chan struct{}, connect func(contex
 			log.Print("hub: this PC's network changed, trying again now")
 			pause = 0
 		}
+	}
+}
+
+// forget drops a change of the network that no one has waited for.
+func forget(changed <-chan struct{}) {
+	select {
+	case <-changed:
+	default:
 	}
 }
 
