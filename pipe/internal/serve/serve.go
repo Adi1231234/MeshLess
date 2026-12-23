@@ -6,14 +6,13 @@ package serve
 
 import (
 	"context"
-	"errors"
 	"log"
 	"net/url"
 	"sync"
-	"time"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/hub"
 	"github.com/Adi1231234/MeshLess/pipe/internal/leave"
+	"github.com/Adi1231234/MeshLess/pipe/internal/netchange"
 	"github.com/Adi1231234/MeshLess/pipe/internal/sshd"
 	"github.com/pion/webrtc/v4"
 )
@@ -30,9 +29,9 @@ type device struct {
 	uninstalling   bool
 }
 
-// Run stays connected to the hub until ctx ends, reconnecting as retry.go says. When ctx ends it
-// closes every direct connection before it returns, so each client hears at once that this end
-// is gone (otherwise it notices only after the path has been silent for 25 s).
+// Run stays connected to the hub until ctx ends, reconnecting as reconnect.go says. When ctx
+// ends it closes every direct connection before it returns, so each client hears at once that
+// this end is gone (otherwise it notices only after the path has been silent for 25 s).
 func Run(ctx context.Context, cfg Config) {
 	d := &device{cfg: cfg, sessions: map[string]*webrtc.PeerConnection{}, startUninstall: leave.Start,
 		reports: reports{wake: make(chan struct{}, 1)}}
@@ -45,24 +44,12 @@ func Run(ctx context.Context, cfg Config) {
 		}
 		d.ssh = server
 	}
-	var pause time.Duration
-	for ctx.Err() == nil {
-		up, err := d.connect(ctx)
-		if errors.Is(err, errTurnedDown) {
-			log.Printf("hub: %v; this PC asks again when its service starts again", err)
-			<-ctx.Done()
-			return
-		}
-		next := nextPause(err, up, pause)
-		if next > 0 && next != pause { // the same wait again is not logged again
-			log.Printf("hub: %v (again in %s)", err, next)
-		}
-		pause = next
-		select {
-		case <-ctx.Done():
-		case <-time.After(pause):
-		}
+	changed, stop, err := netchange.Watch()
+	if err != nil {
+		log.Printf("hub: this PC's network changes are not heard, so each wait runs its full length: %v", err)
 	}
+	defer stop()
+	reconnect(ctx, changed, d.connect)
 }
 
 // connect is one connection to the hub: asking to join while this PC has no id, else serving as
