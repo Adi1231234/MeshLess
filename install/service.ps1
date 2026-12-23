@@ -16,11 +16,16 @@ function Test-PipeServiceDeleting {
 # started again, so stopping it loses nothing. When it is still there, a program holds it.
 function Complete-PipeServiceDeletion {
     if (-not (Test-PipeServiceDeleting)) { return }
-    # Stop-Service fails when the service is deleted the moment it stops, before it sees it stopped.
-    try { Stop-Service $PipeService } catch { if (Get-Service $PipeService -ErrorAction SilentlyContinue) { throw } }
+    Stop-DeletingPipeService
     if (Get-Service $PipeService -ErrorAction SilentlyContinue) {
         throw "Windows is deleting the $PipeService service but cannot finish while another program has it open. Close the Services window (services.msc) and any other program that shows Windows services, or restart the PC, then run this again."
     }
+}
+
+# Stops the service marked for deletion. Stop-Service fails when the service is deleted the moment it
+# stops, before it sees it stopped.
+function Stop-DeletingPipeService {
+    try { Stop-Service $PipeService } catch { if (Get-Service $PipeService -ErrorAction SilentlyContinue) { throw } }
 }
 
 # Registers the service for the program at $New, put in place first, and starts it.
@@ -60,15 +65,16 @@ function Remove-AsidePipeProgram {
     }
 }
 
-# Stops the service and takes it out of Windows, when it is there. One already marked for
+# Takes the service out of Windows and stops it, when it is there. Deleted first, while it runs:
+# when Windows refuses, nothing has changed and the PC stays reachable. One already marked for
 # deletion goes once nothing has it open: asking again would only fail.
 function Remove-PipeService {
     if (-not (Get-Service $PipeService -ErrorAction SilentlyContinue)) { return }
-    Stop-Service $PipeService
-    Wait-PipeProgramFree
     if (-not (Test-PipeServiceDeleting)) {
         Invoke-Checked $PipeProgram @('service', 'uninstall', '--config', $PipeConfig)
     }
+    Stop-DeletingPipeService
+    Wait-PipeProgramFree
 }
 
 # Windows reports the service stopped a moment before its processes (the service and any screen

@@ -62,8 +62,8 @@ function Install-MeshLessPipe([string] $Hub, [string[]] $AdminKey, [string] $Ver
     }
 }
 
-# Tells the hub, while the program and its device key are still here, so the site shows the PC as
-# uninstalled. Best effort: the uninstall goes on without it (the program says why it failed).
+# Tells the hub, so the site shows the PC as uninstalled. The hub then refuses this PC's key for
+# good, so only once the service is out, and while the program and the key are still here. Best effort: the uninstall goes on without it (the program says why it failed).
 function Send-UninstallReport {
     if (-not ((Test-Path $PipeProgram) -and (Test-Path $PipeConfig))) { return }
     try {
@@ -77,10 +77,10 @@ function Uninstall-MeshLessPipe {
     # The check of an update would put a program back.
     Get-PipeUpdateCheck | Stop-ScheduledTask
     Remove-PipeUpdateCheck
-    Send-UninstallReport
     # A folder that is some process's working folder cannot be deleted, this one's included.
     Set-Location $env:SystemRoot; [Environment]::CurrentDirectory = $env:SystemRoot
     Remove-PipeService
+    Send-UninstallReport
     foreach ($dir in $PipeHome, $MeshLessData) {
         if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
     }
