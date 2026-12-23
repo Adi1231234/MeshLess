@@ -58,3 +58,17 @@ function Assert-Running([string] $Kind) {
     Get-ChildItem $PipeHome -Filter '*.old' | Should -BeNullOrEmpty
     Get-PipeUpdateCheck | Should -BeNullOrEmpty
 }
+
+# Runs the uninstaller kept beside the program, as the service does, and answers its exit code.
+function Invoke-Uninstall {
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PipeHome\uninstall.ps1" | Out-Host
+    $LASTEXITCODE
+}
+
+# Nothing of MeshLess is left, and the hub was told.
+function Assert-Removed {
+    Get-PipeWin32Service | Should -BeNullOrEmpty
+    Get-PipeUpdateCheck | Should -BeNullOrEmpty
+    $PipeHome, $MeshLessData | Where-Object { Test-Path $_ } | Should -BeNullOrEmpty
+    $env:FAKE_PIPE_REPORT | Should -Exist
+}
