@@ -36,6 +36,8 @@ no such machine.
 - `mcp/` - an MCP server, so an AI assistant can list devices, run commands, transfer files
   and reboot PCs, over SSH with
   [asyncssh](https://github.com/ronf/asyncssh).
+- `pclock/` - whose turn it is on each PC, when many AI agents use the same ones: a Python package
+  for the MCP servers.
 - `install/` - the script that sets up or updates a PC: the pipe as one SYSTEM service, and the
   policy that lets it press Ctrl+Alt+Del.
 - `tools/rollout/` - updates PCs that already run MeshLess, through MeshLess itself.
