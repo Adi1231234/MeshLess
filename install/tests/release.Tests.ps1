@@ -70,7 +70,8 @@ Describe 'the update a rollout starts on a PC' {
         @{ Name = 'install.ps1'; Script = 'param($Version, $Sha256)'; Given = 'v1.2.3 abc' }
         @{ Name = 'one from before it took a SHA-256, the tag alone'; Script = 'param($Version)'; Given = 'v1.2.3 ' }
     ) {
-        Set-Content "$folder\repo\install\install.ps1" "$Script; Set-Content '$folder\given.txt' `"`$Version `$Sha256`""
+        # $PSBoundParameters: a name the script does not take would be found in its caller, update.ps1.
+        Set-Content "$folder\repo\install\install.ps1" "$Script; Set-Content '$folder\given.txt' `"`$(`$PSBoundParameters.Version) `$(`$PSBoundParameters.Sha256)`$args`""
         & "$folder\update.ps1" -Repo a/b -Ref v1 -Version v1.2.3 -Sha256 abc -Result "$folder\result.txt"
         Get-Content "$folder\result.txt" | Should -Be 'ok'
         Get-Content "$folder\given.txt" | Should -Be $Given
