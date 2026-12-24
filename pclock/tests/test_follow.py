@@ -1,6 +1,7 @@
 """What a server does for its runs, and for an agent whose turn ended."""
 
 import asyncio
+import os
 
 import pytest
 import transcripts
@@ -87,7 +88,8 @@ async def test_a_transcript_that_goes_away_leaves_the_chats_process(monkeypatch)
             await joined(0)
 
 
-async def test_a_new_server_takes_up_the_calls_of_a_killed_one():
+async def test_a_new_server_takes_up_the_calls_of_a_killed_one(monkeypatch):
+    monkeypatch.setenv("CLAUDE_PID", str(os.getpid()))  # their chat lives on, so the run is not stopped
     with other("call", "a", "alone", "a") as before, other("call", "b", "alone") as without_ref:
         assert await said(before) == await said(without_ref) == "in"
     async with server() as pcs:
@@ -95,6 +97,7 @@ async def test_a_new_server_takes_up_the_calls_of_a_killed_one():
         await until(lambda: [row["kind"] for row in rows()] == ["run"])
         pcs.over["a"].set()
         await joined(0)
+        assert pcs.stopped == []
 
 
 async def test_a_pc_that_could_not_be_asked_is_asked_again_when_someone_waits():
