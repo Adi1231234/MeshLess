@@ -12,10 +12,11 @@ import asyncssh
 
 from . import forward
 from .config import config
-from .forward import CONNECT_SECONDS
 from .held import Held
 
 SSH_USER = "MeshLess"  # any name works: the SSH server inside MeshLess-pipe checks only the key
+# How long the PC's SSH server may take to let this side in. It takes well under a second.
+SIGN_IN_SECONDS = 40
 asyncssh.set_log_level("WARNING")  # its INFO logs every channel, and every command is one
 
 
@@ -38,7 +39,7 @@ class Link:
 
     async def _connect(self) -> asyncssh.SSHClientConnection:
         try:
-            self._conn = await asyncio.wait_for(self._open(), CONNECT_SECONDS)
+            self._conn = await self._open()
             return self._conn
         finally:
             self._opening = None
@@ -52,8 +53,9 @@ class Link:
             # always means that the PC lets the configured key in.
             key = asyncssh.read_private_key(str(config().key))
             conn = await asyncssh.connect(host, port, username=SSH_USER, known_hosts=None,
-                                          client_keys=[key], agent_identities=[key], keepalive_interval=30)
-        except BaseException:  # also a cancel or the time limit, as in forward.start
+                                          client_keys=[key], agent_identities=[key], keepalive_interval=30,
+                                          login_timeout=SIGN_IN_SECONDS)
+        except BaseException:  # also a cancel, as in forward.start
             forward.end(proc, self._held)
             raise
         self._held.keep(self._end_together(conn, proc))

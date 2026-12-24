@@ -211,8 +211,10 @@ hub, takes seconds. A device's message to `"hub"` is a report for the event log,
 3. The client gives up after 20 s without a direct path (`directPathTimeout` in
    `pipe/internal/forward/connect.go` for the Go client the MCP uses, `CONNECT_MS` in
    `site/screen/peer.js` for the site; keep the two equal), and closes its socket once it has one.
-   The pipe's error says what it had to work with (how to read it: `docs/findings.md`, "One session
-   found no path").
+   A slow hub cannot stretch the whole attempt, steps 1 to 3, past 40 s (`connectTimeout`, same
+   file). The pipe's error says which step it was at and what it had to work with (how to read it:
+   `docs/findings.md`, "One session found no path"). The pipe alone keeps this limit; the MCP only
+   ends a pipe that hangs, 10 s later (`HUNG_SECONDS` in `mcp/src/meshless_mcp/forward.py`).
 
 The hub's own message to a device carries `"from": "hub"`: `uninstall`, which a device obeys
 from no one else. The pipe's sockets send `ping` every 25 s; Cloudflare answers `pong` without

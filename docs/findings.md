@@ -34,7 +34,7 @@ path worked. Reproduced locally, both gave that same text, and no log told them 
 
 Ruled out, since each ends with another text: a PC not at the hub, a hub that refuses or closes the
 connection, and candidates that arrive without the answer. Slow calls to the hub before the offer
-do not use up the 20 s.
+do not use up the 20 s, unless they take over 20 s themselves: the whole attempt ends at 40 s.
 
 So the error now carries the facts, and the PC's `pipe.log` its side (`<session>: answer sent ...`,
 and `<session>: failed, candidates sent ...` about 30 s after the offer). How to read them:
@@ -44,6 +44,8 @@ and `<session>: failed, candidates sent ...` about 30 s after the offer). How to
 - `answer after N s` and `received 0`: the PC's candidates were lost, or it sent none (its log says).
 - `answer after N s`, candidates received, `ICE checking`: no path between those candidates worked.
 - `failed to send`: this side's connection to the hub broke. `hub N s` large: the hub was slow.
+- `no ICE servers from the hub after N s` or `no socket to the hub after N s`: it never got as far as
+  the offer; the end of the line says why.
 
 ## Why devices lose the hub (2026-12)
 
