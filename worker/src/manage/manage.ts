@@ -1,4 +1,4 @@
-// Renaming devices, for the site and for client programs.
+// Renaming devices, for a person on the site.
 import type { Registry } from "../registry";
 import { reply } from "../reply";
 import type { Body } from "../request";
