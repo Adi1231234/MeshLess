@@ -10,6 +10,7 @@ import sys
 
 import httpx2
 from github import REPO, release
+from hub_release import behind
 
 from meshless_mcp import hub
 from meshless_mcp.in_turn import add_devices, in_turn
@@ -124,7 +125,11 @@ async def main() -> int:
     args = arguments()
     tag, sha256 = await release(args.version)
     print(f"release {tag}: {sha256}, with the install scripts of {args.ref or tag}")
-    return await in_turn(args, lambda device: rolled_out(device, args, tag, sha256))
+    code = await in_turn(args, lambda device: rolled_out(device, args, tag, sha256))
+    if args.version is None and (problem := await behind(tag, sha256)):
+        print(problem, flush=True)
+        return 1
+    return code
 
 
 if __name__ == "__main__":

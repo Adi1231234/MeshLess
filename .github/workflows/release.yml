@@ -1,6 +1,7 @@
 # A tag v* runs every check of check.yml on the tagged commit and, only when all pass, builds
 # MeshLess-pipe.exe, with the tag as its version, and attaches it to that tag's release, where
-# install/release.ps1 downloads it from: the latest release is what new and updated PCs install.
+# install/release.ps1 downloads it from: the latest release is what updated PCs install, and new
+# ones once the hub is deployed after it (worker/README.md, "Deploy").
 # GitHub publishes each asset's SHA-256 with it, which tools/rollout checks PCs against.
 # The tag reaches the scripts through the environment, never written into them: GitHub puts an
 # expression's value into a run: script before the shell reads it, so a tag name with shell syntax

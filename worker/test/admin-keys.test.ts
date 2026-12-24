@@ -8,7 +8,7 @@ const ONE = "ssh-ed25519 AAAAone operator";
 const TWO = "sk-ssh-ed25519@openssh.com AAAAtwo operator";
 
 const adminKeyLine = (secret: string) =>
-  installerScript({ hub: "https://hub.example.workers.dev", adminKeys: adminKeys(secret) })
+  installerScript({ hub: "https://hub.example.workers.dev", adminKeys: adminKeys(secret), release: "" })
     .split("\n").filter((line) => line.startsWith("$AdminKey"));
 
 describe("the installer's admin keys", () => {

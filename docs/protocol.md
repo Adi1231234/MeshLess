@@ -96,10 +96,11 @@ in such a page's frame does come from the site's own page, so no page may show i
   same for every PC. Nothing is added to the list: the installer holds no secret, only the hub's
   address and the operator keys, and the PC asks to join (see "Adding a PC by approval"). `503`
   without `DEVICE_HUB` and `ADMIN_KEY`. The hub writes `$Hub`, `$AdminKey` and `$InstallFiles` above
-  `install/from-site.ps1`. It may also write, both or neither (it does not yet), `$PipeVersion =
-  '<tag>'` and `$PipeSha256 = '<64 hex digits>'`: the release to install and the `digest` GitHub
-  publishes for its `MeshLess-pipe.exe`, without `sha256:`. The PC then does not ask GitHub's API;
-  without them it does, for the latest release.
+  `install/from-site.ps1`, and with them, both or neither, `$PipeVersion = '<tag>'` and
+  `$PipeSha256 = '<64 hex digits>'`: the release to install and the `digest` GitHub publishes for
+  its `MeshLess-pipe.exe`, without `sha256:`. A deployed hub writes the release that was the latest
+  when it was deployed (`worker/release/`), and the PC does not ask GitHub's API. A hub run with
+  `wrangler dev` writes neither, and the PC asks, for the latest release.
 - `POST /api/uninstalled?id=<id>`: the device, with its key's signature, says MeshLess is
   leaving it. Asked for by the site, the record goes; done at the PC, it stays as `"uninstalled"`
   with its key revoked.

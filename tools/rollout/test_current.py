@@ -28,8 +28,11 @@ def rolled_out(monkeypatch, argv: list[str], statuses: dict, digest: str | None 
     async def devices():
         return [{"id": d, "connectedAt": "t0", "online": True, "state": None} for d in statuses]
 
+    async def behind(*_):  # test_hub_release.py
+        return None
+
     monkeypatch.setattr(sys, "argv", ["rollout.py", *argv])
-    for name, fake in {"release": release, "run": run, "update": update, **fakes}.items():
+    for name, fake in {"release": release, "run": run, "update": update, "behind": behind, **fakes}.items():
         monkeypatch.setattr(rollout, name, fake)
     monkeypatch.setattr(rollout.hub, "devices", devices)
     code = asyncio.run(rollout.main())
