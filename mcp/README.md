@@ -134,3 +134,6 @@ The SSH server reports every command's exit status, so a call that ends without 
 connection first (the PC's service restarted, the path died): it returns `complete=False` with the
 output that arrived, since the command may or may not have finished, never an exception. A call
 its client cancels closes its channel, which stops the command on the PC like a timeout does.
+
+The MCP ends a forward by closing its stdin, never by killing it first, so that it can tell the PC,
+which then ends the session and what runs in it at once.
