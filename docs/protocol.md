@@ -476,8 +476,9 @@ ended before that. The session sets, before it starts the command:
   channel request (every SSH library does) and keeps the channel open until the answer.
 
 A command that could not start (a bad or used id, `MESHLESS_DETACH` without an id, no one signed
-in) ends with exit code 127 and `MeshLess: <why>` on stderr. The other values (`MESHLESS_AS` and
-the rest) mean what they always do. On `control`:
+in) ends with exit code 127 and `MeshLess: <why>` on stderr. The pipe does not wait for input to
+say so: its close may come before the client wrote any, and the client still reads both. The
+other values (`MESHLESS_AS` and the rest) mean what they always do. On `control`:
 
 - `run.wait` answers once the run is over, however long that takes, or with `"now": true` at once.
   Any number may wait for one run, and a wait ends with its channel.
