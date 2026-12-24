@@ -32,11 +32,13 @@ the data channels and the names one value goes by. Each side's code: the hub
 On the Worker's own address everything but `/ws/device`, `/api/uninstalled`, `/api/challenge`
 and `/ws/enroll` needs `Authorization: Bearer <client token>`; the first two take the device key's
 signature, the third nothing and the last a new PC's signature (see "Adding a PC by approval").
-`/api/enroll`, its sub-routes and `/api/devices/restore` decide which keys the hub trusts, so they
-are the site's only: `403` on the Worker's own address, even with the client token. On the site's address every request needs Cloudflare Access's signed token
-instead (`worker/src/access.ts`), and one that changes something or opens a socket (any method
-but `GET` and `HEAD`, or a WebSocket upgrade) also an `Origin` of the site's own address, else
-`403`: Access's sign-in cookie is
+The client token reads the list and the log and reaches the PCs; it does not manage them. `/api/enroll`
+and its sub-routes, `/api/devices/restore`, `/api/devices/uninstall` and any method but `GET` on
+`/api/devices` take a person signed in on the site: `403` on the Worker's own address, even with the
+client token. On the site's address every request needs Cloudflare Access's signed token instead
+(`worker/src/access.ts`), and one that changes something or opens a socket (any method but `GET`
+and `HEAD`, or a WebSocket upgrade) also an `Origin` of the site's own address, else `403`:
+Access's sign-in cookie is
 `SameSite=Lax`, which still goes with requests from a page of another address on the same site
 (another subdomain of the domain) (`worker/src/site/same-origin.ts`).
 

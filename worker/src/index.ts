@@ -17,11 +17,17 @@ import { isFromSite } from "./site/same-origin";
 
 export { Hub } from "./hub";
 
-const HUB_ROUTES = ["/api/devices", "/api/devices/uninstall", "/api/devices/connected", "/api/events"];
+// What a client reads; changing any of it (PATCH, DELETE) is a person's.
+const HUB_ROUTES = ["/api/devices", "/api/devices/connected", "/api/events"];
 const HUB_SOCKETS = ["/ws/client", "/ws/watch"];
-// What decides which keys the hub trusts, so a person on the site only: approving or rejecting a PC
-// that asks to join (enroll/), and putting devices back from a copy (restore/).
-const PERSON_ROUTES = ["/api/enroll", "/api/enroll/approve", "/api/enroll/reject", "/api/devices/restore"];
+// What a person signed in on the site does, and never the client token: letting PCs join (enroll/),
+// putting devices back from a copy (restore/), and uninstalling.
+const PERSON_ROUTES = [
+  "/api/enroll", "/api/enroll/approve", "/api/enroll/reject", "/api/devices/restore", "/api/devices/uninstall",
+];
+
+const isForPerson = (pathname: string, method: string) =>
+  PERSON_ROUTES.includes(pathname) || (HUB_ROUTES.includes(pathname) && method !== "GET");
 
 /** What a client may reach, once it is known to be one; `actor` is who asked (actor.ts). */
 async function clientRoute(request: Request, actor: string, env: Env, hub: DurableObjectStub): Promise<Response | null> {
@@ -41,7 +47,7 @@ export default {
       const person = await signedInAs(request, env);
       if (person === null) return reply.unauthorized();
       if (!isFromSite(request, url)) return reply.crossSite();
-      if (PERSON_ROUTES.includes(url.pathname)) return hub.fetch(withActor(request, person));
+      if (isForPerson(url.pathname, request.method)) return hub.fetch(withActor(request, person));
       return (await clientRoute(request, person, env, hub)) ?? siteFile(request, env);
     }
     // A device's own routes, checked by the hub against its device key.
@@ -51,7 +57,7 @@ export default {
     // A PC signing in with its key, or asking to join with it (enroll/).
     if (url.pathname === "/api/challenge" && request.method === "GET") return byDevice();
     if (url.pathname === "/ws/enroll" && isUpgrade(request)) return byDevice();
-    if (PERSON_ROUTES.includes(url.pathname)) return reply.siteOnly();
+    if (isForPerson(url.pathname, request.method)) return reply.siteOnly();
     if (!(await isClient(request, env))) return reply.unauthorized();
     return (await clientRoute(request, MCP, env, hub)) ?? reply.noRoute();
   },

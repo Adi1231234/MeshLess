@@ -130,7 +130,13 @@ default UAC, execution policy left at its default (`Restricted`).
   linked logon, which does not have that session's mapped drives (`Test-Path M:\` was False in
   it, `EnableLinkedConnections` unset), so `-File M:\...` failed with "The argument ... to the
   -File parameter does not exist" and exit code -196608. The installer now has the administrator
-  run a copy in the user's own temporary folder.
+  read a copy in the user's own temporary folder.
+- That folder is open to the person's other programs, also while an administrator's process of the
+  same account uses it. Measured in CI (`install/tests/from-site.Tests.ps1`): an ordinary user who
+  replaced the copy before the "yes", or `lib.ps1` in the temporary folder during the install, had
+  their own code run as administrator. The copy is now checked against a SHA-256 on the elevated
+  command line and run from memory, and the scripts run from a folder in `C:\Program Files`. What
+  this cannot stop: a program that changes the downloaded file before the person starts it.
 - Windows PowerShell 5.1 logs a script it deems suspicious, whole, as event 4104 (Warning) in
   `Microsoft-Windows-PowerShell/Operational` with no policy set, and that log is readable by every
   interactive user. The installer was logged so, with the PC's token in it. The file now carries no

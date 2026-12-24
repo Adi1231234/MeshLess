@@ -1,7 +1,7 @@
 // GET /ws/watch: the site's open pages hear of every change at once, and a watcher only listens.
-import { SELF } from "cloudflare:test";
 import { afterEach, expect, it } from "vitest";
-import { asClient, closeSockets, eventsOf, heard, HUB, listDevice, listen, nextMessage, openSocket } from "./lib/hub";
+import { fromSite, signedIn } from "./lib/access";
+import { closeSockets, eventsOf, heard, listDevice, listen, nextMessage, openSocket } from "./lib/hub";
 import { connectDevice, enrollDevice } from "./lib/keys";
 
 afterEach(closeSockets);
@@ -32,10 +32,10 @@ it("sends the list on open, then on each connect and disconnect, with the log's 
   expect(left).toMatchObject({ type: "disconnected", actor: null, detail: { code: 1001, reason: "going away" } });
 });
 
-it("tells watchers of a change a client makes", async () => {
+it("tells watchers of a change a person makes", async () => {
   await enrollDevice("pc-renamed");
   const page = await openSocket("/ws/watch");
-  await SELF.fetch(`${HUB}/api/devices?id=pc-renamed`, { method: "PATCH", headers: asClient, body: '{"name":"Till 2"}' });
+  await fromSite(await signedIn(), "/api/devices?id=pc-renamed", { method: "PATCH", body: '{"name":"Till 2"}' });
   await heard(page, lists("pc-renamed", "name", "Till 2"));
 });
 
