@@ -40,7 +40,9 @@ client token. On the site's address every request needs Cloudflare Access's sign
 and `HEAD`, or a WebSocket upgrade) also an `Origin` of the site's own address, else `403`:
 Access's sign-in cookie is
 `SameSite=Lax`, which still goes with requests from a page of another address on the same site
-(another subdomain of the domain) (`worker/src/site/same-origin.ts`).
+(another subdomain of the domain) (`worker/src/site/same-origin.ts`). A click inside the site shown
+in such a page's frame does come from the site's own page, so no page may show it in a frame:
+`site/_headers` sends `Content-Security-Policy: frame-ancestors 'none'` with every file.
 
 - `GET /ws/device?id=<id>&v=<version>`: a device's socket, with its key's signature.
 - `GET /ws/client`: a client's socket (the site, `MeshLess-pipe forward`), for one connection
