@@ -28,6 +28,11 @@ export class Sockets {
     return this.ctx.getWebSockets(tag).filter((ws) => ws.readyState === WebSocket.OPEN);
   }
 
+  /** Whether the runtime lists a socket of `tag`, open or closing. */
+  any(tag: string): boolean {
+    return this.ctx.getWebSockets(tag).length > 0;
+  }
+
   device(id: string): WebSocket[] {
     return this.open(`${DEVICE}${id}`);
   }
