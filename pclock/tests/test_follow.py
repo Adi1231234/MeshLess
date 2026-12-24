@@ -101,7 +101,7 @@ async def test_a_pc_that_could_not_be_asked_is_asked_again_when_someone_waits():
     async with server() as pcs:
         pcs.unreachable = True
         await leaves("a")
-        await until(lambda: pcs.asked == ["a"])
+        await until(lambda: "a" in pcs.asked)  # maybe twice: its own signal can come after the first look
         pcs.unreachable = False
         pcs.over["a"].set()
         with other("call", "a", "alone") as behind:
