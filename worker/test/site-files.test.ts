@@ -44,3 +44,14 @@ it("lets no page put the site in a frame, under any address index.html answers a
     expect(page.headers.get("Content-Security-Policy"), path).toBe("frame-ancestors 'none'");
   }
 });
+
+it("answers a HEAD for the page, and a browser that still has it, as it answers a GET", async () => {
+  const page = await get("/");
+  await page.text();
+  const head = await siteFile(new Request(`${SITE}/`, { method: "HEAD" }), env);
+  expect([head.status, head.body]).toEqual([200, null]);
+  expect([...head.headers]).toEqual([...page.headers]);
+
+  const etag = (await env.ASSETS.fetch(new Request(`${SITE}/`, { method: "HEAD" }))).headers.get("ETag") ?? "";
+  expect((await get("/", { "If-None-Match": etag })).status).toBe(304);
+});
