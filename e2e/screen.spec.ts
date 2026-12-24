@@ -5,7 +5,8 @@ test("the screen opens and shows a picture", async ({ page, pc }) => {
   await page.goto("/");
   await pc.card(page).click();
   await expect(page.locator("#viewer")).toHaveAttribute("data-state", "live");
-  const colours = () => page.locator("#screen canvas").evaluate((canvas: HTMLCanvasElement) => {
+  // The first canvas is the picture; the PC's pointer is drawn on one after it.
+  const colours = () => page.locator("#screen canvas").first().evaluate((canvas: HTMLCanvasElement) => {
     const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
     return new Set(new Uint32Array(data.buffer)).size;
   });
