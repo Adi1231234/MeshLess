@@ -7,8 +7,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 import asyncssh
+from pc_lock import once
 
-from .. import cancel, lost, paths
+from .. import lost, paths
 from ..link import channel
 from . import how, replace, tree
 
@@ -59,7 +60,7 @@ async def upload(device: str, local: str, remote: str) -> Moved:
     source = Path(local)
     if not source.exists():
         raise FileNotFoundError(f"{local} does not exist on this machine")
-    return await cancel.once(_upload(device, source, remote))
+    return await once(_upload(device, source, remote))
 
 
 async def _upload(device: str, source: Path, remote: str) -> Moved:
@@ -97,7 +98,7 @@ async def _remove(device: str, parts: set[str]) -> None:
 async def download(device: str, remote: str, local: str) -> Moved:
     """A file, or a folder with everything in it, to `local`, folders made as needed. Each file
     replaces one already here only once all of it arrived (transfer/__init__.py)."""
-    return await cancel.once(_download(device, remote, local))
+    return await once(_download(device, remote, local))
 
 
 async def _download(device: str, remote: str, local: str) -> Moved:

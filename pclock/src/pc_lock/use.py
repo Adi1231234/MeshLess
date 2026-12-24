@@ -8,8 +8,9 @@ from dataclasses import dataclass, field
 from . import ending, line, texts
 from .asking import AgentNeeded, Ask, Target, check
 from .caller import Caller, Owner, chat_of, named
+from .cancel import surely
 from .texts import Refused
-from .wait import surely, turn
+from .wait import turn
 
 BACKGROUND = ("until_done", "with_me", "stays_on")
 

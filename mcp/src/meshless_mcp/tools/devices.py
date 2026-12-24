@@ -6,6 +6,7 @@ import re
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from pc_lock import check, in_use
+from pc_lock.arguments import LockAlone
 from pc_lock.tools import caller_of
 
 from .. import hub
@@ -16,7 +17,6 @@ from ..outcome import succeeded, summary
 from ..pcs import SYSTEM
 from ..power import Action, power
 from ..turns import each
-from .arguments import LockAlone
 
 _INFO = """\
 $os = Get-CimInstance Win32_OperatingSystem

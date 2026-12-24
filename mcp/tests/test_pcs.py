@@ -3,7 +3,7 @@
 import asyncio
 
 import pytest
-from pc_lock import Target
+from pc_lock import Target, pc_key
 
 from meshless_mcp import pcs
 
@@ -25,14 +25,12 @@ def asked(monkeypatch):
     monkeypatch.setattr(pcs, "ask", ask)
     monkeypatch.setattr(pcs.hub, "devices", devices)
     monkeypatch.setattr(pcs, "connected", lambda _device: False)
-    monkeypatch.setattr(pcs, "_known", {})
     return asked
 
 
-def test_a_pc_is_asked_who_it_is_once_and_never_again_by_any_server(asked, monkeypatch):
+def test_a_pc_is_asked_who_it_is_once_and_never_again_by_any_server(asked):
     first = asyncio.run(pcs.reachable(["pc-1"]))
     assert first == {"pc-1": Target(GUID, "pc-1")}
-    monkeypatch.setattr(pcs, "_known", {})  # as in the next server
     assert asyncio.run(pcs.reachable(["pc-1"])) == first
     assert asked == ["pc-1"]
 
@@ -60,4 +58,4 @@ def test_a_pc_that_does_not_say_who_it_is_is_not_kept(monkeypatch):
     monkeypatch.setattr(pcs, "ask", ask)
     with pytest.raises(ConnectionError, match=r"^Permission denied$"):
         asyncio.run(pcs.targets_of(["pc-1"]))
-    assert pcs._known == {}
+    assert asyncio.run(pc_key(pcs.SYSTEM, "pc-1")) is None

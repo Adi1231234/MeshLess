@@ -1,7 +1,7 @@
 import pytest
 from fake_line import FakeLine
 
-from meshless_mcp import following, turns
+from meshless_mcp import turns
 
 
 @pytest.fixture(autouse=True)
@@ -16,7 +16,7 @@ def own_file(tmp_path, monkeypatch):
 def line(monkeypatch) -> FakeLine:
     """Every PC is online, and it is each call's turn at once."""
     fake = FakeLine()
-    monkeypatch.setattr(turns, "using", fake.using)
+    monkeypatch.setattr("pc_lock.several.using", fake.using)
     monkeypatch.setattr(turns, "reachable", fake.reachable)
-    monkeypatch.setattr(following, "follow", fake.follow)
+    monkeypatch.setattr("pc_lock.followed", fake.followed)
     return fake

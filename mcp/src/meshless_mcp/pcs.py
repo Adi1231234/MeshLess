@@ -1,10 +1,9 @@
-"""Which computer a device is, for the line that all servers of this computer share (pc_lock): each
-server knows a PC by an id of its own, so its key there is Windows' own id of the installation."""
+"""Which computer a device is, for the line that all servers of this computer share (pc_lock)."""
 
 import asyncio
 from collections.abc import Iterable
 
-from pc_lock import Target, pc_key, remember
+from pc_lock import Target, target_of
 
 from . import hub
 from .command import ask
@@ -14,20 +13,15 @@ from .outcome import succeeded
 SYSTEM = "meshless"
 MACHINE = r"(Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Cryptography).MachineGuid"
 
-_known: dict[str, Target] = {}
-
 
 async def _target(device: str) -> Target:
-    if device not in _known:
-        pc = await pc_key(SYSTEM, device)
-        if pc is None:
-            reply = await ask(device, MACHINE)
-            if not succeeded(reply):
-                raise ConnectionError(reply["result"].strip())
-            pc = reply["result"].strip()
-            await remember(SYSTEM, device, pc, device)
-        _known[device] = Target(pc, device)
-    return _known[device]
+    async def machine() -> str:
+        reply = await ask(device, MACHINE)
+        if not succeeded(reply):
+            raise ConnectionError(reply["result"].strip())
+        return reply["result"]
+
+    return await target_of(SYSTEM, device, device, machine)
 
 
 async def targets_of(devices: Iterable[str]) -> list[Target]:

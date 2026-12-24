@@ -1,4 +1,4 @@
-"""A server or a script goes on as long as it hears from the PCs (following.py)."""
+"""A server or a script hears from its PCs as long as it goes on (following.py)."""
 
 import asyncio
 
@@ -7,49 +7,29 @@ import pytest
 from meshless_mcp import following
 
 
-@pytest.fixture
-def ended(monkeypatch):
-    """What came to its end, in order."""
+@pytest.mark.parametrize("error", [None, RuntimeError("the file of the line is broken")])
+def test_the_runs_of_meshless_are_followed_and_all_is_closed_after_it(monkeypatch, error):
     ended = []
+
+    async def followed(system, runs, work):
+        assert system == "meshless" and isinstance(runs, following.Runs)
+        value = await work
+        ended.append("following")
+        if error:
+            raise error
+        return value
 
     async def close_all():
         ended.append("closed")
 
+    async def work():
+        return "done"
+
+    monkeypatch.setattr("pc_lock.followed", followed)
     monkeypatch.setattr(following, "close_all", close_all)
-    return ended
-
-
-def _follow(monkeypatch, ended, error: Exception | None = None) -> asyncio.Event:
-    follows = asyncio.Event()
-
-    async def follow(system, runs):
-        assert system == "meshless" and isinstance(runs, following.Runs)
-        follows.set()
-        if error:
-            raise error
-        try:
-            await asyncio.Event().wait()
-        finally:
-            ended.append("following")
-
-    monkeypatch.setattr(following, "follow", follow)
-    return follows
-
-
-def test_the_following_ends_with_the_work(monkeypatch, ended):
-    async def go():
-        follows = _follow(monkeypatch, ended)
-        return await following.followed(follows.wait())
-
-    assert asyncio.run(asyncio.wait_for(go(), 5)) is True
+    if error:
+        with pytest.raises(RuntimeError, match="is broken"):
+            asyncio.run(following.followed(work()))
+    else:
+        assert asyncio.run(following.followed(work())) == "done"
     assert ended == ["following", "closed"]
-
-
-def test_a_following_that_fails_ends_the_work(monkeypatch, ended):
-    async def go():
-        _follow(monkeypatch, ended, RuntimeError("the file of the line is broken"))
-        await following.followed(asyncio.Event().wait())
-
-    with pytest.raises(RuntimeError, match="the file of the line is broken"):
-        asyncio.run(asyncio.wait_for(go(), 5))
-    assert ended == ["closed"]

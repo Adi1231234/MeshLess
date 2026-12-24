@@ -1,8 +1,10 @@
 """Every word an agent reads from this package, the same in both servers."""
 
+import re
 import sqlite3
 import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
 
 
@@ -89,6 +91,17 @@ def unsure(run: str, pc: str) -> str:
 
 def stopping(run: str, pc: str) -> str:
     return f"{run} is being stopped, but {pc} has not said yet that it is over. Until then the PC counts as in use."
+
+
+def meanwhile(beside: Sequence[str]) -> str:
+    """The end of a one-line reply: what others did on the PC (`Turn.note()["beside"]`)."""
+    return f"; meanwhile on the PC: {'; '.join(beside)}" if beside else ""
+
+
+def first_word(command: str) -> str:
+    """All that others may see of a command (`why`): the rest may hold a secret."""
+    word = re.search(r"[\w:.\\/-]+", command)
+    return word[0] if word else ""
 
 
 def waiting(pc: str, ahead: list[sqlite3.Row]) -> str:

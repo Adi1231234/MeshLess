@@ -11,8 +11,9 @@ from pydantic import Field
 from . import ending, texts
 from .asking import Target
 from .caller import Caller, chat_of
+from .cancel import surely
 from .use import take
-from .wait import surely, until_over
+from .wait import until_over
 
 STOP_S = 25  # how long stop_run waits for the PC's word
 

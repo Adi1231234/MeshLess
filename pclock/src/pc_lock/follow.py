@@ -2,13 +2,16 @@
 
 import asyncio
 import logging
+from collections.abc import Awaitable
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, TypeVar
 
 from . import agent, ending, look, texts, win
 from .caller import Owner
+from .cancel import surely
 from .look import Work
-from .wait import surely
+
+T = TypeVar("T")
 
 
 class Runs(Protocol):
@@ -40,6 +43,19 @@ async def follow(system: str, runs: Runs) -> None:
                 for task in tasks.values():
                     task.cancel()
                 await asyncio.gather(*tasks.values(), return_exceptions=True)
+
+
+async def followed(system: str, runs: Runs, work: Awaitable[T]) -> T:
+    """What `work` returned, a server's whole life or a script's, with `follow` beside it. If the
+    following fails, so does the work: nobody would hear from the PCs any more."""
+    working, following = asyncio.ensure_future(work), asyncio.create_task(follow(system, runs))
+    try:
+        await asyncio.wait((working, following), return_when=asyncio.FIRST_COMPLETED)
+        return await (working if working.done() else following)
+    finally:
+        for task in (working, following):
+            task.cancel()
+        await asyncio.gather(working, following, return_exceptions=True)
 
 
 def _failed(task: asyncio.Task[bool]) -> bool:
