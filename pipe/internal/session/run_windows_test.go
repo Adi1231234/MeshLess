@@ -17,7 +17,7 @@ func TestSystemFollowsACommandOfThePersonAtTheScreen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command("cmd", "/c", `whoami & start "" /b ping -n 600 127.0.0.1 >nul`)
+	cmd := exec.Command("cmd", "/c", `whoami & start /b ping -n 600 127.0.0.1 >nul`)
 	release, err := AsUser(cmd)
 	if err != nil {
 		t.Fatal(err)
