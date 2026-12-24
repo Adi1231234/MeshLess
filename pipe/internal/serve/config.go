@@ -22,6 +22,7 @@ type Config struct {
 	Path        string   `json:"-"` // the config file, which keep.go writes the id to
 	HostKeyFile string   `json:"-"`
 	KeyFile     string   `json:"-"` // the device key
+	RunsDir     string   `json:"-"` // what is known of the runs (internal/runs)
 	Version     string   `json:"-"`
 }
 
@@ -38,6 +39,7 @@ func LoadConfig(path string) (Config, error) {
 	cfg.Path = path
 	cfg.HostKeyFile = filepath.Join(filepath.Dir(path), "ssh_host_ed25519_key")
 	cfg.KeyFile = filepath.Join(filepath.Dir(path), "device_ed25519_key")
+	cfg.RunsDir = filepath.Join(filepath.Dir(path), "runs")
 	return cfg, nil
 }
 

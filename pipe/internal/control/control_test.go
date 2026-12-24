@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/event"
+	"github.com/Adi1231234/MeshLess/pipe/internal/runs"
 	"github.com/sourcegraph/jsonrpc2"
 )
 
@@ -18,8 +19,13 @@ func dial(t *testing.T) *jsonrpc2.Conn {
 
 func dialReporting(t *testing.T, report event.Report) *jsonrpc2.Conn {
 	t.Helper()
+	return dialWith(t, report, nil)
+}
+
+func dialWith(t *testing.T, report event.Report, followed *runs.Registry) *jsonrpc2.Conn {
+	t.Helper()
 	pc, site := net.Pipe()
-	go Serve(pc, report)
+	go Serve(pc, report, followed)
 	stream := jsonrpc2.NewBufferedStream(site, jsonrpc2.PlainObjectCodec{})
 	c := jsonrpc2.NewConn(context.Background(), stream, jsonrpc2.HandlerWithError(nil))
 	t.Cleanup(func() { c.Close() })
@@ -58,7 +64,7 @@ func TestInfoAnswers(t *testing.T) {
 	if code, err := call(t, dial(t), "info", nil, &d); code != -1 {
 		t.Fatal(err)
 	}
-	if d.Computer == "" || d.CPU.Cores == 0 || d.Memory.Total == 0 || d.User != `PC\someone` {
+	if d.Computer == "" || d.Machine == "" || d.CPU.Cores == 0 || d.Memory.Total == 0 || d.User != `PC\someone` {
 		t.Fatalf("missing details: %+v", d)
 	}
 }

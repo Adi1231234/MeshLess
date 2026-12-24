@@ -23,7 +23,8 @@ func TestLoadConfigKeepsTheHostKeyBesideIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	if cfg.ID != "pc-1" || len(cfg.AdminKeys) != 1 ||
-		cfg.HostKeyFile != filepath.Join(filepath.Dir(path), "ssh_host_ed25519_key") {
+		cfg.HostKeyFile != filepath.Join(filepath.Dir(path), "ssh_host_ed25519_key") ||
+		cfg.RunsDir != filepath.Join(filepath.Dir(path), "runs") {
 		t.Fatalf("got %+v", cfg)
 	}
 }

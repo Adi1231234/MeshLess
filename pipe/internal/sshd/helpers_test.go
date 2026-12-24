@@ -12,6 +12,7 @@ import (
 	"golang.org/x/crypto/ssh"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/event"
+	"github.com/Adi1231234/MeshLess/pipe/internal/runs"
 )
 
 // link hands one end of a loopback TCP connection to the server and returns the other end.
@@ -86,5 +87,11 @@ func captureLog(t *testing.T) *bytes.Buffer {
 }
 
 func newServer(t *testing.T, lines ...string) (*Server, error) {
-	return New(filepath.Join(t.TempDir(), "host_key"), lines, "v0.0.1")
+	return New(filepath.Join(t.TempDir(), "host_key"), lines, "v0.0.1", registry(t))
+}
+
+// registry follows the runs of one test's server; nil where the system has none.
+func registry(t *testing.T) *runs.Registry {
+	r, _ := runs.Open(t.TempDir())
+	return r
 }

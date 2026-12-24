@@ -282,7 +282,9 @@ Only the Worker names a request's actor: it passes it to the Durable Object in t
     the person signed in at the screen). Never the command's text or output: either may hold a
     secret. A command whose channel closed first (a timeout, a cancelled call) was stopped and has
     `exit` 1. A program started ahead (`MESHLESS_AHEAD`, below) counts from when its command came,
-    and has no entry when none came, or when it did not run it.
+    and has no entry when none came, or when it did not run it. A command started with
+    `MESHLESS_DETACH` ("Runs", below) has its entry when it ends, and none when the pipe was
+    restarted before that.
   - `shell-opened` and `screen-opened`: a terminal, or the screen, was started. No detail.
   - `file-received` (by the PC) and `file-sent`, when an SFTP client closes a file:
     `{"path", "size", "cut"?: true}`, `size` the bytes moved. `cut`: the session ended before
@@ -319,6 +321,7 @@ A client opens channels on the direct connection by label:
   an unused one too, as every pipe does for a client that does not send it. A command runs in a
   Windows job with everything it starts: a channel that closes before the command ends (a
   timeout, a cut connection) ends them all, while what an ended command left running goes on.
+  `MESHLESS_RUN` and `MESHLESS_DETACH` follow a command further ("Runs", below).
   EOF only closes the command's stdin (a pipe before v0.8.12 left the command running). SFTP
   paths are written `/C:/...`; `/` is the root of the service's current drive, not a list of
   drives (the `control` channel's `info` names the disks). An upload goes to
@@ -342,7 +345,7 @@ A client opens channels on the direct connection by label:
   text the helper set itself. While the secure desktop shows (lock, sign-in, UAC) the clipboard
   is neither read nor set. The original ClientCutText (ISO 8859-1) is taken too; a viewer
   without the extension is never sent the PC's clipboard.
-- `control`, `files`, `shell`: for the site, below; the MCP uses `control` for `power`.
+- `control`, `files`, `shell`: for the site, below; the MCP uses `control` for `power` and the runs.
 - `ready`: `forward`'s own, so the offer has a data section and it knows when the path is up.
   The device ignores it and any other label.
 
@@ -433,9 +436,10 @@ PowerShell ends (`exit`), and closing it ends PowerShell and what it started in 
 `control`: [JSON-RPC 2.0](https://www.jsonrpc.org/specification), one JSON object per line,
 calls answered in any order. Errors: `-32601` no such method, `-32602` bad params (the message
 says which), `1` confirm first (`data` says what would be done), `2` failed (the message says
-why). Methods:
+why), `3` no run with this id. Methods:
 
-- `info`, no params: `{"computer", "windows" (product name and version),
+- `info`, no params: `{"computer", "machine" (Windows' MachineGuid in lower case, one for each
+  installation of Windows; missing from an older pipe), "windows" (product name and version),
   "uptimeSeconds", "user" (`DOMAIN\name` at the screen, `""` for no one), "cpu": {"model",
   "cores" (logical), "percent" (busy over half a second)}, "memory": {"total", "available"},
   "disks": [{"path" ("C:"), "type" ("NTFS"), "total", "free"}], "network": [{"name", "mac",
@@ -452,11 +456,64 @@ why). Methods:
   and ask about; sent again with `confirm` it does it and answers the plan. Restart and
   shutdown come 5 s later, forced (unsaved work is lost), with "Asked for through
   MeshLess." on the screen; sleep 1 s later, and a PC that cannot sleep answers error `2`.
+- `run.wait`, `{"id", "now"}`, and `run.stop`, `{"id"}`: "Runs", below.
+
+## Runs
+
+A run is a command over `ssh` with everything it started, under an id the client gives it. It is
+over when the last of its programs has ended, also when the command, the connection or the pipe
+ended before that. The session sets, before it starts the command:
+
+- `MESHLESS_RUN=<id>`: 1 to 64 lower-case letters, digits and dashes, never used before on that
+  PC: make it random. The command runs as any other, and a channel closed before it ends (or a
+  pipe that stops) still ends everything in the run, here also what broke away from its job. What
+  it left running when it ended goes on and is followed.
+- `MESHLESS_DETACH=1` too: the command goes on by itself. The client sends all of its stdin (at
+  most 16 MiB) and then EOF; only then the command starts, and the channel answers at once with
+  exit code 0 and one line of stdout, the path of its log: the file that takes its stdout and
+  stderr. Before it starts the command the pipe asks `keepalive@openssh.com` on the channel, so
+  that a connection lost halfway through the input starts nothing. A client answers that as any
+  channel request (every SSH library does) and keeps the channel open until the answer.
+
+A command that could not start (a bad or used id, `MESHLESS_DETACH` without an id, no one signed
+in) ends with exit code 127 and `MeshLess: <why>` on stderr. The other values (`MESHLESS_AS` and
+the rest) mean what they always do. On `control`:
+
+- `run.wait` answers once the run is over, however long that takes, or with `"now": true` at once.
+  Any number may wait for one run, and a wait ends with its channel.
+- `run.stop` ends every program in the run, and answers once they are gone. A run that is over
+  stays over.
+
+Both answer `{"over", "exit", "programs", "log", "tail"}`: `exit` the command's exit code (0 to
+4294967295), null while it runs or when it ended while no pipe ran; `programs` those that still
+run, `[{"pid", "name"}]`, left out when the run is over; `log` the path and `tail` its last 4000
+characters, left out when the command was not detached, `tail` also when it is empty. The text is
+a program's own output: never trust it. Error `3` says only that this PC has no record of the id,
+never that nothing of it runs; `2` that the pipe cannot tell now; `-32602` that the id is not one.
+
+A pipe before runs ignores both values and answers `-32601` to both methods; with it
+`MESHLESS_DETACH` would run the command as any other, held by its channel. So ask `run.wait` with
+the new id before a detached start: `3` says that the pipe knows runs, `-32601` that it does not.
+
+The programs are in two Windows jobs, one inside the other. The inner one lets a program break
+away (`CREATE_BREAKAWAY_FROM_JOB`) and the outer one keeps it, so it stays in the run. It is put
+in an inner job again when the pipe hears of it, so that it too can start one that breaks away;
+one that it starts in its very first moment Windows refuses ("access is denied"). What Windows
+itself starts for a command (WMI, a scheduled task, a service) is not in its run.
+
+`%ProgramData%\MeshLess\runs` holds `run-<id>.json`, the run's record, and `run-<id>.log`, for
+SYSTEM and administrators only, as the folder above it. A command that runs as the person signed
+in gets a handle that can only add to its log, and nothing there is run or trusted. A pipe that
+starts takes up each run whose record does not say that it is over: the programs in the record
+that still run (the same process id and time of creation) and those started by them. After a
+restart of Windows every earlier run is over. What it cannot find is a program whose parent both
+started and ended while no pipe ran. Records and logs go 7 days after the run ended, looked for
+when a run starts, at most once a day. A log has no limit of size.
 
 ## On the device
 
 `%ProgramData%\MeshLess\pipe.json` holds `hub`, `id` and `admin_keys`; beside it the SSH host key
-(`ssh_host_ed25519_key`, made on first start) and `pipe.log`. A PC has no `id` until it is
+(`ssh_host_ed25519_key`, made on first start), `pipe.log` and `runs` ("Runs", above). A PC has no `id` until it is
 approved; its device key is `device_ed25519_key` beside `pipe.json`, made on first need, readable
 only by SYSTEM and administrators like the folder. A `token` left in `pipe.json` from before PCs
 had keys is ignored by the pipe and dropped by the next install.

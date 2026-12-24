@@ -5,6 +5,7 @@ import (
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/event"
 	"github.com/Adi1231234/MeshLess/pipe/internal/files"
+	"github.com/Adi1231234/MeshLess/pipe/internal/runs"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -14,15 +15,19 @@ import (
 // titled with titleEnv when set (the command as the client wrote it), else the command line.
 // aheadEnv, set to "1", says the command is a program started ahead: the first line of its input
 // prepares it, and what follows is what it runs (clock.go).
+// runEnv names the run that the command and all it starts are followed as (internal/runs);
+// detachEnv, set to "1" as well, lets it go on without this session (detach.go).
 const (
 	asUserEnv = "MESHLESS_AS"
 	showEnv   = "MESHLESS_SHOW"
 	titleEnv  = "MESHLESS_TITLE"
 	aheadEnv  = "MESHLESS_AHEAD"
+	runEnv    = "MESHLESS_RUN"
+	detachEnv = "MESHLESS_DETACH"
 )
 
 // serveSession waits for the one thing a session asks for: a command, a shell or SFTP.
-func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request, report event.Report) {
+func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request, report event.Report, followed *runs.Registry) {
 	defer ch.Close()
 	var as runAs
 	for req := range reqs {
@@ -35,7 +40,11 @@ func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request, report event.Report)
 			}
 			_ = req.Reply(true, nil)
 			timed := startClock(ch, as.ahead)
-			code := run(timed, reqs, payload.Command, as)
+			if as.detach {
+				exit(ch, detach(timed, reqs, payload.Command, as, followed, report))
+				return
+			}
+			code := run(timed, reqs, payload.Command, as, followed)
 			if d := timed.ran(code, as); d != nil {
 				report(event.CommandRun, d)
 			}
@@ -44,7 +53,7 @@ func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request, report event.Report)
 		case "shell":
 			_ = req.Reply(true, nil)
 			report(event.ShellOpened, nil)
-			exit(ch, run(ch, reqs, "", as))
+			exit(ch, run(ch, reqs, "", as, followed))
 			return
 		case "subsystem":
 			var payload struct{ Name string }
@@ -68,6 +77,10 @@ func serveSession(ch ssh.Channel, reqs <-chan *ssh.Request, report event.Report)
 					as.title = payload.Value
 				case aheadEnv:
 					as.ahead = payload.Value == "1"
+				case runEnv:
+					as.run = payload.Value
+				case detachEnv:
+					as.detach = payload.Value == "1"
 				}
 			}
 			_ = req.Reply(true, nil)

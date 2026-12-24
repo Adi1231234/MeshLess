@@ -14,12 +14,14 @@ import (
 	"github.com/Adi1231234/MeshLess/pipe/internal/leave"
 	"github.com/Adi1231234/MeshLess/pipe/internal/netchange"
 	"github.com/Adi1231234/MeshLess/pipe/internal/peer"
+	"github.com/Adi1231234/MeshLess/pipe/internal/runs"
 	"github.com/Adi1231234/MeshLess/pipe/internal/sshd"
 )
 
 type device struct {
-	cfg      Config       // only Run's goroutine reads and changes it
-	ssh      *sshd.Server // nil when the config has no valid administrator key
+	cfg      Config         // only Run's goroutine reads and changes it
+	ssh      *sshd.Server   // nil when the config has no valid administrator key
+	runs     *runs.Registry // nil when it cannot be opened: it then answers why
 	mu       sync.Mutex
 	hub      *hub.Conn
 	sessions map[string]*peer.Conn
@@ -37,8 +39,13 @@ func Run(ctx context.Context, cfg Config) {
 		reports: reports{wake: make(chan struct{}, 1)}}
 	defer d.closeSessions()
 	go d.sendReports(ctx)
+	followed, err := runs.Open(cfg.RunsDir)
+	if err != nil {
+		log.Printf("runs are off: %v", err)
+	}
+	d.runs = followed
 	if len(cfg.AdminKeys) > 0 {
-		server, err := sshd.New(cfg.HostKeyFile, cfg.AdminKeys, cfg.Version)
+		server, err := sshd.New(cfg.HostKeyFile, cfg.AdminKeys, cfg.Version, d.runs)
 		if err != nil {
 			log.Printf("ssh is off: %v", err)
 		}

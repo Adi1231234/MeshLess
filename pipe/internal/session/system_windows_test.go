@@ -18,6 +18,9 @@ import (
 // report is set in the run as SYSTEM: the address that takes its output.
 var report = flag.String("report", "", "address to send this run's output to")
 
+// systemTests is how many TestSystem tests there are: each must have run.
+const systemTests = 3
+
 // TestMain also makes this test program the screen helper that StartScreen starts.
 func TestMain(m *testing.M) {
 	if len(os.Args) == 2 && os.Args[1] == "screen-helper" {
@@ -97,7 +100,7 @@ func TestAsSystem(t *testing.T) {
 			passed++
 		}
 	}
-	if last != "PASS" || passed != 2 {
-		t.Fatalf("%d of the 2 tests passed as SYSTEM, the last line is %q", passed, last)
+	if last != "PASS" || passed != systemTests {
+		t.Fatalf("%d of the %d tests passed as SYSTEM, the last line is %q", passed, systemTests, last)
 	}
 }

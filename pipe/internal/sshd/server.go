@@ -13,17 +13,19 @@ import (
 	"golang.org/x/crypto/ssh"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/event"
+	"github.com/Adi1231234/MeshLess/pipe/internal/runs"
 )
 
 // Server answers SSH connections handed to it one at a time.
 type Server struct {
 	config *ssh.ServerConfig
+	runs   *runs.Registry
 }
 
 // New accepts the given authorized_keys lines and identifies itself with the key at hostKeyPath,
 // creating that key on first use, and as "SSH-2.0-MeshLess-pipe_<version>", so a client can tell
-// which pipe it reached.
-func New(hostKeyPath string, adminKeys []string, version string) (*Server, error) {
+// which pipe it reached. Commands that carry a run id are followed in followed.
+func New(hostKeyPath string, adminKeys []string, version string, followed *runs.Registry) (*Server, error) {
 	allowed := parseKeys(adminKeys)
 	if len(allowed) == 0 {
 		return nil, errors.New("no valid administrator keys in the config")
@@ -42,7 +44,7 @@ func New(hostKeyPath string, adminKeys []string, version string) (*Server, error
 		},
 	}
 	config.AddHostKey(hostKey)
-	return &Server{config: config}, nil
+	return &Server{config: config, runs: followed}, nil
 }
 
 // Serve runs one connection until the client leaves. What it does goes to report.
@@ -64,6 +66,6 @@ func (s *Server) Serve(conn net.Conn, report event.Report) {
 		if err != nil {
 			continue
 		}
-		go serveSession(ch, reqs, report)
+		go serveSession(ch, reqs, report, s.runs)
 	}
 }
