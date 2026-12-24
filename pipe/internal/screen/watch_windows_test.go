@@ -1,6 +1,7 @@
 package screen
 
 import (
+	"os"
 	"runtime"
 	"testing"
 	"time"
@@ -17,14 +18,18 @@ func init() { runtime.LockOSThread() }
 // TestMonitorChangesCloseDesktops checks that a change of the monitors, which starts the
 // captures again on new threads, leaves no desktop handle of the old threads open.
 func TestMonitorChangesCloseDesktops(t *testing.T) {
+	skip := t.Skip
+	if os.Getenv("CI") != "" { // it has a desktop, and nobody would see a skip there
+		skip = t.Fatal
+	}
 	h, _, _ := procOpenInputDesktop.Call(0, 0, windows.GENERIC_ALL)
 	if h == 0 {
-		t.Skip("no desktop to capture here")
+		skip("no desktop to capture here")
 	}
 	_, _, _ = procCloseDesktop.Call(h)
 	l := layout.Current()
 	if l == nil {
-		t.Skip("no monitors here")
+		skip("no monitors here")
 	}
 	shots := make(chan shot, len(l))
 	capture := func() { // one look at each monitor, then the monitors change
