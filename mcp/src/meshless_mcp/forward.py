@@ -10,10 +10,10 @@ from contextlib import asynccontextmanager
 from .config import config
 from .held import Held
 
-# The most a connection through a new forward may take: the hub calls the forward makes, its own
-# shorter limit to find a path (docs/protocol.md, Signaling), and SSH sign-in where there is one,
-# which takes well under a second.
-CONNECT_SECONDS = 40
+# A forward that by now neither got ready nor ended is hung. A working one always says why it could
+# not connect, at its own limit (`connectTimeout` in pipe/internal/forward/connect.go): keep this
+# well above that, or the reason is lost.
+HUNG_SECONDS = 50
 # How long a forward may take to end by itself. It takes well under a second.
 ENDING_SECONDS = 3
 
@@ -31,14 +31,18 @@ async def start(device: str, target: str, held: Held) -> tuple[asyncio.subproces
     log: deque[str] = deque(maxlen=20)
     drained = held.keep(_drain(proc.stderr, log))
     try:
-        line = (await proc.stdout.readline()).decode(errors="replace").split()
-        if line[:1] != ["ready"]:
-            await drained
-            raise ConnectionError(log[-1] if log else f"the pipe to {device} ended")
+        try:
+            async with asyncio.timeout(HUNG_SECONDS):
+                line = (await proc.stdout.readline()).decode(errors="replace").split()
+                if line[:1] != ["ready"]:
+                    await drained
+                    raise ConnectionError(log[-1] if log else f"the pipe to {device} ended")
+        except TimeoutError:
+            raise ConnectionError(f"the pipe hung: it said nothing in {HUNG_SECONDS} s") from None
         host, port = line[1].rsplit(":", 1)
         return proc, host, int(port)
     except BaseException:
-        # Also when this call is cancelled or times out: the forward must not outlive it.
+        # Also when this call is cancelled: the forward must not outlive it.
         end(proc, held)
         raise
 
@@ -65,12 +69,10 @@ async def stream(device: str, target: str) -> AsyncGenerator[tuple[asyncio.Strea
     proc = None
     try:
         try:
-            async with asyncio.timeout(CONNECT_SECONDS):
-                proc, host, port = await start(device, target, held)
-                reader, writer = await asyncio.open_connection(host, port)
-        except OSError as error:  # a TimeoutError is one, with no message
-            why = str(error) or f"no connection within {CONNECT_SECONDS} s"
-            raise ConnectionError(f"could not reach {device}: {why}") from error
+            proc, host, port = await start(device, target, held)
+            reader, writer = await asyncio.open_connection(host, port)
+        except OSError as error:
+            raise ConnectionError(f"could not reach {device}: {error}") from error
         try:
             yield reader, writer
         finally:

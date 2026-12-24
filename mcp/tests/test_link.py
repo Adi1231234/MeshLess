@@ -47,7 +47,7 @@ def test_a_channel_refused_on_an_open_connection_is_not_tried_again(monkeypatch)
         asyncio.run(link.channel("pc-1", refused_on(refusing)))
 
 
-def test_a_forward_that_never_gets_ready_is_ended_when_connecting_times_out(monkeypatch):
+def test_a_forward_that_hangs_is_ended_and_the_caller_told(monkeypatch):
     started = []
 
     async def start(*_args, **kwargs):
@@ -56,11 +56,11 @@ def test_a_forward_that_never_gets_ready_is_ended_when_connecting_times_out(monk
     spawn = asyncio.create_subprocess_exec
     monkeypatch.setattr(forward.asyncio, "create_subprocess_exec", start)
     monkeypatch.setattr(forward, "config", lambda: Config("https://hub.example", "token", Path("key"), "pipe"))
-    monkeypatch.setattr(link, "CONNECT_SECONDS", 0.5)
+    monkeypatch.setattr(forward, "HUNG_SECONDS", 0.5)
 
     async def connect_then_close():
         pc = link.Link("pc-1")
-        with pytest.raises(TimeoutError):
+        with pytest.raises(ConnectionError, match=r"^the pipe hung: it said nothing in 0\.5 s$"):
             await pc.connection()
         await asyncio.wait_for(pc.close(), 10)  # a forward left running would hold it forever
 

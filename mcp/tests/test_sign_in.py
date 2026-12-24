@@ -1,12 +1,24 @@
-"""Which key a connection signs in with, against an SSH server here that takes any."""
+"""Signing in to a PC: with which key, and for how long. The forward is a program that does nothing,
+and the port it is said to listen on belongs to a server here."""
 
 import asyncio
 import sys
 
 import asyncssh
+import pytest
 
 from meshless_mcp import link
 from meshless_mcp.config import Config
+
+
+def forward_to(monkeypatch, key, port):
+    """A Link whose forward leads to `port` here, and that signs in with the key file `key`."""
+    async def start(*_):
+        program = await asyncio.create_subprocess_exec(sys.executable, "-c", "input()", stdin=asyncio.subprocess.PIPE)
+        return program, "127.0.0.1", port
+    monkeypatch.setattr(link.forward, "start", start)
+    monkeypatch.setattr(link, "config", lambda: Config("https://hub.example", "token", key, "pipe"))
+    return link.Link("pc-1")
 
 
 def test_only_the_configured_key_signs_in_whatever_an_ssh_agent_holds(monkeypatch, tmp_path):
@@ -31,16 +43,27 @@ def test_only_the_configured_key_signs_in_whatever_an_ssh_agent_holds(monkeypatc
     async def sign_in():
         host_key = asyncssh.generate_private_key("ssh-ed25519")
         async with asyncssh.listen("127.0.0.1", 0, server_factory=Server, server_host_keys=[host_key]) as server:
-            async def start(*_):
-                program = await asyncio.create_subprocess_exec(
-                    sys.executable, "-c", "input()", stdin=asyncio.subprocess.PIPE)
-                return program, "127.0.0.1", server.get_port()
-            monkeypatch.setattr(link.forward, "start", start)
-            pc = link.Link("pc-1")
+            pc = forward_to(monkeypatch, tmp_path / "key", server.get_port())
             await pc.connection()
             await pc.close()
 
-    monkeypatch.setattr(link, "config", lambda: Config("https://hub.example", "token", tmp_path / "key", "pipe"))
     monkeypatch.setattr("asyncssh.connection.SSHAgentClient.get_keys", get_keys)
     asyncio.run(asyncio.wait_for(sign_in(), 30))
     assert offered == {ours.public_data}
+
+
+def test_a_pc_whose_ssh_server_stays_silent_is_given_up_with_the_reason(monkeypatch, tmp_path):
+    asyncssh.generate_private_key("ssh-ed25519").write_private_key(tmp_path / "key")
+    monkeypatch.setattr(link, "SIGN_IN_SECONDS", 0.5)
+
+    async def sign_in():
+        async def silent(reader, writer):
+            await reader.read()
+            writer.close()
+        async with await asyncio.start_server(silent, "127.0.0.1", 0) as server:
+            pc = forward_to(monkeypatch, tmp_path / "key", server.sockets[0].getsockname()[1])
+            with pytest.raises(asyncssh.ConnectionLost, match=r"^Login timeout expired$"):
+                await pc.connection()
+            await pc.close()
+
+    asyncio.run(asyncio.wait_for(sign_in(), 30))
