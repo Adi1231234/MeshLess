@@ -29,11 +29,13 @@ def read_from(monkeypatch, *answers: tuple[int, bytes]) -> tuple[list[str], list
 @pytest.mark.parametrize(("config", "keys"), [({"admin_keys": ["a b c", "d"]}, ["a b c", "d"]), ({"hub": "h"}, [])])
 def test_the_keys_are_those_of_the_config(monkeypatch, config, keys):
     got, asked = read_from(monkeypatch, (2, struct.pack(">I", 3)), (102, struct.pack(">I", 1) + text(b"h")),
-                           (103, struct.pack(">I", 1) + text(json.dumps(config).encode())))
+                           (103, struct.pack(">I", 1) + text(json.dumps(config).encode())),
+                           (101, struct.pack(">II", 1, 0) + text(b"") + text(b"")))
     assert got == keys
     assert asked == [(1, struct.pack(">I", 3)),
                      (3, struct.pack(">I", 1) + text(pc_keys.CONFIG) + struct.pack(">II", 1, 0)),
-                     (5, struct.pack(">I", 1) + text(b"h") + struct.pack(">QI", 0, 32768))]
+                     (5, struct.pack(">I", 1) + text(b"h") + struct.pack(">QI", 0, 32768)),
+                     (4, struct.pack(">I", 1) + text(b"h"))]
 
 
 def test_a_file_that_does_not_open_and_a_pc_that_hangs_up_are_errors(monkeypatch):
