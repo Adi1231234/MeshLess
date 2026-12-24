@@ -11,6 +11,17 @@ import type { Watchers } from "./watch/watch";
 export class Presence implements DeviceLinks {
   constructor(private sockets: Sockets, private devices: Registry, private log: EventLog, private watchers: Watchers) {}
 
+  /** The hub starts. A device's socket outlives its code (a deploy, a wake from hibernation) but not
+   *  a restart by Cloudflare, which cuts every socket and tells no one: a device that was connected
+   *  and has no socket now went away. One with a socket has connected, though a hub from before
+   *  connected_at was kept did not record it. */
+  started(): void {
+    for (const { id, connected_at, disconnected_at } of this.devices.all()) {
+      if (this.sockets.any(`${DEVICE}${id}`)) this.devices.hasConnected(id);
+      else if ((connected_at ?? 0) > (disconnected_at ?? 0)) this.devices.disconnected(id);
+    }
+  }
+
   send(id: string, message: object): void {
     this.sockets.device(id).forEach((ws) => sendJson(ws, message));
   }

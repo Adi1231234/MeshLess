@@ -50,17 +50,8 @@ export class Hub extends DurableObject<Env> {
     this.arrivals = new Arrivals(this.devices, this.describe);
     this.joining = enrollParts(ctx, this.devices, this.sockets, this.log, this.watchers);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); // keepalives never wake it
-    this.recordOpenSockets();
+    this.presence.started();
     recordStart(ctx, this.log, env.VERSION.id);
-  }
-
-  // A device's socket outlives the hub's code (a deploy, a wake from hibernation), so one accepted
-  // before the hub kept connected_at has no time in its record although its device has connected.
-  private recordOpenSockets(): void {
-    for (const ws of this.ctx.getWebSockets()) {
-      const tag = this.sockets.tag(ws);
-      if (tag.startsWith(DEVICE)) this.devices.hasConnected(tag.slice(DEVICE.length));
-    }
   }
 
   /** Answers a route, then logs what it changed and tells the watchers. */
@@ -115,8 +106,14 @@ export class Hub extends DurableObject<Env> {
       const report = readDeviceEvent(message);
       if (report) return this.sessions.reported(tag.slice(DEVICE.length), report);
     } else if (!tag.startsWith(CLIENT)) return; // a watcher, or a PC asking to join, only listens
-    const sent = relay(ws, tag, message, (to) => this.sockets.open(to));
+    const sent = await relay(ws, tag, message, (to) => this.reach(to));
     if (sent?.type === "offer" && tag.startsWith(CLIENT)) this.sessions.offered(sent, this.sockets.note(ws).actor ?? null);
+  }
+
+  /** The open sockets of `tag`; a device's that has just dropped once it is back. */
+  private async reach(tag: string): Promise<WebSocket[]> {
+    if (tag.startsWith(DEVICE) && this.sockets.open(tag).length === 0) await this.arrivals.back(tag.slice(DEVICE.length));
+    return this.sockets.open(tag);
   }
 
   // A hibernated socket's Close frame is not answered by the runtime (measured with workerd
