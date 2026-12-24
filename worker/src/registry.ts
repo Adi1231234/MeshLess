@@ -18,8 +18,6 @@ export type Device = {
 // Columns added after the table was first made: a hub made before them gets them empty, and each
 // device fills them in when it next connects. The rows must stay, so a column is added, never remade.
 const ADDED_COLUMNS = { connected_at: "INTEGER", version: "TEXT", disconnected_at: "INTEGER", public_key: "TEXT" };
-// Columns of the device tokens and installer codes that were handed out before device keys.
-const OLD_COLUMNS = ["token_hash", "claim_hash", "claim_until"];
 
 export class Registry {
   constructor(private sql: SqlStorage) {
@@ -28,7 +26,6 @@ export class Registry {
     for (const [column, type] of Object.entries(ADDED_COLUMNS)) {
       if (!columns.includes(column)) sql.exec(`ALTER TABLE devices ADD COLUMN ${column} ${type}`);
     }
-    for (const column of OLD_COLUMNS) if (columns.includes(column)) sql.exec(`ALTER TABLE devices DROP COLUMN ${column}`);
     sql.exec("CREATE UNIQUE INDEX IF NOT EXISTS devices_key ON devices (public_key)");
   }
 
