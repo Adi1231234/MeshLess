@@ -1,5 +1,15 @@
-# What install.Tests.ps1 does over and over: start updates to the fake programs in $TestDrive with the
-# scripts in $install, wait, and look at what the service runs.
+# What the tests that install a service do over and over: build the fake programs in $TestDrive, start
+# updates to them with the scripts in $install, wait, and look at what the service runs.
+
+$install = Split-Path $PSScriptRoot
+foreach ($name in 'lib', 'pipe', 'service', 'swap', 'watch') { . "$install\$name.ps1" }
+
+function Build-FakePipe([string[]] $Kinds) {
+    foreach ($kind in $Kinds) {
+        & "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo "/define:$kind" "/out:$TestDrive\$kind.exe" /r:System.ServiceProcess.dll "$PSScriptRoot\FakePipe.cs"
+        if ($LASTEXITCODE) { throw "FakePipe.cs did not compile as $kind" }
+    }
+}
 
 # The first install on a PC.
 function Install-First {
@@ -7,10 +17,11 @@ function Install-First {
     $LASTEXITCODE | Should -Be 0
 }
 
-# Starts an update to a kind of program, as install.ps1 does it but with a short check.
-function Start-Update([string] $Kind) {
+# Starts an update to a kind of program, as install.ps1 does it but with a short check. $Change is
+# PowerShell run once the install scripts are loaded, to put a function in the place of another.
+function Start-Update([string] $Kind, [string] $Change) {
     $load = ('lib', 'pipe', 'service', 'swap', 'watch' | ForEach-Object { ". '$install\$_.ps1'" }) -join '; '
-    $command = "`$ErrorActionPreference = 'Stop'; $load; `$UpdateCheckSeconds = 25; Install-MeshLessPipe -PipeExe '$TestDrive\$Kind.exe'"
+    $command = "`$ErrorActionPreference = 'Stop'; $load; `$UpdateCheckSeconds = 25; $Change; Install-MeshLessPipe -PipeExe '$TestDrive\$Kind.exe'"
     $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
     $process = Start-Process powershell.exe "-NoProfile -ExecutionPolicy Bypass -EncodedCommand $encoded" -PassThru -NoNewWindow
     [void]$process.Handle  # without it the exit code is lost
@@ -61,7 +72,7 @@ function Assert-Running([string] $Kind) {
     $service.State | Should -Be 'Running'
     $service.Description | Should -Be $Kind
     (Get-FileHash $PipeProgram).Hash | Should -Be (Get-FileHash "$TestDrive\$Kind.exe").Hash
-    Get-ChildItem $PipeHome -Filter '*.old' | Should -BeNullOrEmpty
+    (Get-ChildItem $PipeHome | Where-Object Name -NotLike '*.ps1').Name | Should -Be 'MeshLess-pipe.exe'
     Get-PipeUpdateCheck | Should -BeNullOrEmpty
 }
 
@@ -69,6 +80,20 @@ function Assert-Running([string] $Kind) {
 function Invoke-Uninstall {
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PipeHome\uninstall.ps1" | Out-Host
     $LASTEXITCODE
+}
+
+# Takes everything out, whatever a test left and however broken.
+function Clear-Install {
+    Get-PipeUpdateCheck | ForEach-Object { $_ | Stop-ScheduledTask; $_ | Unregister-ScheduledTask -Confirm:$false }
+    $service = Get-PipeWin32Service
+    if ($service) {
+        sc.exe delete $PipeService | Out-Host
+        if ($service.ProcessId) { Stop-Process -Id $service.ProcessId -Force }
+    }
+    Wait-Until {
+        Get-Item $PipeHome, $MeshLessData -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+        -not (Get-PipeWin32Service) -and -not (Test-Path $PipeHome) -and -not (Test-Path $MeshLessData)
+    }
 }
 
 # Nothing of MeshLess is left, and the hub was told.

@@ -215,6 +215,13 @@ about 0.1 s after 5 minutes, and 0.34 s after 15, when the ready PowerShell has 
   was swapped back for the old one (Windows logged event 7009, "timeout waiting for the service
   to connect", 30 s after that attempt, with the old one long running again). The swap waits for
   the stopped service's process to end before it starts the next program.
+- Undoing an update, measured on a store PC (Windows 10) with three bad versions: one that never
+  reached the hub was undone by the check at 240 s, the PC out of reach for 244 s; one that exited at
+  once (4.3 s) and one that crashed as the service started (6.5 s) by the installer itself.
+- An undone update used to put only the program back: the scripts beside it stayed the new release's,
+  the uninstaller and `lib.ps1` among them, which `tools/keys/` runs. An installer that died before it
+  registered the check left no program. The program and its scripts are now one set, put aside and put
+  back together, with the check registered first (CI, `install/tests/set.Tests.ps1`).
 - A service deleted while another program has it open (as the Services window does) stays,
   stopped, with `DeleteFlag` 1 in its registry key, until the last handle closes; it cannot be
   started (error 1058), and kardianos/service's install says "service MeshLess-pipe already

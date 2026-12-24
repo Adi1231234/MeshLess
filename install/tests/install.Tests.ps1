@@ -7,15 +7,9 @@
 BeforeAll {
     if (-not $env:CI) { throw 'These tests install and remove the MeshLess service: they run only in CI.' }
     $ErrorActionPreference = 'Stop'
-    $install = Split-Path $PSScriptRoot
-    foreach ($name in 'lib', 'pipe', 'service', 'swap', 'watch') { . "$install\$name.ps1" }
     . "$PSScriptRoot\helpers.ps1"
     $env:FAKE_PIPE_REPORT = "$TestDrive\report.txt"
-
-    foreach ($kind in 'GOOD', 'GOOD2', 'MUTE', 'CRASH', 'NOSTART') {
-        & "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo "/define:$kind" "/out:$TestDrive\$kind.exe" /r:System.ServiceProcess.dll "$PSScriptRoot\FakePipe.cs"
-        if ($LASTEXITCODE) { throw "FakePipe.cs did not compile as $kind" }
-    }
+    Build-FakePipe GOOD, GOOD2, MUTE, CRASH, NOSTART
 }
 
 Describe 'install scripts' {
