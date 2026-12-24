@@ -15,8 +15,11 @@ import (
 
 // fakeHub is the hub in this process: it names no ICE servers, checks no sign-in (a device's
 // nonce is any), and passes each signaling message from a client to a device or back, stamped
-// with its sender, as worker/src/signal does.
+// with its sender, or answers "unreachable", as worker/src/signal does. A message for which
+// meddle (may be nil) returns false is lost; meddle may also change it, or hold up it and what
+// its sender sends after it.
 type fakeHub struct {
+	meddle  func(*hub.Message) bool
 	mu      sync.Mutex
 	sockets map[string]*hubSocket // by tag: "device:<id>" or "client:<uuid>"
 }
@@ -26,8 +29,8 @@ type hubSocket struct {
 	ws *websocket.Conn
 }
 
-func newFakeHub(t *testing.T) *httptest.Server {
-	h := &fakeHub{sockets: map[string]*hubSocket{}}
+func newFakeHub(t *testing.T, meddle func(*hub.Message) bool) *httptest.Server {
+	h := &fakeHub{meddle: meddle, sockets: map[string]*hubSocket{}}
 	server := httptest.NewServer(http.HandlerFunc(h.serve))
 	t.Cleanup(server.Close)
 	return server
@@ -67,7 +70,9 @@ func (h *fakeHub) serve(w http.ResponseWriter, r *http.Request) {
 		var m hub.Message
 		if json.Unmarshal(data, &m) == nil && strings.HasPrefix(m.To, "client:") != strings.HasPrefix(tag, "client:") {
 			m.From = tag
-			h.pass(m)
+			if h.meddle == nil || h.meddle(&m) {
+				h.pass(m)
+			}
 		}
 	}
 }
@@ -75,6 +80,9 @@ func (h *fakeHub) serve(w http.ResponseWriter, r *http.Request) {
 func (h *fakeHub) pass(m hub.Message) {
 	h.mu.Lock()
 	to := h.sockets[m.To]
+	if to == nil {
+		to, m = h.sockets[m.From], hub.Message{Type: "error", Error: "unreachable", To: m.To, Session: m.Session}
+	}
 	h.mu.Unlock()
 	if to != nil {
 		to.mu.Lock()

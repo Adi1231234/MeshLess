@@ -13,8 +13,8 @@ import (
 	"github.com/Adi1231234/MeshLess/pipe/internal/hub"
 	"github.com/Adi1231234/MeshLess/pipe/internal/leave"
 	"github.com/Adi1231234/MeshLess/pipe/internal/netchange"
+	"github.com/Adi1231234/MeshLess/pipe/internal/peer"
 	"github.com/Adi1231234/MeshLess/pipe/internal/sshd"
-	"github.com/pion/webrtc/v4"
 )
 
 type device struct {
@@ -22,7 +22,7 @@ type device struct {
 	ssh      *sshd.Server // nil when the config has no valid administrator key
 	mu       sync.Mutex
 	hub      *hub.Conn
-	sessions map[string]*webrtc.PeerConnection
+	sessions map[string]*peer.Conn
 	reports  reports
 	// startUninstall starts the uninstaller (uninstall.go); uninstalling: it already runs.
 	startUninstall func() error
@@ -33,7 +33,7 @@ type device struct {
 // ends it closes every direct connection before it returns, so each client hears at once that
 // this end is gone (otherwise it notices only after the path has been silent for 25 s).
 func Run(ctx context.Context, cfg Config) {
-	d := &device{cfg: cfg, sessions: map[string]*webrtc.PeerConnection{}, startUninstall: leave.Start,
+	d := &device{cfg: cfg, sessions: map[string]*peer.Conn{}, startUninstall: leave.Start,
 		reports: reports{wake: make(chan struct{}, 1)}}
 	defer d.closeSessions()
 	go d.sendReports(ctx)

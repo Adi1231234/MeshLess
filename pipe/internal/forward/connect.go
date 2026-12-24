@@ -23,6 +23,7 @@ const directPathTimeout = 20 * time.Second
 // its first data channel is open. onState (may be nil) hears every later state change.
 func connect(ctx context.Context, hubURL, token, device string,
 	onState func(webrtc.PeerConnectionState)) (*webrtc.PeerConnection, error) {
+	started := time.Now()
 	// The hub names the STUN and TURN servers, so both sides use the same ones.
 	var ice []webrtc.ICEServer
 	if err := hub.Call(ctx, http.MethodGet, hubURL, "/api/ice", hub.Bearer(token), &ice); err != nil {
@@ -33,17 +34,18 @@ func connect(ctx context.Context, hubURL, token, device string,
 		return nil, err
 	}
 	defer signaling.Close() // signalling is only needed until the path is up
-	a := attempt{hub: signaling, to: "device:" + device, session: uuid.NewString(), ice: ice}
-	pc, release, err := peer.New(device, ice, a.trickle, onState)
+	a := attempt{hub: signaling, to: "device:" + device, session: uuid.NewString(), ice: ice,
+		hubTook: time.Since(started)}
+	pc, err := peer.New(device, ice, a.trickle, onState)
 	if err != nil {
 		return nil, err
 	}
-	if err := a.open(ctx, pc, release); err != nil {
+	if err := a.open(ctx, pc); err != nil {
 		_ = pc.Close()
 		return nil, err
 	}
 	log.Printf("%s: connected", device)
-	return pc, nil
+	return pc.PeerConnection, nil
 }
 
 // attempt is one try to reach a device: the signaling it goes through and the session it is.
@@ -51,15 +53,16 @@ type attempt struct {
 	hub         *hub.Conn
 	to, session string
 	ice         []webrtc.ICEServer
+	hubTook     time.Duration // naming the ICE servers and opening the socket
 }
 
-func (a attempt) trickle(c webrtc.ICECandidateInit) {
-	_ = a.hub.Send(hub.Message{To: a.to, Type: "candidate", Session: a.session, Candidate: &c})
+func (a attempt) trickle(c webrtc.ICECandidateInit) error {
+	return a.hub.Send(hub.Message{To: a.to, Type: "candidate", Session: a.session, Candidate: &c})
 }
 
 // open sends the offer, then feeds the device's answer and candidates in until the first data
 // channel opens.
-func (a attempt) open(ctx context.Context, pc *webrtc.PeerConnection, release func()) error {
+func (a attempt) open(ctx context.Context, pc *peer.Conn) error {
 	opened := make(chan struct{})
 	ready, err := pc.CreateDataChannel("ready", nil) // puts the data section in the offer
 	if err != nil {
@@ -69,7 +72,8 @@ func (a attempt) open(ctx context.Context, pc *webrtc.PeerConnection, release fu
 	if err := a.offer(pc); err != nil {
 		return err
 	}
-	release()
+	pc.Release()
+	offered, answer := time.Now(), "never"
 	timeout := time.After(directPathTimeout)
 	for {
 		select {
@@ -78,7 +82,8 @@ func (a attempt) open(ctx context.Context, pc *webrtc.PeerConnection, release fu
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-timeout:
-			return errors.New("no direct path to the device was found in time")
+			return fmt.Errorf("no direct path to the device was found in time (hub %.1f s, answer %s, %s)",
+				a.hubTook.Seconds(), answer, pc.Facts())
 		case m, ok := <-a.hub.In():
 			if !ok {
 				return errors.New("the hub closed the connection")
@@ -86,11 +91,14 @@ func (a attempt) open(ctx context.Context, pc *webrtc.PeerConnection, release fu
 			if err := apply(pc, m); err != nil {
 				return err
 			}
+			if m.Type == "answer" {
+				answer = fmt.Sprintf("after %.1f s", time.Since(offered).Seconds())
+			}
 		}
 	}
 }
 
-func (a attempt) offer(pc *webrtc.PeerConnection) error {
+func (a attempt) offer(pc *peer.Conn) error {
 	sdp, err := pc.CreateOffer(nil)
 	if err != nil {
 		return err
@@ -102,7 +110,7 @@ func (a attempt) offer(pc *webrtc.PeerConnection) error {
 		SDP: pc.LocalDescription(), ICE: a.ice})
 }
 
-func apply(pc *webrtc.PeerConnection, m hub.Message) error {
+func apply(pc *peer.Conn, m hub.Message) error {
 	switch m.Type {
 	case "answer":
 		if m.SDP == nil {

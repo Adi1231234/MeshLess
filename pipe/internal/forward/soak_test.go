@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Adi1231234/MeshLess/pipe/internal/hub"
 	"github.com/Adi1231234/MeshLess/pipe/internal/serve"
 	"golang.org/x/crypto/ssh"
 )
@@ -29,7 +30,7 @@ func TestSessionsLeaveNothingBehind(t *testing.T) {
 	}
 	log.SetOutput(io.Discard) // a line per state change of every session
 	t.Cleanup(func() { log.SetOutput(os.Stderr) })
-	hubURL := startDevice(t)
+	hubURL := startDevice(t, nil)
 	var g, h [2]int
 	for half := range 2 {
 		for i := range cycles / 2 {
@@ -44,8 +45,8 @@ func TestSessionsLeaveNothingBehind(t *testing.T) {
 }
 
 // startDevice runs the device side against a hub in this process and returns the hub.
-func startDevice(t *testing.T) string {
-	hub := newFakeHub(t)
+func startDevice(t *testing.T, meddle func(*hub.Message) bool) string {
+	hub := newFakeHub(t, meddle)
 	_, private, _ := ed25519.GenerateKey(rand.Reader)
 	signer, _ := ssh.NewSignerFromKey(private)
 	dir := t.TempDir()

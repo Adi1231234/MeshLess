@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/hub"
+	"github.com/Adi1231234/MeshLess/pipe/internal/peer"
 	"github.com/pion/webrtc/v4"
 )
 
@@ -26,7 +27,7 @@ func FuzzSignaling(f *testing.F) {
 		if json.Unmarshal(data, &m) != nil || m.Type == "" { // as the hub socket reads it
 			return
 		}
-		d := &device{sessions: map[string]*webrtc.PeerConnection{}, startUninstall: func() error { return nil }}
+		d := &device{sessions: map[string]*peer.Conn{}, startUninstall: func() error { return nil }}
 		_ = d.handle(m)
 		if pc := d.session(m.Session); pc != nil {
 			_ = pc.Close()

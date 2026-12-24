@@ -2,6 +2,8 @@ package serve
 
 import (
 	"errors"
+	"log"
+	"time"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/hub"
 	"github.com/Adi1231234/MeshLess/pipe/internal/peer"
@@ -15,7 +17,8 @@ func (d *device) answer(m hub.Message) error {
 	if m.SDP == nil {
 		return errors.New("an offer without a session description")
 	}
-	pc, release, err := d.newSession(m)
+	offered := time.Now()
+	pc, err := d.newSession(m)
 	if err != nil {
 		return err
 	}
@@ -23,12 +26,13 @@ func (d *device) answer(m hub.Message) error {
 		_ = pc.Close() // its state change takes it off the list
 		return err
 	}
-	release()
+	log.Printf("%s: answer sent %.1f s after the offer came", m.Session, time.Since(offered).Seconds())
+	pc.Release()
 	return nil
 }
 
 // negotiate takes the client's offer and sends the answer back through the hub.
-func (d *device) negotiate(pc *webrtc.PeerConnection, m hub.Message) error {
+func (d *device) negotiate(pc *peer.Conn, m hub.Message) error {
 	if err := pc.SetRemoteDescription(*m.SDP); err != nil {
 		return err
 	}
@@ -42,11 +46,11 @@ func (d *device) negotiate(pc *webrtc.PeerConnection, m hub.Message) error {
 	return d.send(hub.Message{To: m.From, Type: "answer", Session: m.Session, SDP: pc.LocalDescription()})
 }
 
-func (d *device) newSession(m hub.Message) (*webrtc.PeerConnection, func(), error) {
-	trickle := func(c webrtc.ICECandidateInit) {
-		_ = d.send(hub.Message{To: m.From, Type: "candidate", Session: m.Session, Candidate: &c})
+func (d *device) newSession(m hub.Message) (*peer.Conn, error) {
+	trickle := func(c webrtc.ICECandidateInit) error {
+		return d.send(hub.Message{To: m.From, Type: "candidate", Session: m.Session, Candidate: &c})
 	}
-	var pc *webrtc.PeerConnection
+	var pc *peer.Conn
 	ended := func(s webrtc.PeerConnectionState) {
 		if s == webrtc.PeerConnectionStateFailed || s == webrtc.PeerConnectionStateClosed {
 			d.mu.Lock()
@@ -57,9 +61,9 @@ func (d *device) newSession(m hub.Message) (*webrtc.PeerConnection, func(), erro
 			_ = pc.Close()
 		}
 	}
-	pc, release, err := peer.New(m.Session, m.ICE, trickle, ended)
+	pc, err := peer.New(m.Session, m.ICE, trickle, ended)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	report := d.reporter(m.Session)
 	pc.OnDataChannel(func(dc *webrtc.DataChannel) { d.serveChannel(dc, report) })
@@ -71,7 +75,7 @@ func (d *device) newSession(m hub.Message) (*webrtc.PeerConnection, func(), erro
 	d.mu.Unlock()
 	if taken { // a second one would take the first's name, and the first, ending, the second's
 		_ = pc.Close()
-		return nil, nil, errSessionTaken
+		return nil, errSessionTaken
 	}
-	return pc, release, nil
+	return pc, nil
 }

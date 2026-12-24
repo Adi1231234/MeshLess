@@ -60,7 +60,7 @@ message boundaries, so `shell` frames written back to back may arrive as one.
 - `internal/netchange`: hears from Windows that this PC's network changed
   (`NotifyIpInterfaceChange` for the link, `NotifyUnicastIpAddressChange` for the addresses,
   which DHCP brings later; both from `x/sys/windows`).
-- `internal/peer`: one WebRTC connection, its network filters and candidate timing.
+- `internal/peer`: one WebRTC connection, its network filters, candidate timing and candidate counts.
 - `internal/bridge`: one data channel to one stream (a TCP connection or the screen helper),
   with backpressure. While a screen is watched, files and commands keep the upload line's queue
   short, LEDBAT style (RFC 6817), so the screen does not wait behind them (`delay.go`).
