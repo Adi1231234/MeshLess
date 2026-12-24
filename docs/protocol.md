@@ -207,6 +207,8 @@ hub, takes seconds. A device's message to `"hub"` is a report for the event log,
 3. The client gives up after 20 s without a direct path (`directPathTimeout` in
    `pipe/internal/forward/connect.go` for the Go client the MCP uses, `CONNECT_MS` in
    `site/screen/peer.js` for the site; keep the two equal), and closes its socket once it has one.
+   The pipe's error says what it had to work with (how to read it: `docs/findings.md`, "One session
+   found no path").
 
 The hub's own message to a device carries `"from": "hub"`: `uninstall`, which a device obeys
 from no one else. The pipe's sockets send `ping` every 25 s; Cloudflare answers `pong` without

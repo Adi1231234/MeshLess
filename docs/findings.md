@@ -26,6 +26,25 @@ here are placeholders.
 - Throughput is the lines' own: 70 MB/s on one machine, and between two ISPs about 95% of the
   slower side (see "Moving files" below).
 
+### One session found no path (2026-12-24, cause not proven)
+
+One session to a healthy PC ended with `no direct path to the device was found in time`; the next
+try worked. Either the PC's answer and candidates came after the 20 s or never, or they came and no
+path worked. Reproduced locally, both gave that same text, and no log told them apart.
+
+Ruled out, since each ends with another text: a PC not at the hub, a hub that refuses or closes the
+connection, and candidates that arrive without the answer. Slow calls to the hub before the offer
+do not use up the 20 s.
+
+So the error now carries the facts, and the PC's `pipe.log` its side (`<session>: answer sent ...`,
+and `<session>: failed, candidates sent ...` about 30 s after the offer). How to read them:
+
+- `answer never`: the PC's log has `answer sent` at that time: the answer was lost or late on its
+  way. It has not: the offer did not reach the PC, or its log says why it sent none.
+- `answer after N s` and `received 0`: the PC's candidates were lost, or it sent none (its log says).
+- `answer after N s`, candidates received, `ICE checking`: no path between those candidates worked.
+- `failed to send`: this side's connection to the hub broke. `hub N s` large: the hub was slow.
+
 ## Why devices lose the hub (2026-12)
 
 Both store PCs' pipe logs from 2026-12-17 18:43 to 12-24 01:50 UTC hold 186 drops. How the line in

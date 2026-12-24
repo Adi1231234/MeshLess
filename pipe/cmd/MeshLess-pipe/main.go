@@ -15,6 +15,8 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"io"
+	"log"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -101,8 +103,10 @@ func loadConfig(args []string) (string, serve.Config) {
 
 // fail ends the program with message as the last line of its stderr, plain: the program that
 // started it shows that line as the reason (the MCP does), and the service's log has its own
-// timestamps.
+// timestamps. Nothing is logged after it: a connection just given up logs its end from a goroutine
+// of its own, about now.
 func fail(message string) {
+	log.SetOutput(io.Discard)
 	fmt.Fprintln(os.Stderr, message)
 	os.Exit(1)
 }

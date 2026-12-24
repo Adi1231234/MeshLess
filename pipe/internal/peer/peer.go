@@ -35,29 +35,28 @@ func newAPI() *webrtc.API {
 	return webrtc.NewAPI(webrtc.WithSettingEngine(se))
 }
 
-// New makes a peer connection that hands each local ICE candidate to trickle, logs each state
-// with the path in use, and then tells onState (which may be nil). Candidates are held back
-// until the returned release is called: call it right after sending the offer or answer, so the
-// other side never gets a candidate for a session it does not know yet.
-func New(name string, ice []webrtc.ICEServer, trickle func(webrtc.ICECandidateInit),
-	onState func(webrtc.PeerConnectionState)) (pc *webrtc.PeerConnection, release func(), err error) {
-	pc, err = newAPI().NewPeerConnection(webrtc.Configuration{ICEServers: ice})
+// New makes a peer connection that sends each local ICE candidate with trickle, logs each state
+// with the path in use or, once failed, the Facts, and then tells onState (which may be nil).
+func New(name string, ice []webrtc.ICEServer, trickle func(webrtc.ICECandidateInit) error,
+	onState func(webrtc.PeerConnectionState)) (*Conn, error) {
+	pc, err := newAPI().NewPeerConnection(webrtc.Configuration{ICEServers: ice})
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	held := &holder{send: trickle}
-	pc.OnICECandidate(func(c *webrtc.ICECandidate) {
-		if c != nil {
-			held.add(c.ToJSON())
+	c := &Conn{PeerConnection: pc}
+	c.held.send = func(found webrtc.ICECandidateInit) { c.tally.send(found.Candidate, trickle(found)) }
+	pc.OnICECandidate(func(found *webrtc.ICECandidate) {
+		if found != nil {
+			c.held.add(found.ToJSON())
 		}
 	})
 	pc.OnConnectionStateChange(func(s webrtc.PeerConnectionState) {
-		log.Printf("%s: %s%s", name, s, path(pc, s))
+		log.Printf("%s: %s%s", name, s, c.detail(s))
 		if onState != nil {
 			onState(s)
 		}
 	})
-	return pc, held.release, nil
+	return c, nil
 }
 
 // preferredIPv6 is the source address the OS picks to reach the IPv6 internet, or nil without
@@ -73,16 +72,4 @@ func preferredIPv6() net.IP {
 		return nil
 	}
 	return ip
-}
-
-// path describes the candidate pair in use once connected: which addresses, and whether relayed.
-func path(pc *webrtc.PeerConnection, s webrtc.PeerConnectionState) string {
-	if s != webrtc.PeerConnectionStateConnected {
-		return ""
-	}
-	pair, err := pc.SCTP().Transport().ICETransport().GetSelectedCandidatePair()
-	if err != nil || pair == nil {
-		return ""
-	}
-	return " via " + pair.Local.String() + " <-> " + pair.Remote.String()
 }

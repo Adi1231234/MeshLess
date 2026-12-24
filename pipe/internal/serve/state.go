@@ -4,7 +4,7 @@ import (
 	"errors"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/hub"
-	"github.com/pion/webrtc/v4"
+	"github.com/Adi1231234/MeshLess/pipe/internal/peer"
 )
 
 func (d *device) setHub(conn *hub.Conn) {
@@ -25,7 +25,7 @@ func (d *device) send(m hub.Message) error {
 	return conn.Send(m)
 }
 
-func (d *device) session(id string) *webrtc.PeerConnection {
+func (d *device) session(id string) *peer.Conn {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.sessions[id]
@@ -34,7 +34,7 @@ func (d *device) session(id string) *webrtc.PeerConnection {
 // closeSessions ends every direct connection and waits until the other side has been told.
 func (d *device) closeSessions() {
 	d.mu.Lock()
-	open := make([]*webrtc.PeerConnection, 0, len(d.sessions))
+	open := make([]*peer.Conn, 0, len(d.sessions))
 	for _, pc := range d.sessions {
 		open = append(open, pc)
 	}
