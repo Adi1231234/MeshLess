@@ -1,18 +1,14 @@
 """Commands on PCs, each when it is its turn there (pc_lock): what the tools and the scripts use."""
 
-import re
 from typing import Any
 
-from pc_lock import Caller, Turn
+from pc_lock import Caller, Note, Turn, first_word
 
 from . import background as in_background
 from . import runs
 from .command import Reply, failed, send
 from .spare import Claim
-from .turns import Note, each
-
-# All that others see of a command is its first word: the rest may hold a secret.
-_FIRST_WORD = re.compile(r"[\w:.\\/-]+")
+from .turns import each
 
 
 class Turned(Reply):
@@ -63,8 +59,7 @@ async def run_many(  # noqa: PLR0913 - what a command can be told, and whose tur
             if not claim.sent:  # nothing of it runs there, also when it was cancelled
                 turn.over()
 
-    first = _FIRST_WORD.search(command)
-    why = f"{'run_command_as_user' if as_user or show else 'run_command'}: {first[0] if first else ''}"
+    why = f"{'run_command_as_user' if as_user or show else 'run_command'}: {first_word(command)}"
     try:
         ended = await each(devices, lock, why, one, ref=ref, background=background, caller=caller)
     finally:

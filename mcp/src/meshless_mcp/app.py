@@ -5,9 +5,8 @@ from collections.abc import Awaitable, Callable
 
 import asyncssh
 import httpx2
-from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from mcp.types import Tool
+from pc_lock.arguments import LockServer
 from pc_lock.tools import add_tools
 
 from .pcs import SYSTEM, targets_of
@@ -37,23 +36,7 @@ itself, without nohup or &, and `docker run` without -d.
 """
 
 
-class _Server(MCPServer):
-    async def list_tools(self) -> list[Tool]:
-        """`lock` listed as required, though a call without it is let through (tools/arguments.py)."""
-        listed = await super().list_tools()
-        for each in listed:
-            if "lock" in each.input_schema["properties"]:
-                each.input_schema = _requiring_lock(each.input_schema)
-        return listed
-
-
-def _requiring_lock(schema: dict) -> dict:
-    lock = {key: value for key, value in schema["properties"]["lock"].items() if key != "default"}
-    return schema | {"properties": schema["properties"] | {"lock": lock},
-                     "required": [*schema.get("required", []), "lock"]}
-
-
-mcp = _Server("MeshLess", instructions=INSTRUCTIONS)
+mcp = LockServer("MeshLess", instructions=INSTRUCTIONS)
 
 
 # Failures a call can meet: a PC out of reach or a file missing (OSError, asyncssh), the hub

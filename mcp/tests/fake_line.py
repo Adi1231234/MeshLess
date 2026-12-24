@@ -1,7 +1,6 @@
 """For the tests: PCs whose turn it always is, in the place of the line all servers share (pc_lock)."""
 
-import asyncio
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Awaitable, Sequence
 from contextlib import asynccontextmanager
 
 from pc_lock import Caller, Target
@@ -49,5 +48,5 @@ class FakeLine:
         self.turns |= {turn.target.name: turn for turn in turns.values()}
         yield turns
 
-    async def follow(self, _system: str, _runs: object) -> None:
-        await asyncio.Event().wait()
+    async def followed[T](self, _system: str, _runs: object, work: Awaitable[T]) -> T:
+        return await work

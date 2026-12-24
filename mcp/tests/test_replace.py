@@ -8,7 +8,6 @@ import asyncssh
 import pytest
 from fake_sftp import FakeSFTP, reach
 
-from meshless_mcp import cancel
 from meshless_mcp.transfer import SUFFIX, moving, part_name, replace
 
 
@@ -85,25 +84,6 @@ def test_a_failed_download_leaves_no_part(tmp_path):
     with pytest.raises(asyncssh.ConnectionLost):
         asyncio.run(replace.Mover("pc-1", sftp).get("/C:/f.bin", tmp_path / "f.bin", 3))
     assert list(tmp_path.iterdir()) == []
-
-
-def test_once_lets_cancelled_work_finish_its_cleanup():
-    cleaned = []
-
-    async def work():
-        try:
-            await asyncio.Event().wait()
-        finally:
-            for _ in range(3):  # each await would be cancelled again inside an anyio scope
-                await asyncio.sleep(0)
-            cleaned.append(True)
-
-    async def call():
-        with anyio.move_on_after(0.01):
-            await cancel.once(work())
-
-    asyncio.run(call())
-    assert cleaned == [True]
 
 
 def test_a_file_uploaded_to_a_folder_lands_inside_it(tmp_path, monkeypatch):

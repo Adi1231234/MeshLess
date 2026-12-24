@@ -29,7 +29,7 @@ for scripts.
   are removed in a new session, since Windows deletes no file the cut session still holds open;
   only a PC out of reach keeps them. A file that replaces another takes its folder's
   permissions, not the old file's. A cancelled call cancels the transfer once, so it can close
-  its files and clean up (`cancel.py`). A path on the PC must be absolute (`paths.py`): pkg/sftp
+  its files and clean up (`pc_lock.once`). A path on the PC must be absolute (`paths.py`): pkg/sftp
   resolves any other from a drive's root. The reply names where the file landed (inside a folder
   it was given), and a transfer cut because the connection was lost says so, as `run_command`
   does (`lost.py`).

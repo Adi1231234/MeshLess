@@ -1,11 +1,11 @@
 """Running commands on PCs."""
 
 from mcp.server.mcpserver import Context
+from pc_lock.arguments import Background, Lock
 from pc_lock.tools import caller_of
 
 from ..app import tool
 from ..run import Turned, run_many
-from .arguments import Background, Lock
 
 DEFAULT_TIMEOUT_SECONDS = 90
 

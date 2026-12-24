@@ -81,28 +81,3 @@ async def in_use(system: str) -> dict[str, str]:
         return {row["device"]: used[row["pc"]] for row in devices if row["pc"] in used}
 
     return await asyncio.to_thread(read)
-
-
-async def pc_key(system: str, device: str) -> str | None:
-    """The PC's key, if this device was seen before."""
-
-    def read() -> str | None:
-        with opened() as db:
-            row = db.execute("select pc from names where system = ? and device = ?", (system, device)).fetchone()
-        return row and row["pc"]
-
-    return await asyncio.to_thread(read)
-
-
-async def remember(system: str, device: str, pc: str, name: str) -> None:
-    """Which PC a device is. Writes only what is new."""
-    values = (system, device, pc, name)
-
-    def write() -> None:
-        with opened() as db:
-            known = db.execute("select 1 from names where (system, device, pc, name) = (?, ?, ?, ?)", values).fetchone()
-        if not known:
-            with opened(write=True) as db:
-                db.execute("insert or replace into names values (?, ?, ?, ?)", values)
-
-    await asyncio.to_thread(write)

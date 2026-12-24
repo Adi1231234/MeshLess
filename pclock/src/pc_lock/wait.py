@@ -4,30 +4,12 @@ import asyncio
 import contextlib
 import sqlite3
 from collections.abc import Awaitable, Callable, Iterator
-from typing import TypeVar
-
-import anyio
 
 from . import ending, look, texts, win
+from .cancel import surely
 from .texts import Refused
 
 TELL_S = 60  # Claude Code gives up on a call that says nothing for 300 s
-
-T = TypeVar("T")
-
-
-async def surely(work: Callable[..., T], *args: object) -> T:
-    """Runs a transaction in a thread and to its end, even in a call that is cancelled meanwhile:
-    mcp cancels a call again at every await until it returns."""
-    task = asyncio.ensure_future(asyncio.to_thread(work, *args))
-    try:
-        return await asyncio.shield(task)
-    except asyncio.CancelledError:
-        with anyio.CancelScope(shield=True):
-            while not task.done():
-                with contextlib.suppress(asyncio.CancelledError):
-                    await asyncio.wait([task])
-        raise
 
 
 async def turn(row: int, name: str, tell: Callable[[str], Awaitable[None]]) -> None:

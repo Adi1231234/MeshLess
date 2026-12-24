@@ -3,14 +3,14 @@
 from typing import Annotated
 
 from mcp.server.mcpserver import Context
+from pc_lock import meanwhile
+from pc_lock.arguments import Lock
 from pc_lock.tools import caller_of
 from pydantic import AfterValidator
 
 from ..app import tool
 from ..paths import absolute, absolute_here
 from ..transfer import files
-from ..transfer.moving import Moved
-from .arguments import Lock
 
 # Checked before the call reaches the PC, where a relative path would land in a drive's root.
 OnThePC = Annotated[str, AfterValidator(absolute)]
@@ -31,7 +31,7 @@ async def upload_file(device: str, local_path: Here, remote_path: OnThePC, ctx: 
     when uploaded again.
     """
     moved = await files.upload(device, local_path, remote_path, lock=lock, caller=caller_of(ctx))
-    return f"Uploaded {local_path} -> {device}:{moved.path} ({moved.how}){_beside(moved)}"
+    return f"Uploaded {local_path} -> {device}:{moved.path} ({moved.how}){meanwhile(moved.beside)}"
 
 
 @tool
@@ -46,8 +46,4 @@ async def download_file(device: str, remote_path: OnThePC, local_path: Here, ctx
     downloaded again.
     """
     moved = await files.download(device, remote_path, local_path, lock=lock, caller=caller_of(ctx))
-    return f"Downloaded {device}:{remote_path} -> {moved.path} ({moved.how}){_beside(moved)}"
-
-
-def _beside(moved: Moved) -> str:
-    return f"; meanwhile on the PC: {'; '.join(moved.beside)}" if moved.beside else ""
+    return f"Downloaded {device}:{remote_path} -> {moved.path} ({moved.how}){meanwhile(moved.beside)}"
