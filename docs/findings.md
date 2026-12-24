@@ -457,3 +457,13 @@ Measured from the laptop to an office PC (not a store one), through the MCP, bef
   apart, as a USB keyboard does (`pipe/internal/screen/input/pace.go`, PR #50), and Notepad takes
   each key as it comes. To check what a control really got, read its text on the PC
   (`WM_GETTEXT`), not the picture.
+- A file over 4 GiB (4,399,837,241 bytes) goes both ways through the site with the same size and
+  SHA-256 (2026-12-24; one run on a GitHub Windows runner, Chrome 159 headless, hub and pipe on
+  the same machine, OPFS in place of the "save as" window): up in 213 s, down in 527 s, private
+  memory at most 54 MB in the pipe and 130 MB in the page. The shown progress and time left were
+  right past 2 GiB both ways and past 4 GiB on the way down. A cancel past 2.2 GiB left no
+  `.meshless-part` file, no lock, and gave the disk space back.
+- A browser that is killed during an upload is not a cancel: its `.meshless-part` file stays, and
+  was locked for about 24 s, until the pipe saw the connection fail (same day, on a laptop).
+- GitHub's Windows runners have a desktop the installed service can capture (1024x768), which is
+  what the screen test in `e2e/` relies on.
