@@ -53,7 +53,7 @@ func StartScreen() (io.ReadWriteCloser, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
-	go followRequests(stderr)
+	go followRequests(stderr, sendSAS)
 	return &helper{cmd: cmd, Reader: stdout, in: stdin}, nil
 }
 
@@ -81,7 +81,7 @@ func consoleToken() (windows.Token, error) {
 }
 
 // followRequests reads the helper's stderr: "sas" asks for Ctrl+Alt+Del, anything else is logged.
-func followRequests(stderr io.Reader) {
+func followRequests(stderr io.Reader, sendSAS func()) {
 	lines := bufio.NewScanner(stderr)
 	for lines.Scan() {
 		if lines.Text() == "sas" {
