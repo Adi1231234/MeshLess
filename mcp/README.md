@@ -9,8 +9,13 @@ Libraries: [mcp](https://pypi.org/project/mcp/) 2 (`MCPServer`), [asyncssh](http
 
 ## Tools
 
-- `list_devices`: every PC, whether it is online, and whether it is being uninstalled.
+Every call that touches a PC says in `lock` whether it needs the PC to itself, and waits for its
+turn; `hold`, `release`, `wait_run` and `stop_run` go with it: [docs/turns.md](docs/turns.md), also
+for scripts.
+
+- `list_devices`: every PC, whether it is online or being uninstalled, and who uses it now.
 - `run_command`: PowerShell on one or many PCs at once, with a real timeout, as SYSTEM.
+  With `background` it goes on by itself on the PC.
 - `run_command_as_user`: the same, as the person signed in at the screen; `show_window=True`
   also shows it to them in a console window that closes when it ends.
 - `device_toast`: a notification on that person's screen.
@@ -107,7 +112,8 @@ The SSH server inside MeshLess-pipe runs it as SYSTEM, the way Windows' own sshd
   launch line (the reader) goes there; the runner and the command follow on stdin, of any length.
 - It runs each command in a Windows job: when the channel closes before the command ends (a
   timeout, a cut connection, the MCP gone), it ends the command and everything it started. When
-  the command ends normally, what it left running on purpose (`Start-Process`) is kept.
+  the command ends normally, what it left running (`Start-Process`) goes on, and keeps the PC in
+  use until it is over (`docs/turns.md`).
 
 Starting PowerShell and the runner takes about 0.25 s, so `spare.py` does it ahead: for each PC
 and account the next call's PowerShell is started, gets ready (`ready.ps1`) and waits for its
@@ -115,7 +121,7 @@ command line, so a warm call costs one round trip plus the command. One unused f
 closed. The PC's `command-run` event counts from the command's arrival, and there is none for an
 unused one (`MESHLESS_AHEAD`, [docs/protocol.md](../docs/protocol.md)). One for the person at the
 screen checks, once its command arrives, that its session is still the one at the screen
-(`as_user.ps1`); if not, `run.py` runs the command in a new one.
+(`as_user.ps1`); if not, `command.py` runs the command in a new one.
 
 The command runs in the runner's own PowerShell (`invoke.ps1`), so `exit N` gives its code and
 every stream arrives in order, with what goes straight to the process's stderr (`[Console]::Error`,
@@ -124,9 +130,9 @@ function `command`, alone in a pipeline ending in `Out-Default`, so the console 
 and warnings (`WARNING: ...`) as for a script, 160 columns wide, and a top-level `Write-Error`
 names `command` as its source, not the whole text and no line of the runner. As in a script, an
 error that stops one statement lets the next one run; no `try` encloses the command, since inside
-one it would stop the whole command. Its output is written as UTF-8, so Hebrew arrives intact. The exit code is all 32 bits, signed as
-PowerShell shows it (-1073741819 for a crashed program): asyncssh keeps only 8 bits of an SSH exit
-status, as on POSIX, so the runner writes the code on stderr last and `run.py` takes it from there.
+one it would stop the whole command. Its output is written as UTF-8, so Hebrew
+arrives intact. The exit code is all 32 bits, signed as PowerShell shows it (-1073741819 for a crashed program): asyncssh keeps only 8 bits of an SSH exit
+status, as on POSIX, so the runner writes the code on stderr last and `command.py` takes it from there.
 How long a warm command takes depends on the line's round trip: see "The command channel" in
 [docs/findings.md](../docs/findings.md).
 

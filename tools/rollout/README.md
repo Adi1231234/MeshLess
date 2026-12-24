@@ -3,6 +3,9 @@
 `rollout.py` updates PCs through MeshLess itself, with the MCP's own client code
 (`meshless_mcp.run`), so it needs nothing on the PC beyond MeshLess.
 
+It has each PC to itself while it updates it (`mcp/docs/turns.md`). When it says nothing for long,
+it may be waiting for others there: `uv run python -m pc_lock` says for whom.
+
 One PC at a time (`meshless_mcp/in_turn.py`), up to the first that does not end well: what is wrong
 there would likely be wrong on the next one too. The last lines name the PCs not done, and those
 that were offline when it started. Run it again for them: a PC that is done is left alone.

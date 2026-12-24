@@ -26,7 +26,8 @@ could not be read is named as not done. The exit code is 1 unless every PC is do
 
 One PC at a time (`meshless_mcp/in_turn.py`), up to the first that fails; the last lines name the
 PCs not done and those that were offline. Run it again for them. A PC already done keeps its keys
-and only has its service restarted once more.
+and only has its service restarted once more. It has each PC to itself meanwhile
+(`mcp/docs/turns.md`); when it says nothing for long, `uv run python -m pc_lock` says whom it waits for.
 
 On each PC:
 
