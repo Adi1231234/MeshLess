@@ -26,7 +26,7 @@ Do this from another computer, in this order **(not rehearsed)**:
 4. Zero Trust: revoke your user's sessions, so the laptop's site cookie stops working.
 5. GitHub: end the laptop's session, its tokens and keys. New PCs install what this repo releases.
 6. A connection that is already open to a PC goes on without the hub. Restart each PC, from the
-   site or by someone there, to cut it.
+   site or by someone there, to cut it now; replacing the SSH key, below, cuts it too.
 7. On the site, look at the log for what was done (`mcp` is the client token), at the list for PCs
    you do not know and at requests to join. Remove or reject them. A PC on which something was run
    may hold more than the log shows.
@@ -37,20 +37,10 @@ Then change the SSH key:
 1. On the new computer: `ssh-keygen -t ed25519 -f ~/.MeshLess/id_ed25519`, put the new client token
    in `~/.MeshLess/client-token`, and set up the client pipe (`mcp/README.md`).
 2. For PCs added from now on: `npx wrangler secret put ADMIN_KEY < id_ed25519.pub`.
-3. On each PC that is already there **(not rehearsed)**, in its terminal on the site. Running the
-   installer again is not enough: it adds keys and never removes one.
-
-   ```
-   $f = "$env:ProgramData\MeshLess\pipe.json"
-   $c = Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json
-   $c.admin_keys = @('ssh-ed25519 AAAA... the whole new .pub line')
-   [IO.File]::WriteAllText($f, ($c | ConvertTo-Json -Depth 10))
-   Get-Content $f
-   ```
-
-   Read what it prints. The key counts once the service `MeshLess-pipe` starts again: restart the
-   PC. Do not type `Restart-Service` in this terminal: it runs inside that service and ends with it,
-   perhaps before the start. Do one PC, see that it is back, then the next.
+3. On the PCs that are already there: `tools/keys/` (its README), with `--dry-run --all`, then
+   `--all`. It puts the new key in, signs in with it, and only then removes the others, one PC at a
+   time. Restarting MeshLess on each PC also cuts what is still open there. Run it again for the PCs
+   that were offline. Running the installer again is not enough: it never removes a key.
 
 Backup hardware key: planned, none yet.
 

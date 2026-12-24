@@ -12,8 +12,8 @@ The install finishes at once and the PC asks the hub to join; approve it on the 
 in with its own device key.
 
 Running it again updates the pipe and repairs the setup: a value not given
-is kept from `pipe.json`, and `-AdminKey` is added to the keys already there (remove one by
-editing that file); from PowerShell it also takes several, `-AdminKey 'ssh-ed25519 ...', '...'`. `-Version v0.8.4` installs that release instead of the latest; `-PipeExe
+is kept from `pipe.json`, and `-AdminKey` is added to the keys already there (`tools/keys/`
+removes them); from PowerShell it also takes several, `-AdminKey 'ssh-ed25519 ...', '...'`. `-Version v0.8.4` installs that release instead of the latest; `-PipeExe
 <path>` installs a local build. `tools/rollout/` runs it on PCs that already have MeshLess.
 
 At most 5 PCs behind one public IP address, and 20 in all, can wait for approval at a time; the

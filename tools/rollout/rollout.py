@@ -13,8 +13,8 @@ from github import REPO, release
 
 from meshless_mcp import hub
 from meshless_mcp.in_turn import add_devices, in_turn
-from meshless_mcp.outcome import succeeded
-from meshless_mcp.run import Reply, run
+from meshless_mcp.outcome import parsed, succeeded
+from meshless_mcp.run import run
 
 HERE = pathlib.Path(__file__).parent
 UPDATE_SECONDS = 600  # download, reinstall and the service's restart, with room to spare
@@ -48,17 +48,6 @@ WAIT_AND_REPORT = (
     "    ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue } |\n"
     "    ForEach-Object { $_.WaitForExit() }\n"
     + STATUS_PS1)
-
-
-def parsed(reply: Reply) -> dict | None:
-    """The status line of a call that worked, or None."""
-    if not succeeded(reply):
-        return None
-    try:
-        status = json.loads(reply["result"].strip().splitlines()[-1])
-    except (IndexError, ValueError):
-        return None
-    return status if isinstance(status, dict) else None
 
 
 async def until_reported(device: str, since: str | None) -> dict:

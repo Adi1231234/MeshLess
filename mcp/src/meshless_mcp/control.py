@@ -4,7 +4,6 @@ import asyncio
 import json
 
 from . import forward
-from .held import Held
 from .lost import told
 
 ANSWER_SECONDS = 30
@@ -17,24 +16,8 @@ class Refused(Exception):
 async def call(device: str, method: str, params: dict) -> dict:
     """The result of `method` on `device`. It is sent once and never again: when no answer comes,
     whether it was done is not known, and the ConnectionError says so."""
-    held = Held()  # this call's forward and what reads its log
-    proc = None
-    try:
-        try:
-            async with asyncio.timeout(forward.CONNECT_SECONDS):
-                proc, host, port = await forward.start(device, "control", held)
-                reader, writer = await asyncio.open_connection(host, port)
-        except OSError as error:  # a TimeoutError is one, with no message
-            why = str(error) or f"no connection within {forward.CONNECT_SECONDS} s"
-            raise ConnectionError(f"could not reach {device}: {why}") from error
-        try:
-            return await _ask(reader, writer, device, {"method": method, "params": params})
-        finally:
-            writer.close()
-    finally:
-        if proc is not None:
-            forward.end(proc, held)
-        await held.all_ended()
+    async with forward.stream(device, "control") as (reader, writer):
+        return await _ask(reader, writer, device, {"method": method, "params": params})
 
 
 async def _ask(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, device: str, request: dict) -> dict:

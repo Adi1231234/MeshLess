@@ -4,6 +4,8 @@ PC's services (docs/protocol.md, Data channels)."""
 import asyncio
 import os
 from collections import deque
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 
 from .config import config
 from .held import Held
@@ -43,6 +45,29 @@ def end(proc: asyncio.subprocess.Process, held: Held) -> None:
     if proc.returncode is None:
         proc.kill()
     held.keep(proc.wait())
+
+
+@asynccontextmanager
+async def stream(device: str, target: str) -> AsyncGenerator[tuple[asyncio.StreamReader, asyncio.StreamWriter]]:
+    """A connection to `target` on `device`, over a forward of its own that ends with it."""
+    held = Held()  # this forward and what reads its log
+    proc = None
+    try:
+        try:
+            async with asyncio.timeout(CONNECT_SECONDS):
+                proc, host, port = await start(device, target, held)
+                reader, writer = await asyncio.open_connection(host, port)
+        except OSError as error:  # a TimeoutError is one, with no message
+            why = str(error) or f"no connection within {CONNECT_SECONDS} s"
+            raise ConnectionError(f"could not reach {device}: {why}") from error
+        try:
+            yield reader, writer
+        finally:
+            writer.close()
+    finally:
+        if proc is not None:
+            end(proc, held)
+        await held.all_ended()
 
 
 async def _drain(stream: asyncio.StreamReader, log: deque[str]) -> None:
