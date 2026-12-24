@@ -9,8 +9,9 @@ import { reply } from "../reply";
 /** The longest a request may be held, in seconds. */
 const MAX_WAIT_SECONDS = 600;
 const DEFAULT_WAIT_SECONDS = 60;
-/** How long after it went away a device may still be on its way back: 12 s was the longest of 113
- *  drops (docs/findings.md), and a client gives up 20 s after its offer (docs/protocol.md). */
+/** How long after it went away a device may still be on its way back: 12 s was the longest of the
+ *  113 drops that ended with code 1006 (docs/findings.md), and a client gives up 20 s after its
+ *  offer (docs/protocol.md). */
 const RETURN_SECONDS = 15;
 
 export class Arrivals {

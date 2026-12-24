@@ -28,33 +28,75 @@ here are placeholders.
 
 ## Why devices lose the hub (2026-12)
 
-- Every 3 to 4 hours (40 times in 6 days, median 3.55 h) every device lost its socket at the same
-  moment and the hub's object started again under the same version (`hub.started`), so not a
-  deploy. Cloudflare does it: the hub's analytics had no exception, CPU or memory error (2.7 MB of
-  128 at most), nothing in the code can reset the object, and an unrelated Worker's objects in the
-  same account were cut within 20 s of 19 of the 40 restarts, against 1.5 expected by chance.
-  "Durable Objects will occasionally shut down and objects are restarted", among others for
-  "Cloudflare updates to the Workers runtime system" and "decisions on where to host objects"
-  ([lifecycle](https://developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/)).
-  Which of the two each one was cannot be read anywhere.
-- Hibernation, which the hub uses, does not prevent it: it keeps the sockets while the object sleeps
-  and through a deploy, but "when a Durable Object shuts down, WebSocket connections are terminated
-  automatically" (same page).
-- One device also drops alone, with the same `close 1006 ... unexpected EOF`: the other end finished
-  the stream without a Close frame. It is not the pipe's ping or read deadline (the drops fall
-  evenly over the 25 s ping cycle and none is a timeout). Of 23 such drops 13 came in the 10 minutes
-  before a restart of the hub, a window that is 4.6% of the time, so nearly all of those come with
-  it. What cut the others is not known: Cloudflare's edge, the line and the router are all possible,
-  and a packet capture at the PC's side would tell.
-- Over 113 drops a device was back after 3 s (median), 12 s at most, nearly always on its first try.
-  Open sessions are direct and went on through six restarts. A call that started in the gap failed:
-  the hub answered `unreachable` at once. It now holds the message until the device is back
-  (`docs/protocol.md`, "Signaling").
-- A deploy or a new secret is a new version, and reaches the hub's object only when it starts again:
-  at its next event if it sleeps, else by default up to 5 minutes later
-  ([code updates](https://developers.cloudflare.com/durable-objects/deployments/durable-objects-code-updates/)).
-  After five deploys the start came 8 s to 4 min 44 s later, and the devices' sockets outlived it. Until
-  then the Worker may already have the new secret and the object the old one.
+Both store PCs' pipe logs from 2026-12-17 18:43 to 12-24 01:50 UTC hold 186 drops. How the line in
+the log ends tells who closed the socket:
+
+- **113 `close 1006 ... unexpected EOF`:** the other end finished the stream without a Close frame.
+  - 80 are both PCs at once, at the 40 restarts below. 6 more are both at once (three times), not at
+    a deploy, before the hub recorded its starts: probably the same, not shown.
+  - 27 are one PC alone. They fall evenly over the 25 s ping cycle and none is a timeout. 13 came in
+    the 10 minutes before a restart (4.6% of the time), and 10 within 20 s of a cut of the other
+    Worker below (1.9 expected), 4 of them not before a restart. So part of them is Cloudflare's too,
+    but no single one can be assigned. 10 match nothing.
+- **56 `use of closed network connection`:** our own side, each time because the service was stopped:
+  54 by an install, an update or a service restart, 2 by a restart of Windows. `Stop` cancels the
+  context and `listen` closes the socket (`pipe/internal/svc/svc.go`, `pipe/internal/serve/serve.go`).
+  A failed ping write ends in the same line, but a multiple of 25 s after connecting and with the
+  sessions left open; none of the 56 was like that.
+- **14 `forcibly closed by the remote host`:** the PC's packets reached a server that did not know the
+  connection. The hub did not notice (the next `connected` has `replaced`), and in 13 of 14
+  Cloudflare's half stayed open about 1,000 s longer, as after a line that goes silent. On two
+  evenings (9 of them) the traffic moved from Frankfurt to Rio de Janeiro and back in those minutes.
+  For 4 a route change is likely, not shown, and 1 is unexplained. Not a deploy or a restart of the
+  hub. A server that silently forgets the connection gives the same reset at the next ping or TCP
+  keep-alive (0 or 15 s into the cycle). Who changed the route is not known; the hop limit of the
+  reset in a packet capture on the PC would tell.
+- **2 other network errors** (timed out, `aborted by the software in your host machine`): the store's
+  local network was down, with DNS, route and DHCP errors in Windows' log in the same minutes.
+- **1 `close 1001`:** "CloudFlare WebSocket proxy restarting".
+
+What a drop costs: after the 113 of code 1006 a device was back in 3 s (median), 12 s at most, nearly
+always on its first try. Of the other 73, five took longer than 15 s: a service reinstall (19 s), two
+restarts of Windows (51 and 70 s) and the local network (107 and 32 s). Open sessions are direct and
+went on through six restarts of the hub. A call that started in the gap failed: the hub answered
+`unreachable` at once. It now holds the message until the device is back (`docs/protocol.md`,
+"Signaling").
+
+**The restarts are Cloudflare's.** Every 3 to 4 hours (40 times in 6 days, median 3.55 h) the hub's
+object started again under the same version (`hub.started`), so not a deploy. The hub's analytics had
+no exception, CPU or memory error (2.7 MB of 128 at most), and nothing in the code can reset the
+object. "Durable Objects will occasionally shut down and objects are restarted", among others for
+"Cloudflare updates to the Workers runtime system" and "decisions on where to host objects"
+([lifecycle](https://developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/)).
+Which of the two each one was cannot be read anywhere. Hibernation, which the hub uses, does not
+prevent it: it keeps the sockets while the object sleeps and through a deploy, but "when a Durable
+Object shuts down, WebSocket connections are terminated automatically" (same page).
+
+An unrelated Worker in the same account was cut at the same moments. Its 1,269 requests to objects
+from 12-18 00:00 to 12-24 01:57 UTC that did not end in `success` (`durableObjectsInvocationsAdaptiveGroups`,
+end = `datetime` + `wallTime`; `datetime` is the start) against the 40 restarts:
+
+- within 5 s: 10 of 40. Those windows cover 2.31% of the time, so 0.9 expected by chance.
+- within 20 s: 20 of 40 (7.12%, 2.8 expected).
+- within 60 s: 30 of 40 (15.34%, 6.1 expected).
+
+Moving all 40 times together by any other amount of more than 10 minutes never gave 20 or 30, and 10
+in only 4 of 525,401 one-second steps. The restarts (day and time in UTC), each with the seconds to
+the nearest such end:
+
+```
+12-18  00:54:50 +387, 04:15:54 +123, 09:04:52 -2, 12:38:23 +7, 16:11:38 -21
+       19:44:37 -58, 23:11:04 +4
+12-19  02:38:05 -12, 07:56:41 -121, 11:28:53 -11, 14:52:50 +4, 18:23:53 +57
+12-20  01:25:15 +36, 05:06:59 -37, 08:33:06 +23, 12:08:42 +5, 15:26:32 +271
+       19:05:24 -125, 22:45:01 +6
+12-21  02:18:04 +71, 05:43:01 -45, 09:02:59 +3, 12:36:58 -5, 16:13:59 -11
+       20:05:02 +84, 23:51:45 +3
+12-22  02:14:21 +28, 05:05:02 -60, 05:36:51 -342, 10:25:01 +5, 14:24:13 -18
+       18:12:18 -6, 22:19:06 -2
+12-23  01:21:40 +39, 04:46:10 +20, 08:26:37 -70, 12:22:49 +0, 16:26:33 +91
+       19:28:49 -13, 22:47:25 -6
+```
 
 ## The pipe's handles (2026-12-24)
 
