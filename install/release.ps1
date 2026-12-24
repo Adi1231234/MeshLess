@@ -1,12 +1,23 @@
 # The pipe's program from a GitHub release, installed only when its SHA-256 is the one GitHub
 # published for it. GitHub computes that digest itself when the file is uploaded and lists it as
 # the asset's `digest` ("sha256:<hex>") in its releases API. The program is not code-signed.
+# GitHub answers 60 such calls an hour for one public address (docs/findings.md), so an install that
+# is told the tag and the digest makes none: whoever installs many PCs asks once, for all of them.
 
 $PipeRepo = 'Adi1231234/MeshLess'
 $PipeAsset = 'MeshLess-pipe.exe'
 
-# The release's entry for the program (its address and digest): the tag given, or the latest.
-function Get-PipeAsset([string] $Version) {
+# The release's entry for the program (its address and digest): the tag given, or the latest. With
+# $Sha256, the digest GitHub published for that tag's program, there is nothing to ask GitHub.
+function Get-PipeAsset([string] $Version, [string] $Sha256) {
+    if ($Sha256) {
+        if (-not $Version) { throw '-Sha256 needs -Version, the tag of the release it is of.' }
+        if ($Sha256 -notmatch '^[0-9a-fA-F]{64}$') { throw "-Sha256 $Sha256 is not a SHA-256 (64 hex digits)." }
+        return [pscustomobject]@{
+            browser_download_url = "https://github.com/$PipeRepo/releases/download/$Version/$PipeAsset"
+            digest = "sha256:$Sha256"
+        }
+    }
     $which = if ($Version) { "tags/$Version" } else { 'latest' }
     $url = "https://api.github.com/repos/$PipeRepo/releases/$which"
     $json = curl.exe -fsSL -H 'Accept: application/vnd.github+json' $url
@@ -31,8 +42,8 @@ function Assert-PipeDigest([string] $Path, [string] $Digest) {
 }
 
 # Downloads the program of release $Version (the latest without it) to $Path and checks it.
-function Save-ReleasePipe([string] $Version, [string] $Path) {
-    $asset = Get-PipeAsset $Version
+function Save-ReleasePipe([string] $Version, [string] $Path, [string] $Sha256) {
+    $asset = Get-PipeAsset $Version $Sha256
     Invoke-Checked curl.exe @('-fsSL', '-o', $Path, $asset.browser_download_url)
     Assert-PipeDigest $Path $asset.digest
     Write-Host "Downloaded $($asset.browser_download_url); its SHA-256 is the one GitHub published."

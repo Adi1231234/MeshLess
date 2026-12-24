@@ -13,7 +13,9 @@ in with its own device key.
 
 Running it again updates the pipe and repairs the setup: a value not given
 is kept from `pipe.json`, and `-AdminKey` is added to the keys already there (`tools/keys/`
-removes one); from PowerShell it also takes several, `-AdminKey 'ssh-ed25519 ...', '...'`. `-Version v0.8.4` installs that release instead of the latest; `-PipeExe
+removes one); from PowerShell it also takes several, `-AdminKey 'ssh-ed25519 ...', '...'`.
+`-Version v0.8.4` installs that release instead of the latest; with `-Sha256` too, the SHA-256
+GitHub publishes for its `MeshLess-pipe.exe`, the install does not ask GitHub's API. `-PipeExe
 <path>` installs a local build. `tools/rollout/` runs it on PCs that already have MeshLess.
 
 At most 5 PCs behind one public IP address, and 20 in all, can wait for approval at a time; the
@@ -35,9 +37,11 @@ the hub's address and the operators' keys, these scripts as the hub was deployed
 administrator's process reads a copy of the file in the user's temporary folder, as it may not see
 the drive the file is on, such as a mapped network drive) and runs `install.ps1` from a folder made
 for it in `C:\Program Files`. The person's other programs can change neither: the copy runs from
-memory, and only if its SHA-256 is the one on the administrator's command line. It installs the latest release. The install finishes at once and the PC asks to join;
-approve it on the site (`docs/protocol.md`, "Adding a PC by approval"). The window closes when
-done, and stays open until Enter after a failure. Chrome holds the download back as a dangerous
+memory, and only if its SHA-256 is the one on the administrator's command line. It installs the
+latest release, or the one the hub names in it, by its SHA-256 (`docs/protocol.md`, `POST
+/api/installer`). The install finishes at once and the PC asks to join; approve it on the site
+(`docs/protocol.md`, "Adding a PC by approval"). The window closes when done, and stays open until
+Enter after a failure. Chrome holds the download back as a dangerous
 file type until the person chooses to keep it (`docs/findings.md`); the dialog says so. On the
 new PC, Win+R and:
 
@@ -57,7 +61,9 @@ failure it stays, to be run again.
 
 Every install checks the downloaded `MeshLess-pipe.exe` against the SHA-256 GitHub publishes for
 that release's asset (`release.ps1`) and refuses it when they differ or the digest cannot be
-read. The program is not code-signed.
+read. The digest comes from GitHub's API, which answers 60 calls an hour for one public address
+(`docs/findings.md`), or from the caller (`-Sha256`), checked the same. The program is not
+code-signed.
 
 ## What it does
 

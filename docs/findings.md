@@ -244,6 +244,12 @@ about 0.1 s after 5 minutes, and 0.34 s after 15, when the ready PowerShell has 
 - Windows PowerShell 5.1 reads a file without a byte order mark in the ANSI code page: `pipe.json`
   (UTF-8) is read as UTF-8, or every install mangled a non-ASCII admin key and added it again.
 
+- GitHub's API answers 60 calls an hour without a sign-in, counted per public address, so for all
+  PCs behind it and everything else there that asks. A real install failed with 403 when others had
+  used them up. A release's program at `github.com/<repo>/releases/download/<tag>/` is not behind that
+  API: an install told the tag and the SHA-256 makes no API call (`install/release.ps1`), and a
+  rollout asks once for all its PCs.
+
 ### On a real store PC (2026-12)
 
 Each flow run once for real on a Windows 11 Home PC whose user is an administrator under the

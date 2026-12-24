@@ -29,14 +29,15 @@ PATHS = (PIPE_PS1 + "\n$updateResult = Join-Path $MeshLessData 'update.result'\n
          "$updateScript = Join-Path $MeshLessData 'update.ps1'\n")
 
 
-def launch_command(ref: str, version: str) -> str:
+def launch_command(ref: str, version: str, sha256: str | None) -> str:
     """Writes update.ps1 on the PC and starts it in a process of its own; answers its id, which
-    shows it started."""
+    shows it started. Told the SHA-256, the PC does not ask GitHub's API (docs/findings.md)."""
+    digest = f"-Sha256 {sha256} " if sha256 else ""
     script = base64.b64encode((HERE / "update.ps1").read_bytes()).decode("ascii")
     return (PATHS + f"[IO.File]::WriteAllBytes($updateScript, [Convert]::FromBase64String('{script}'))\n"
             "(Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "
             f"\"-NoProfile -ExecutionPolicy Bypass -File `\"$updateScript`\" -Repo {REPO} -Ref {ref} "
-            f"-Version {version} -Result `\"$updateResult`\"\").Id")
+            f"-Version {version} {digest}-Result `\"$updateResult`\"\").Id")
 
 
 # Blocks until the update ends, then reports and removes its files. The update is found by its
@@ -70,8 +71,8 @@ async def until_reported(device: str, since: str | None) -> dict:
         print(f"{device}: connected again at {since}", flush=True)
 
 
-async def update(device: str, ref: str, version: str, since: str | None) -> dict:
-    started = await run(device, launch_command(ref, version), 60)
+async def update(device: str, ref: str, version: str, sha256: str | None, since: str | None) -> dict:
+    started = await run(device, launch_command(ref, version, sha256), 60)
     if not (succeeded(started) and started["result"].strip().isdigit()):
         return {"error": f"the update did not start: {started['result'].strip()}"}
     return await until_reported(device, since)
@@ -98,7 +99,7 @@ async def rolled_out(device: str, args: argparse.Namespace, tag: str, sha256: st
             report["skipped"] = f"already at {tag}"
         else:
             since = {d["id"]: d["connectedAt"] for d in await hub.devices()}
-            report = await update(device, args.ref or tag, tag, since.get(device))
+            report = await update(device, args.ref or tag, tag, sha256, since.get(device))
     report["at_release"] = at_release(report, sha256)
     print(device, json.dumps(report), flush=True)
     return report["at_release"] and report.get("service") == "Running" and report.get("update", "ok") == "ok"

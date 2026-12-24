@@ -15,9 +15,11 @@ On each PC:
    runs through it. `--force` reinstalls it anyway.
 2. It writes `update.ps1` there and starts it in a process of its own: installing restarts the
    service that ran the command. `update.ps1` downloads this repo at `--ref` from GitHub and runs
-   its `install/install.ps1 -Version <tag>`, which keeps the PC's own settings. It takes over 4
-   minutes: the installer waits until the new pipe has proven itself, and an update that was
-   undone is reported as failed (`install/README.md`, "An update that does not work").
+   its `install/install.ps1 -Version <tag> -Sha256 <its digest>`, which keeps the PC's own
+   settings. Only `rollout.py` asks GitHub's API about the release, once for all PCs; the install
+   scripts of v0.8.20 and before take no `-Sha256`, so with such a `--ref` each PC asks too. It
+   takes over 4 minutes: the installer waits until the new pipe has proven itself, and an update that
+   was undone is reported as failed (`install/README.md`, "An update that does not work").
    Its files live in `%ProgramData%\MeshLess`, which only SYSTEM and administrators can write,
    not in SYSTEM's temporary folder, where any user can plant a file SYSTEM then runs.
 3. It waits for that process to end (a call that blocks on it) and reports with `status.ps1`,
