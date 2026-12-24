@@ -12,7 +12,7 @@ async def run_command(devices: list[str], command: str,
     """Run a PowerShell command on one or more PCs at once and wait for its output.
 
     Any script is safe to send, of any length, multi-line, with any quoting: it travels
-    as data and is parsed on the PC. It runs as a local administrator with full rights,
+    as data and is parsed on the PC. It runs as SYSTEM with full rights,
     in a session with no desktop, so nothing shows on the PC's screen.
 
     Calls are concurrent: several can run on the same PC at once, and passing many ids
