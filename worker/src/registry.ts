@@ -6,7 +6,8 @@ import type { Kept } from "./restore/copy";
  *  "uninstalled": it was uninstalled on the PC itself, at `state_at`. */
 type State = "removing" | "uninstalled";
 /** `connected_at`: when it last connected; null until it first connects.
- *  `disconnected_at`: when its last connection ended; null when the hub has not seen one end.
+ *  `disconnected_at`: when its last connection ended (one that a restart of the hub cut: when the hub
+ *  started again); null when none has.
  *  `version`: the MeshLess version it said it runs when it last connected; null if it did not say.
  *  `public_key`: its device key (enroll/sign.ts), one device's at most; null once uninstalled. */
 export type Device = {

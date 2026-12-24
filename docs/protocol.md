@@ -65,10 +65,9 @@ in such a page's frame does come from the site's own page, so no page may show i
   credentials end, so a connection made just before the stop keeps the relay at most that long.
 - `GET /api/devices`: every device: `id`, `name`, `online`, `state` (`null`, `"removing"` or
   `"uninstalled"`), `stateAt` (ISO time or `null`), `connectedAt` (when it last connected;
-  `null` when it never has), `disconnectedAt` (when its socket last closed
-  or dropped; `null` when it never has since the hub kept it, so a PC offline with
-  `disconnectedAt` earlier than `connectedAt` went away before then) and `version` (the `v` it
-  sent then, or `null`).
+  `null` when it never has), `disconnectedAt` (when its socket last closed or dropped; for one
+  that a restart of the hub cut, when the hub started again; `null` when none has) and
+  `version` (the `v` it sent when it last connected, or `null`).
 - `GET /api/events?id=<id>&before=<entry id>&limit=<n>`: the event log (see "The event log"),
   newest first: every device's, or `id`'s only; only entries older than the entry `before`, for
   the next page; `limit` 1 to 200, default 100. `400` for a bad `before` or `limit`.
@@ -184,8 +183,11 @@ A message is one JSON object: `to`, `type`, and as the type needs `session`, `sd
 `ice`, `error`. The hub keeps only those fields, sets `from` to the sender (`device:<id>` or
 `client:<uuid>`), and passes it on only from a client to a device or back. It answers a message
 it cannot pass on with `{"type": "error", "error": ...}`: `not JSON`, `bad message`, or
-`unreachable` (with `to` and `session`) when no such socket is open. A device's message to
-`"hub"` is a report for the event log, not passed on (see "The event log").
+`unreachable` (with `to` and `session`) when no such socket is open. A message to a device whose
+`disconnectedAt` is less than 15 s ago (`RETURN_SECONDS` in `worker/src/arrivals/arrivals.ts`)
+first waits, until 15 s after it, for the device to connect again: a drop, or a restart of the
+hub, takes seconds. A device's message to `"hub"` is a report for the event log, not passed on
+(see "The event log").
 
 1. The client gets `/api/ice`, opens `/ws/client` and sends `offer` to `device:<id>` with a new
    `session`, its `sdp` and that `ice` list, which the device uses too.
