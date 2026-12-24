@@ -111,7 +111,7 @@ function Test-OldSetAside([string] $Update) {
 # the old program. A script that some program holds open does not keep the PC from its old program.
 function Restore-PipeSet([string] $Update, [string] $Reason) {
     if (Test-OldSetAside $Update) {
-        Move-PipeSet "$Update\old" "$Update\new" 'Continue' 2>&1 | ForEach-Object { Write-UpdateLog "While putting the scripts back: $_" }
+        Move-PipeSet "$Update\old" "$Update\new" { Write-UpdateLog "While putting the scripts back: $($args[0])" }
     }
     try { Invoke-Checked $PipeProgram @('service', 'configure', '--config', $PipeConfig) }
     catch { Write-Warning "The service keeps the new program's registration: $_" }  # before v0.8.8

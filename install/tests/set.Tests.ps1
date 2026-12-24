@@ -56,7 +56,7 @@ Describe 'the program and its scripts' {
     It 'are the earlier ones when the installer dies <When>' -ForEach @(
         @{ When = 'before it puts the program aside'; Change = 'function Move-Item { Stop-Process -Id $PID -Force }' }
         @{ When = 'once the program is put aside'; Change = 'function Move-Item { Microsoft.PowerShell.Management\Move-Item @args; Stop-Process -Id $PID -Force }' }
-        @{ When = 'once the scripts are replaced'; Change = 'function Copy-Item { Microsoft.PowerShell.Management\Copy-Item @args; if ($args -contains $PipeHome) { Stop-Process -Id $PID -Force } }' }
+        @{ When = 'while it replaces the scripts'; Change = 'function Copy-Item { Microsoft.PowerShell.Management\Copy-Item @args; if ($args -contains $PipeHome) { Stop-Process -Id $PID -Force } }' }
         @{ When = 'once the new program is in place'; Change = 'function Invoke-Checked { Stop-Process -Id $PID -Force }' }
     ) {
         (Start-Update GOOD2 $Change).WaitForExit(60000) | Should -BeTrue

@@ -48,19 +48,24 @@ function Stop-PipeService {
 # Puts the set in $From, the program and the scripts beside it, in place, and the program that is there,
 # if any, in $To. Windows will not overwrite or delete a program that some process runs, but lets it be
 # moved. The program leaves first and comes last, so however this is cut short, a program in place has
-# its own scripts beside it. $ScriptErrors is whether a script that cannot be replaced stops this.
-function Move-PipeSet([string] $From, [string] $To, [Management.Automation.ActionPreference] $ScriptErrors = 'Stop') {
+# its own scripts beside it. $OnScriptError gets the error of each script that cannot be replaced: a
+# program that has it open denies that.
+function Move-PipeSet([string] $From, [string] $To, [scriptblock] $OnScriptError = { throw $args[0] }) {
     if (Test-Path -LiteralPath $PipeProgram) { Move-Item -LiteralPath $PipeProgram $To }
-    Remove-Item "$PipeHome\*.ps1" -Force -ErrorAction $ScriptErrors
-    Copy-Item "$From\*.ps1" $PipeHome -Force -ErrorAction $ScriptErrors
+    foreach ($script in Get-Item "$PipeHome\*.ps1") {
+        try { Remove-Item -LiteralPath $script.FullName -Force } catch { & $OnScriptError $_ }
+    }
+    foreach ($script in Get-Item "$From\*.ps1") {
+        try { Copy-Item -LiteralPath $script.FullName $PipeHome -Force } catch { & $OnScriptError $_ }
+    }
     Move-Item -LiteralPath (Join-Path $From (Split-Path $PipeProgram -Leaf)) $PipeHome
 }
 
-# Deletes the folders of updates, and what earlier releases put beside the program. One with a program
-# that a process still runs stays, for the next install (or the uninstaller, with the whole folder) to
-# delete.
+# Deletes the folders of updates, and what earlier releases put beside the program (Get-ChildItem with
+# -Include would leave the folders out). One with a program that a process still runs stays, for the
+# next install (or the uninstaller, with the whole folder) to delete.
 function Remove-PipeUpdate {
-    foreach ($left in @(Get-ChildItem "$PipeHome\*" -Include 'update.*', 'MeshLess-pipe.*.old', 'MeshLess-pipe.new')) {
+    foreach ($left in @(Get-Item "$PipeHome\*" -Include 'update.*', 'MeshLess-pipe.*.old', 'MeshLess-pipe.new')) {
         try { Remove-Item -LiteralPath $left.FullName -Recurse -Force }
         catch { Write-Warning "$($left.Name) is still in use, so it stays until the next install: $($_.Exception.Message)" }
     }
