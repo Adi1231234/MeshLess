@@ -40,10 +40,11 @@ function Invoke-Update([string] $Kind, [string] $Change) {
     $process.ExitCode
 }
 
-# Starts an update and kills its installer once the service runs the new program.
+# Starts an update and kills its installer once it waits for the check. That the service runs the new
+# program is not enough: Windows may have started it, and the installer is about to stop it.
 function Start-AbandonedUpdate([string] $Kind) {
     $installer = Start-Update $Kind
-    Wait-Until { $service = Get-PipeWin32Service; $service.Description -eq $Kind -and $service.State -eq 'Running' }
+    (Wait-InstallerWait).Dispose()
     $installer.Kill()
     (Get-PipeUpdateCheck).State | Should -Be 'Running'
 }
@@ -60,13 +61,19 @@ function Stop-UpdateCheck {
 # Starts an update and answers its installer and the event it waits for, once it waits.
 function Start-WaitingUpdate([string] $Kind) {
     $installer = Start-Update $Kind
+    $ended = Wait-InstallerWait
+    Start-Sleep -Seconds 5  # it makes the event, then sees to it that the check runs, then waits
+    $installer, $ended
+}
+
+# Waits until an update's installer has made the event it waits for, its service started, and answers it.
+function Wait-InstallerWait {
     $ended = $null
     Wait-Until {
         $check = Get-PipeUpdateCheck
         $check -and [Threading.EventWaitHandle]::TryOpenExisting("Global\$($check.Description)", [ref] $ended)
     }
-    Start-Sleep -Seconds 5  # it makes the event, then sees to it that the check runs, then waits
-    $installer, $ended
+    $ended
 }
 
 function Wait-Until([scriptblock] $Condition, [int] $Seconds = 60) {
