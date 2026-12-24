@@ -51,11 +51,12 @@ Then change the SSH key:
 2. For PCs added from now on, put the whole line of `~/.MeshLess/id_ed25519.pub` in the secret
    `ADMIN_KEY`, as in step 3 above. It replaces all the keys there: with several, put one in each
    line, without the lost one. Installers then carry only these **(rehearsed)**.
-3. On the PCs that are already there: `tools/keys/` (its README), with `--dry-run --all`, then
-   `--all`. It puts the new key in, signs in with it, and only then removes the others, one PC at a
-   time. Restarting MeshLess on each PC also cuts what is still open there. Run it again for the PCs
-   that were offline. Running the installer again is not enough: it never removes a key. (Rehearsed in
-   CI against a local hub, not on the real PCs.)
+3. On the PCs that are already there: `tools/keys/` (its README). `--dry-run --all` lists each PC's
+   keys; name the lost one with `--remove`, in a dry run first. It puts the new key in, signs in with
+   it, and only then removes the lost one, one PC at a time; any other key stays.
+   Restarting MeshLess on each PC also cuts what is still open there. Run it again for the PCs that
+   were offline. Running the installer again is not enough: it never removes a key. (Rehearsed in CI
+   against a local hub, not on the real PCs.)
 
 Backup hardware key: planned, none yet.
 

@@ -9,10 +9,12 @@ from types import SimpleNamespace
 import httpx2
 import pytest
 import replace_key
+from public_key import blob, fingerprint
+from test_public_key import key
 
 from meshless_mcp import in_turn
 
-NEW, OLD = "ssh-ed25519 new", "ssh-ed25519 old"
+NEW, LOST, BACKUP = key("new"), key("lost", "laptop"), key("backup", "yubikey", "sk-ssh-ed25519@openssh.com")
 
 
 class PC:
@@ -30,21 +32,25 @@ class PC:
         if line.startswith("[void]{"):
             self.did.append("looked")
             return
-        key, only = re.search(r"-Key '([^']+)'( -Only)?", line).groups()
-        self.did.append("only" if only else "add")
-        self.keys = [key] if only else [*self.keys, key]
+        added, _, removed = re.search(r"-Key '([^']+)'( -Remove '(.+)')?", line).groups()
+        self.did.append("remove" if removed else "set")
+        self.keys = [k for k in self.keys if blob(k) != removed]
+        self.keys += [added] if added not in self.keys else []
 
 
-def replace(monkeypatch, pcs: dict[str, PC], *options: str) -> int:
+def replace(monkeypatch, pcs: dict[str, PC], *options: str, remove: str = LOST) -> int:
     async def run(device, _command, _timeout):
         pc = pcs[device]
         if not pc.signs_in():
             return {"complete": False, "result": "Permission denied", "exit_code": None}
         pc.did.append("signed in")
-        return {"complete": True, "result": json.dumps({"keys": pc.keys, "applied": True}), "exit_code": 0}
+        return {"complete": True, "result": json.dumps({"applied": True}), "exit_code": 0}
 
     async def typed(device, line):
         pcs[device].typed(line)
+
+    async def admin_keys(device):
+        return list(pcs[device].keys)
 
     async def devices():
         return [{"id": i, "online": pc.online, "state": None, "connectedAt": "t0"} for i, pc in pcs.items()]
@@ -53,59 +59,77 @@ def replace(monkeypatch, pcs: dict[str, PC], *options: str) -> int:
         assert since == "t0"
         return "t1" if pcs[device].returns else None
 
-    fakes = {"run": run, "typed": typed, "public_key": lambda: NEW, "config": lambda: SimpleNamespace(key="key")}
+    fakes = {"run": run, "typed": typed, "admin_keys": admin_keys, "own_key": lambda: NEW,
+             "config": lambda: SimpleNamespace(key="key")}
     for name, fake in fakes.items():
         monkeypatch.setattr(replace_key, name, fake)
     monkeypatch.setattr(in_turn.hub, "devices", devices)
     monkeypatch.setattr(in_turn.hub, "connected", connected)
-    monkeypatch.setattr(sys, "argv", ["replace_key.py", "--all", *options])
+    named = ["--remove", fingerprint(remove)] if remove else []
+    monkeypatch.setattr(sys, "argv", ["replace_key.py", "--all", *named, *options])
     return asyncio.run(replace_key.main())
 
 
-def test_the_old_key_goes_only_after_a_sign_in_with_the_new_one(monkeypatch):
-    pcs = {"pc-1": PC(OLD), "pc-2": PC(OLD, NEW)}
+def test_only_the_named_key_goes_and_only_after_a_sign_in_with_the_new_one(monkeypatch, capsys):
+    pcs = {"pc-1": PC(LOST, BACKUP), "pc-2": PC(LOST, BACKUP, NEW)}
     assert replace(monkeypatch, pcs) == 0
-    assert pcs["pc-1"].did == ["add", "signed in", "only", "signed in"]
-    assert pcs["pc-2"].did == ["signed in", "only", "signed in"]
-    assert pcs["pc-1"].keys == pcs["pc-2"].keys == [NEW]
+    assert pcs["pc-1"].did == ["set", "signed in", "remove", "signed in"]
+    assert pcs["pc-2"].did == ["signed in", "remove", "signed in"]
+    assert pcs["pc-1"].keys == pcs["pc-2"].keys == [BACKUP, NEW]
+    assert f"pc-1: {fingerprint(BACKUP)} sk-ssh-ed25519@openssh.com (yubikey): stays" in capsys.readouterr().out
 
 
 def test_a_new_key_that_does_not_sign_in_leaves_the_old_one_and_the_next_pcs_alone(monkeypatch, capsys):
-    pcs = {"pc-1": PC(OLD, refuses=True), "pc-2": PC(OLD)}
+    pcs = {"pc-1": PC(LOST, refuses=True), "pc-2": PC(LOST)}
     assert replace(monkeypatch, pcs) == 1
-    assert pcs["pc-1"].keys == [OLD, NEW] and pcs["pc-2"].did == []
+    assert pcs["pc-1"].keys == [LOST, NEW] and pcs["pc-2"].did == []
     out = capsys.readouterr().out
-    assert "does not sign in" in out and out.endswith("not done: pc-1, pc-2\n")
+    assert "yet it does not sign in" in out and out.endswith("not done: pc-1, pc-2\n")
 
 
 def test_a_pc_that_does_not_come_back_stops_the_tool_with_its_old_key_kept(monkeypatch, capsys):
-    pcs = {"pc-1": PC(OLD, returns=False), "pc-2": PC(OLD)}
+    pcs = {"pc-1": PC(LOST, returns=False), "pc-2": PC(LOST)}
     assert replace(monkeypatch, pcs) == 1
-    assert OLD in pcs["pc-1"].keys and pcs["pc-2"].did == []
+    assert LOST in pcs["pc-1"].keys and pcs["pc-2"].did == []
     assert "did not connect to the hub again" in capsys.readouterr().out
 
 
 def test_a_second_run_does_the_pc_that_was_offline_and_harms_none(monkeypatch, capsys):
-    pcs = {"pc-1": PC(OLD), "pc-2": PC(OLD, online=False)}
+    pcs = {"pc-1": PC(LOST), "pc-2": PC(LOST, online=False)}
     assert replace(monkeypatch, pcs) == 1
     assert "offline, not done: pc-2" in capsys.readouterr().out
     pcs["pc-2"].online = True
     assert replace(monkeypatch, pcs) == 0
     assert pcs["pc-1"].keys == pcs["pc-2"].keys == [NEW]
+    assert "pc-1: the key to remove is not there" in capsys.readouterr().out
 
 
-def test_a_dry_run_changes_nothing_and_names_what_would_go(monkeypatch, capsys):
-    pcs = {"pc-1": PC(OLD), "pc-2": PC(OLD, NEW)}
+def test_a_dry_run_changes_nothing_and_names_every_key_though_the_new_one_does_not_sign_in(monkeypatch, capsys):
+    pcs = {"pc-1": PC(LOST, BACKUP)}
     assert replace(monkeypatch, pcs, "--dry-run") == 0
-    assert (pcs["pc-1"].keys, pcs["pc-2"].keys) == ([OLD], [OLD, NEW])
-    assert (pcs["pc-1"].did, pcs["pc-2"].did) == (["looked"], ["signed in", "looked"])
-    out = capsys.readouterr().out
-    assert "pc-1: would add the key" in out and f'remove ["{OLD}"]' in out
+    assert (pcs["pc-1"].keys, pcs["pc-1"].did) == ([LOST, BACKUP], ["looked"])
+    assert capsys.readouterr().out.splitlines()[1:] == [
+        f"pc-1: {fingerprint(LOST)} ssh-ed25519 (laptop): goes",
+        f"pc-1: {fingerprint(BACKUP)} sk-ssh-ed25519@openssh.com (yubikey): stays",
+        f"pc-1: {fingerprint(NEW)} ssh-ed25519 (no comment) of this computer: is added",
+        "pc-1: this computer's key does not sign in: Permission denied",
+        "pc-1: would add this computer's key, sign in with it, and only then remove the one that goes "
+        "and restart the service"]
+
+
+def test_without_a_named_key_a_dry_run_lists_the_keys_and_a_real_run_ends_at_once(monkeypatch, capsys):
+    pcs = {"pc-1": PC(LOST, NEW)}
+    assert replace(monkeypatch, pcs, "--dry-run", remove="") == 0
+    assert "(laptop): stays" in capsys.readouterr().out
+    for refused in "", NEW:  # none, and this computer's own
+        with pytest.raises(SystemExit):
+            replace(monkeypatch, pcs, remove=refused)
+    assert pcs["pc-1"].keys == [LOST, NEW]
 
 
 @pytest.mark.parametrize("error", [ConnectionError("could not reach pc-1"), httpx2.ConnectError("no hub")])
 def test_an_error_on_a_pc_is_its_report_and_ends_the_tool(monkeypatch, capsys, error):
-    pcs = {"pc-1": PC(OLD), "pc-2": PC(OLD)}
+    pcs = {"pc-1": PC(LOST), "pc-2": PC(LOST)}
 
     def fails(_line):
         raise error
