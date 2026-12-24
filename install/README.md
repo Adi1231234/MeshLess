@@ -77,7 +77,9 @@ code-signed.
   start type, recovery, description, dependencies, in place, the service is never deleted) and the
   service starts it. A change to the registration (`pipe/internal/svc`) so reaches every PC on its
   next update. An update that does not work is undone (below). The folder is deleted at the end, or,
-  while a process still runs a program in it, by the next install. Releases before v0.8.8 have no
+  while a process still runs a program in it, by the next install. The service is stopped before the
+  move and again after it, since Windows may start a program that crashed less than 5 s ago again in
+  between (`docs/findings.md`). Releases before v0.8.8 have no
   `service configure`: to go back to one, run that release's own installer (`tools/rollout/` with
   `--version`).
 - `watch.ps1`: judges the new program of an update, whether it crashes and whether it reaches the

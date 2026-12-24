@@ -16,16 +16,10 @@ function Test-PipeServiceDeleting {
 # started again, so stopping it loses nothing. When it is still there, a program holds it.
 function Complete-PipeServiceDeletion {
     if (-not (Test-PipeServiceDeleting)) { return }
-    Stop-DeletingPipeService
+    Stop-PipeService
     if (Get-Service $PipeService -ErrorAction SilentlyContinue) {
         throw "Windows is deleting the $PipeService service but cannot finish while another program has it open. Close the Services window (services.msc) and any other program that shows Windows services, or restart the PC, then run this again."
     }
-}
-
-# Stops the service marked for deletion. Stop-Service fails when the service is deleted the moment it
-# stops, before it sees it stopped.
-function Stop-DeletingPipeService {
-    try { Stop-Service $PipeService } catch { if (Get-Service $PipeService -ErrorAction SilentlyContinue) { throw } }
 }
 
 # Registers the service for the new set of $Update, put in place first, and starts it.
@@ -38,11 +32,30 @@ function Add-PipeService([string] $Update) {
 # Stops the service and waits for its process to end: Windows reports a service stopped a moment
 # before its process has ended (docs/findings.md), and the program that starts next should not
 # run beside the one still closing its connections. Only the service's own process: a screen
-# helper or a `forward` still running the old program does not stop the update.
+# helper or a `forward` still running the old program does not stop the update. Windows refuses a stop
+# while the service starts, so that ends first. Stop-Service looks every 250 ms and fails when it never
+# saw the service stopped: one marked for deletion is gone the moment it stops, and one that crashed less
+# than 5 s ago Windows starts again even now. So it failed only when the same process still runs the
+# service. Windows may so have started the program in place again when this returns.
 function Stop-PipeService {
-    $servicePid = (Get-CimInstance Win32_Service -Filter "Name = '$PipeService'").ProcessId
-    Stop-Service $PipeService
+    $service = Get-Service $PipeService -ErrorAction SilentlyContinue
+    if ($service.Status -eq 'StartPending') {
+        try { $service.WaitForStatus('Running', '00:00:30') }
+        catch [ServiceProcess.TimeoutException] { Write-Warning "The $PipeService service did not start within 30 s." }
+    }
+    $servicePid = Get-PipeServicePid
+    try { Stop-Service $PipeService }
+    catch { if ($servicePid -and (Get-PipeServicePid) -eq $servicePid) { throw } }
     if ($servicePid) { Wait-ProcessEnd $servicePid }
+}
+
+# The process that runs the service: 0 when it is stopped, nothing when there is no service.
+function Get-PipeServicePid { (Get-CimInstance Win32_Service -Filter "Name = '$PipeService'").ProcessId }
+
+# Has the service run the program now in place, also when Windows started the one before it meanwhile.
+function Restart-PipeService {
+    Stop-PipeService
+    Start-Service $PipeService
 }
 
 # Puts the set in $From, the program and the scripts beside it, in place, and the program that is there,
@@ -79,7 +92,7 @@ function Remove-PipeService {
     if (-not (Test-PipeServiceDeleting)) {
         Invoke-Checked $PipeProgram @('service', 'uninstall', '--config', $PipeConfig)
     }
-    Stop-DeletingPipeService
+    Stop-PipeService
     Wait-PipeProgramFree
 }
 

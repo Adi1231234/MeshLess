@@ -17,29 +17,34 @@ function Install-First {
     $LASTEXITCODE | Should -Be 0
 }
 
-# Starts an update to a kind of program, as install.ps1 does it but with a short check. $Change is
-# PowerShell run once the install scripts are loaded, to put a function in the place of another.
-function Start-Update([string] $Kind, [string] $Change) {
+# Starts Windows PowerShell on $Command, with the install scripts loaded.
+function Start-WithScript([string] $Command) {
     $load = ('lib', 'pipe', 'service', 'swap', 'watch' | ForEach-Object { ". '$install\$_.ps1'" }) -join '; '
-    $command = "`$ErrorActionPreference = 'Stop'; $load; `$UpdateCheckSeconds = 25; $Change; Install-MeshLessPipe -PipeExe '$TestDrive\$Kind.exe'"
-    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes("`$ErrorActionPreference = 'Stop'; $load; $Command"))
     $process = Start-Process powershell.exe "-NoProfile -ExecutionPolicy Bypass -EncodedCommand $encoded" -PassThru -NoNewWindow
     [void]$process.Handle  # without it the exit code is lost
     $process
 }
 
+# Starts an update to a kind of program, as install.ps1 does it but with a short check. $Change is
+# PowerShell run first, to put a function in the place of another.
+function Start-Update([string] $Kind, [string] $Change) {
+    Start-WithScript "`$UpdateCheckSeconds = 25; $Change; Install-MeshLessPipe -PipeExe '$TestDrive\$Kind.exe'"
+}
+
 # An update from start to end. The event that tells its installer the check has ended must reach it:
 # without that the installer would wait 25 + 90 s.
-function Invoke-Update([string] $Kind) {
-    $process = Start-Update $Kind
+function Invoke-Update([string] $Kind, [string] $Change) {
+    $process = Start-Update $Kind $Change
     $process.WaitForExit(90000) | Should -BeTrue
     $process.ExitCode
 }
 
-# Starts an update and kills its installer once the service runs the new program.
+# Starts an update and kills its installer once it waits for the check. That the service runs the new
+# program is not enough: Windows may have started it, and the installer is about to stop it.
 function Start-AbandonedUpdate([string] $Kind) {
     $installer = Start-Update $Kind
-    Wait-Until { $service = Get-PipeWin32Service; $service.Description -eq $Kind -and $service.State -eq 'Running' }
+    (Wait-InstallerWait).Dispose()
     $installer.Kill()
     (Get-PipeUpdateCheck).State | Should -Be 'Running'
 }
@@ -56,13 +61,19 @@ function Stop-UpdateCheck {
 # Starts an update and answers its installer and the event it waits for, once it waits.
 function Start-WaitingUpdate([string] $Kind) {
     $installer = Start-Update $Kind
+    $ended = Wait-InstallerWait
+    Start-Sleep -Seconds 5  # it makes the event, then sees to it that the check runs, then waits
+    $installer, $ended
+}
+
+# Waits until an update's installer has made the event it waits for, its service started, and answers it.
+function Wait-InstallerWait {
     $ended = $null
     Wait-Until {
         $check = Get-PipeUpdateCheck
         $check -and [Threading.EventWaitHandle]::TryOpenExisting("Global\$($check.Description)", [ref] $ended)
     }
-    Start-Sleep -Seconds 5  # it makes the event, then sees to it that the check runs, then waits
-    $installer, $ended
+    $ended
 }
 
 function Wait-Until([scriptblock] $Condition, [int] $Seconds = 60) {
