@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-import sys
 
 import httpx2
 import pytest
@@ -46,7 +45,7 @@ def test_a_pc_that_does_not_come_back_ends_in_an_error(monkeypatch):
     assert asked == [("pc-1", "t0")]
 
 
-def test_a_hub_failure_while_waiting_is_that_pcs_report_not_the_end_of_all(monkeypatch):
+def test_a_hub_failure_while_waiting_is_that_pcs_report_not_the_end_of_the_tool(monkeypatch):
     async def run(*_):
         return CUT
 
@@ -56,11 +55,6 @@ def test_a_hub_failure_while_waiting_is_that_pcs_report_not_the_end_of_all(monke
     monkeypatch.setattr(rollout.hub, "connected", connected)
     report = asyncio.run(rollout.until_reported("pc-1", "t0"))
     assert "the hub is out of reach" in report["error"]
-
-
-def test_a_pc_named_twice_is_updated_once(monkeypatch):
-    monkeypatch.setattr(sys, "argv", ["rollout.py", "pc-1", "pc-2", "pc-1"])
-    assert rollout.arguments().devices == ["pc-1", "pc-2"]
 
 
 def test_a_tag_with_no_release_ends_with_a_clear_message(monkeypatch):

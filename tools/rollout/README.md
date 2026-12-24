@@ -3,7 +3,11 @@
 `rollout.py` updates PCs through MeshLess itself, with the MCP's own client code
 (`meshless_mcp.run`), so it needs nothing on the PC beyond MeshLess.
 
-On each PC, at once:
+One PC at a time (`meshless_mcp/in_turn.py`), up to the first that does not end well: what is wrong
+there would likely be wrong on the next one too. The last lines name the PCs not done, and those
+that were offline when it started. Run it again for them: a PC that is done is left alone.
+
+On each PC:
 
 1. It reports the PC first (`status.ps1`, below). A PC that already runs the release (its
    SHA-256 is the one GitHub published) with its service running is left alone and reported
@@ -29,20 +33,21 @@ A PC whose pipe is older than v0.8.12 may be reported `"update": null` though th
 such a pipe leaves a cut command running (`docs/protocol.md`), and the stranded wait, ending with
 the update, reads and removes its result first. Its `version` and `sha256` are still true.
 
-`--dry-run` only reports and changes nothing. The exit code is 1 unless every PC runs the release
-and no update failed. When GitHub published no SHA-256 for the release, no PC counts as running
-it (`at_release` is false), and the installer refuses to install it. `github.py` finds the
-release as `install/release.ps1` does.
+`--dry-run` only reports, on every PC, and changes nothing. The exit code is 1 unless every PC
+runs the release and no update failed. When GitHub published no SHA-256 for the release, no PC
+counts as running it (`at_release` is false), and the installer refuses to install it.
+`github.py` finds the release as `install/release.ps1` does.
 
 ## Run
 
 From `mcp/`, with the MCP's environment (`MESHLESS_HUB` and the rest, see `mcp/README.md`):
 
 ```
-uv run python ../tools/rollout/rollout.py --dry-run pc-1 pc-2
-uv run python ../tools/rollout/rollout.py pc-1 pc-2
+uv run python ../tools/rollout/rollout.py --dry-run --all
+uv run python ../tools/rollout/rollout.py --all
 ```
 
+`--all` is every PC on the hub's list, so none is forgotten; or give ids: `pc-1 pc-2`.
 `--version` (default the latest release) is the pipe to install, the same tag on every PC.
 `--ref` (default `main`) is the branch, tag or commit whose `install/` runs; it must have
 `install.ps1 -Version`, added after v0.8.4: an older tag fails at once with "A parameter cannot
@@ -51,4 +56,5 @@ PC from their branch before merging them: `--ref my-branch pc-1`.
 
 ## Test
 
-`test_rollout.py` runs with the MCP's tests (`uv run pytest` from `mcp/`).
+`test_rollout.py`, `test_current.py` and `mcp/tests/test_in_turn.py` run with the MCP's
+tests (`uv run pytest` from `mcp/`).

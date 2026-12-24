@@ -10,8 +10,9 @@ import rollout
 SHA = "ab" * 32
 
 
-def rolled_out(monkeypatch, argv: list[str], statuses: dict, digest: str | None = SHA) -> tuple[int, list]:
-    """main() over PCs that report `statuses`: its exit code and the PCs it updated."""
+def rolled_out(monkeypatch, argv: list[str], statuses: dict, digest: str | None = SHA,
+               ends: str = "ok") -> tuple[int, list]:
+    """main() over online PCs that report `statuses`: its exit code and the PCs it updated."""
     updated = []
 
     async def release(_version):
@@ -22,16 +23,13 @@ def rolled_out(monkeypatch, argv: list[str], statuses: dict, digest: str | None 
 
     async def update(device, *_):
         updated.append(device)
-        return {"sha256": SHA, "service": "Running", "update": "ok"}
+        return {"sha256": SHA, "service": "Running", "update": ends}
 
     async def devices():
-        return [{"id": d, "connectedAt": "t0"} for d in statuses]
-
-    async def close_all():
-        pass
+        return [{"id": d, "connectedAt": "t0", "online": True, "state": None} for d in statuses]
 
     monkeypatch.setattr(sys, "argv", ["rollout.py", *argv])
-    for name, fake in {"release": release, "run": run, "update": update, "close_all": close_all}.items():
+    for name, fake in {"release": release, "run": run, "update": update}.items():
         monkeypatch.setattr(rollout, name, fake)
     monkeypatch.setattr(rollout.hub, "devices", devices)
     code = asyncio.run(rollout.main())
@@ -57,3 +55,10 @@ def test_with_no_published_sha256_nothing_counts_as_at_the_release(monkeypatch, 
     code, _ = rolled_out(monkeypatch, ["--dry-run", "pc-1"], statuses, digest=None)
     assert '"at_release": false' in capsys.readouterr().out
     assert code == 1
+
+
+def test_all_updates_every_pc_up_to_the_first_whose_update_fails(monkeypatch, capsys):
+    statuses = {"pc-1": {"sha256": "cd", "service": "Running"}, "pc-2": {"sha256": "cd", "service": "Running"}}
+    assert rolled_out(monkeypatch, ["--all"], statuses) == (0, ["pc-1", "pc-2"])
+    assert rolled_out(monkeypatch, ["--all"], statuses, ends="failed: no disk space") == (1, ["pc-1"])
+    assert capsys.readouterr().out.endswith("\nnot done: pc-1, pc-2\n")
