@@ -56,8 +56,8 @@ Describe 'the installer from the site' {
 $Hub = 'https://hub.example'
 $AdminKey = @('ssh-ed25519 AAAA one', 'ssh-ed25519 BBBB two')
 $InstallFiles = [ordered]@{
-    'install.ps1' = 'param($Hub, $AdminKey); Set-Content "$env:TEST_DESK\folder.txt" $PSScriptRoot; while (-not (Test-Path "$env:TEST_DESK\go.txt")) { Start-Sleep -Milliseconds 200 }; . "$PSScriptRoot\lib.ps1"'
-    'lib.ps1' = 'if (Test-Path "$env:TEST_DESK\fail.txt") { throw "no" }; Set-Content "$env:TEST_DESK\ran.txt" "$Hub $($AdminKey.Count)"'
+    'install.ps1' = 'param($Hub, $AdminKey, $Version, $Sha256); Set-Content "$env:TEST_DESK\folder.txt" $PSScriptRoot; while (-not (Test-Path "$env:TEST_DESK\go.txt")) { Start-Sleep -Milliseconds 200 }; . "$PSScriptRoot\lib.ps1"'
+    'lib.ps1' = 'if (Test-Path "$env:TEST_DESK\fail.txt") { throw "no" }; Set-Content "$env:TEST_DESK\ran.txt" "$Hub $($AdminKey.Count) [$Version] [$Sha256]"'
 }
 function Start-Process { $args[-1] | Set-Content "$env:TEST_DESK\asked.txt" }
 '@
@@ -71,9 +71,17 @@ function Start-Process { $args[-1] | Set-Content "$env:TEST_DESK\asked.txt" }
     It 'installs, and leaves no file behind' {
         $process = Start-Installer
         Wait-Installer $process | Should -Be 0
-        Get-Content "$env:TEST_DESK\ran.txt" | Should -Be 'https://hub.example 2'
+        Get-Content "$env:TEST_DESK\ran.txt" | Should -Be 'https://hub.example 2 [] []'
         Get-Content "$env:TEST_DESK\folder.txt" | Should -Not -Exist
         Get-ChildItem $env:TEST_DESK -Recurse -Filter *.ps1 | Should -BeNullOrEmpty
+    }
+
+    It 'installs the release the hub names, by its SHA-256' {
+        $setup = "$env:TEST_DESK\MeshLess-setup.ps1"
+        "`$PipeVersion = 'v1.2.3'`n`$PipeSha256 = 'abc'`n$(Get-Content $setup -Raw)" | Set-Content $setup -Encoding utf8BOM
+        $process = Start-Installer
+        Wait-Installer $process | Should -Be 0
+        Get-Content "$env:TEST_DESK\ran.txt" | Should -Be 'https://hub.example 2 [v1.2.3] [abc]'
     }
 
     It 'keeps the file, and only that, after a failure' {
