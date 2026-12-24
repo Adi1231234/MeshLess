@@ -56,11 +56,12 @@ Describe 'Save-ReleasePipe' {
 
 Describe 'the update a rollout starts on a PC' {
     BeforeEach {
-        $script:work = "$TestDrive\$([guid]::NewGuid())"
-        New-Item -ItemType Directory "$work\repo\install" | Out-Null
-        Copy-Item "$install\..\tools\rollout\update.ps1" $work
+        $script:folder = "$TestDrive\$([guid]::NewGuid())"
+        New-Item -ItemType Directory "$folder\repo\install" | Out-Null
+        Copy-Item "$install\..\tools\rollout\update.ps1" $folder
+        # Not $work, which update.ps1, the caller of this, has too.
         Mock curl.exe {
-            Compress-Archive "$work\repo" $args[$args.IndexOf('-o') + 1]
+            Compress-Archive "$folder\repo" $args[$args.IndexOf('-o') + 1]
             $global:LASTEXITCODE = 0
         }
     }
@@ -69,9 +70,9 @@ Describe 'the update a rollout starts on a PC' {
         @{ Name = 'install.ps1'; Script = 'param($Version, $Sha256)'; Given = 'v1.2.3 abc' }
         @{ Name = 'one from before it took a SHA-256, the tag alone'; Script = 'param($Version)'; Given = 'v1.2.3 ' }
     ) {
-        Set-Content "$work\repo\install\install.ps1" "$Script; Set-Content '$work\given.txt' `"`$Version `$Sha256`""
-        & "$work\update.ps1" -Repo a/b -Ref v1 -Version v1.2.3 -Sha256 abc -Result "$work\result.txt"
-        Get-Content "$work\result.txt" | Should -Be 'ok'
-        Get-Content "$work\given.txt" | Should -Be $Given
+        Set-Content "$folder\repo\install\install.ps1" "$Script; Set-Content '$folder\given.txt' `"`$Version `$Sha256`""
+        & "$folder\update.ps1" -Repo a/b -Ref v1 -Version v1.2.3 -Sha256 abc -Result "$folder\result.txt"
+        Get-Content "$folder\result.txt" | Should -Be 'ok'
+        Get-Content "$folder\given.txt" | Should -Be $Given
     }
 }
