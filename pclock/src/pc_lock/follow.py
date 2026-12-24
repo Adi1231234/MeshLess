@@ -22,22 +22,24 @@ class Runs(Protocol):
 
 
 async def follow(system: str, runs: Runs) -> None:
-    """Goes on until it is cancelled. One per system."""
-    await surely(ending.wake_all)
+    """Goes on until it is cancelled. Of all who follow a system, in any process, one does the work;
+    the next one takes it over when that one ends or is killed, so that no change is lost with it."""
     tasks: dict[Work, asyncio.Task[bool]] = {}
-    with win.event(system) as changed:
-        try:
-            while True:
-                wanted = await asyncio.to_thread(look.work, system)
-                for work in [work for work, task in tasks.items() if work not in wanted or _failed(task)]:
-                    tasks.pop(work).cancel()
-                for work in wanted - tasks.keys():
-                    tasks[work] = asyncio.create_task(_do(work, runs))
-                await win.any_set(changed)
-        finally:
-            for task in tasks.values():
-                task.cancel()
-            await asyncio.gather(*tasks.values(), return_exceptions=True)
+    async with win.only_one(system):
+        await surely(ending.wake_all)
+        with win.event(system) as changed:
+            try:
+                while True:
+                    wanted = await asyncio.to_thread(look.work, system)
+                    for work in [work for work, task in tasks.items() if work not in wanted or _failed(task)]:
+                        tasks.pop(work).cancel()
+                    for work in wanted - tasks.keys():
+                        tasks[work] = asyncio.create_task(_do(work, runs))
+                    await win.any_set(changed)
+            finally:
+                for task in tasks.values():
+                    task.cancel()
+                await asyncio.gather(*tasks.values(), return_exceptions=True)
 
 
 def _failed(task: asyncio.Task[bool]) -> bool:

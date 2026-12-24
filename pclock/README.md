@@ -75,9 +75,11 @@ return {**reply, **turn.note()}              # {"beside": [...], "running": None
   called. Progress must rise, so a server that reports its own should call `caller_of` once, at the
   start of the tool, and count from there too.
 
-**3. Follows what is left running.** One task for as long as the server lives, and one per system in
-a process. It takes up what another process of this system left. It ends only with an error, so
-the server must not ignore its end: without it, nobody asks the PCs about this server's runs.
+**3. Follows what is left running.** One task for as long as the server lives. It ends only
+with an error, so the server must not ignore its end: without it, nobody asks the PCs about this
+server's runs. Any number of processes may follow one system: one of them does the work for all,
+and when it ends or is killed the next one takes it over. So a script can follow too, for as long as
+it runs, and does not depend on a server.
 
 ```python
 class Runs:

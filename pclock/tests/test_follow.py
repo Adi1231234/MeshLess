@@ -100,6 +100,17 @@ async def test_a_new_server_takes_up_the_calls_of_a_killed_one(monkeypatch):
         assert pcs.stopped == []
 
 
+async def test_what_a_killed_server_followed_is_taken_up_by_the_one_beside_it():
+    await leaves("a")
+    with other("follow") as first:
+        assert await said(first) == "a"
+        async with server() as pcs:
+            await leaves("b")
+            assert await said(first) == "b"  # one of them has all the work
+            first.kill()
+            await until(lambda: sorted(pcs.asked) == ["a", "b"])
+
+
 async def test_a_pc_that_could_not_be_asked_is_asked_again_when_someone_waits():
     async with server() as pcs:
         pcs.unreachable = True
