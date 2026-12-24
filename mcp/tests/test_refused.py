@@ -1,4 +1,4 @@
-"""A PC that refuses a command says why and closes the channel without waiting for input
+"""A PC that refuses a command may say why and close the channel without waiting for input
 (docs/protocol.md), so its close may come before the call has sent anything. The PC is an SSH
 server here, and the call goes on only once the close came."""
 
