@@ -26,15 +26,19 @@ Do this from another computer, in this order **(not rehearsed, but for what is m
    (My Profile, API Tokens). First, because whoever holds it can undo step 3.
 3. The hub's client token: Workers, `meshless-hub`, Settings, Variables and Secrets, put a new long
    random `CLIENT_TOKEN` (or `npx wrangler secret put CLIENT_TOKEN`). With the old one nobody
-   gets in any more; the PCs and the site need nothing **(rehearsed)**. What is open stays: step 6.
+   gets in any more; the PCs and the site need nothing **(rehearsed)**. Then look at the site's log
+   for a new "The server started" with a **new** version, up to 5 minutes later: there the hub also
+   ends every connection to itself that the old token opened. Until then these go on, and a new one
+   with the new token may be refused. Connections to the PCs stay: step 6.
 4. Zero Trust: revoke your user's sessions, so the laptop's site cookie stops working.
 5. GitHub: end the laptop's session, its tokens and keys. New PCs install what this repo releases.
-6. Cut what is already open. A connection to a PC goes on without the hub: restart each PC, from
-   the site or by someone there, to cut it now; replacing the SSH key, below, cuts it too. A
-   connection to the **hub** also outlives steps 3 and 4, because the token and the sign-in are
-   checked only when it opens, and it can start new ones to every PC. A new secret or a deploy does
-   not close it. It is gone once the log has a new "The server started" with the **same** version as
-   the one before it: then cut the connections to the PCs once more, in either way.
+6. Cut what is already open, after the new "The server started" of step 3. A connection to a PC
+   goes on without the hub, so no new token ends it: restart each PC, from the site or by someone
+   there, to cut it now; replacing the SSH key, below, restarts MeshLess there, which cuts it too.
+   A connection to the **hub** opened with the laptop's site sign-in also outlives step 4, because the
+   sign-in is checked only when it opens, and it can start new ones to every PC. A new secret or a
+   deploy does not close it. It is gone once the log has a "The server started" with the **same**
+   version as the one before it: then cut the connections to the PCs once more, in either way.
 7. On the site, look at the log for what was done (`mcp` is the client token), at the list for PCs
    you do not know and at requests to join. Remove or reject them. A PC on which something was run
    may hold more than the log shows.

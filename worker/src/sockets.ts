@@ -7,9 +7,10 @@ export const CLIENT = "client:";
 export const WATCH = "watch";
 export const ENROLL = "enroll:";
 
-/** What the hub notes on a socket: who opened a client's (actor.ts); that the hub itself ended a
- *  device's, so its close is not taken as the device going away. */
-export type Note = { actor?: string | null; ended?: boolean };
+/** What the hub notes on a socket: who opened a client's or a watcher's (actor.ts) and, for the MCP,
+ *  the SHA-256 of the client token it used (clients.ts); that the hub itself ended a device's, so its
+ *  close is not taken as the device going away. */
+export type Note = { actor?: string | null; token?: string; ended?: boolean };
 
 export class Sockets {
   constructor(private ctx: DurableObjectState) {}
@@ -24,8 +25,13 @@ export class Sockets {
 
   // A socket the hub has closed is listed until its peer answers the close, which a peer whose
   // connection died never does; sending on it throws. Only an open socket is anyone's.
-  open(tag: string): WebSocket[] {
+  open(tag?: string): WebSocket[] {
     return this.ctx.getWebSockets(tag).filter((ws) => ws.readyState === WebSocket.OPEN);
+  }
+
+  /** The open sockets of clients and watchers. */
+  clients(): WebSocket[] {
+    return this.open().filter((ws) => this.tag(ws).startsWith(CLIENT) || this.tag(ws) === WATCH);
   }
 
   /** Whether the runtime lists a socket of `tag`, open or closing. */
