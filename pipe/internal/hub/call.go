@@ -6,7 +6,13 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+
+	"github.com/gorilla/websocket"
 )
+
+// client gives a hub that takes a request and never answers up after as long as Dial's own
+// handshake: the service's context has no deadline, so it would wait for good.
+var client = http.Client{Timeout: websocket.DefaultDialer.HandshakeTimeout}
 
 // endpoint is path on the hub whose base URL is base, written with or without a trailing slash.
 func endpoint(base, path string) string { return strings.TrimRight(base, "/") + path }
@@ -28,7 +34,7 @@ func Call(ctx context.Context, method, base, path string, auth Auth, out any) er
 			return err
 		}
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}
