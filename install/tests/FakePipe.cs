@@ -2,7 +2,8 @@
 // and a real Windows service. Built once per kind, chosen with a compiler symbol:
 //   GOOD, GOOD2  reach the hub, unless a file "hub-down" lies beside the config
 //   MUTE         runs and never reaches the hub
-//   CRASH        reaches the hub and dies 8 s later
+//   CRASH        reaches the hub and dies 8 s later, and from then on dies each time it starts
+//   CRASHGONE    as CRASH, but from then on ends before it answers Windows
 //   NOSTART      ends before it answers Windows
 using System;
 using System.Diagnostics;
@@ -19,11 +20,14 @@ class FakePipe : ServiceBase {
     const string Kind = "MUTE";
 #elif CRASH
     const string Kind = "CRASH";
+#elif CRASHGONE
+    const string Kind = "CRASHGONE";
 #elif NOSTART
     const string Kind = "NOSTART";
 #endif
     const string Service = "MeshLess-pipe";
     static string data;
+    static bool Crashed { get { return File.Exists(Path.Combine(data, "crashed")); } }
 
     static int Main(string[] args) {
         data = Path.GetDirectoryName(args[args.Length - 1]);
@@ -38,7 +42,7 @@ class FakePipe : ServiceBase {
                 File.WriteAllText(Environment.GetEnvironmentVariable("FAKE_PIPE_REPORT"), Kind);
                 return 0;
             case "run":
-                if (Kind != "NOSTART") Run(new FakePipe());
+                if (Kind != "NOSTART" && !(Kind == "CRASHGONE" && Crashed)) Run(new FakePipe());
                 return 0;
         }
         return 2;
@@ -57,6 +61,7 @@ class FakePipe : ServiceBase {
     }
 
     protected override void OnStart(string[] args) {
+        if (Kind == "CRASH" && Crashed) Process.GetCurrentProcess().Kill();
         new Thread(Work) { IsBackground = true }.Start();
     }
 
@@ -64,8 +69,9 @@ class FakePipe : ServiceBase {
         Log("started");
         while (Kind == "MUTE" || File.Exists(Path.Combine(data, "hub-down"))) Thread.Sleep(500);
         Log("hub: connected as test-pc (session 1)");
-        if (Kind != "CRASH") return;
+        if (!Kind.StartsWith("CRASH")) return;
         Thread.Sleep(8000);
+        File.WriteAllText(Path.Combine(data, "crashed"), "");
         Process.GetCurrentProcess().Kill();
     }
 

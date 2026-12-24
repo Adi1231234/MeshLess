@@ -44,6 +44,15 @@ function Start-AbandonedUpdate([string] $Kind) {
     (Get-PipeUpdateCheck).State | Should -Be 'Running'
 }
 
+# Ends the task as a restart of the PC does, and answers it, for Start-ScheduledTask to start it again
+# as Windows does when it starts.
+function Stop-UpdateCheck {
+    $check = Get-PipeUpdateCheck
+    $check | Stop-ScheduledTask
+    Wait-Until { (Get-PipeUpdateCheck).State -eq 'Ready' }
+    $check
+}
+
 # Starts an update and answers its installer and the event it waits for, once it waits.
 function Start-WaitingUpdate([string] $Kind) {
     $installer = Start-Update $Kind
