@@ -165,6 +165,21 @@ the nearest such end:
   "Access is denied": a job cannot take a process of another session. The service has no job,
   so the SSH server starts it directly.
 
+### A slow call through the MCP that is not the MCP (2026-12-24)
+
+`list_devices` sometimes took 4 to 11 s, and it looked like a first call after idle time. It is not:
+copies left alone for 1, 5 and 15 minutes answered in 0.3 to 0.4 s, the same as a copy in use at
+the same moment, with no page read back from disk. `run_command` over an open connection took
+about 0.1 s after 5 minutes, and 0.34 s after 15, when the ready PowerShell has been closed.
+
+- In the one slow call caught by stage, 4.2 of 4.4 s were the TLS handshake with the hub. Plain
+  handshakes without our code stalled up to 8 s, to unrelated sites at the same moments.
+- Windows' own counters (`SIO_TCP_INFO`) showed 0 bytes sent while they waited, and no resends: the
+  request was held inside the laptop. Same hosts at the same time: ports 443 and 80 stalled, 853
+  and 8443 did not. During the stalls the antivirus service used far less CPU than outside them.
+  That points to its web filter; switching it off, the final proof, was not tried.
+- The Python client adds 0.1 to 0.9 s to the first call of a process: it loads `jsonschema` then.
+
 ## Installing and removing
 
 - After a service stops, Windows reports it stopped a moment before its process ends and lets
