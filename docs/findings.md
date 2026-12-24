@@ -47,6 +47,9 @@ here are placeholders.
   round trip plus the command: median 53 ms and p90 62 ms as SYSTEM, 63 and 79 ms as the user.
   A call that comes before the one started ahead is ready waits for the rest of its start (about
   0.2 s); five at once took 53 ms for one and about 310 ms for the others, as before.
+  Until the MCP said so (`MESHLESS_AHEAD`), the PC timed such a PowerShell from its start: a
+  2.1 s command sent 20 s after the one before was logged as 22.4 s, and one never used as a
+  command with exit code 1 (what `TerminateJobObject` gives a stopped program).
 - A PowerShell that ends with `exit` was gone ~75 ms after the command was written to it locally;
   ending it with `TerminateProcess` instead took longer (~145 ms), so the runner uses `exit`.
 - Uploading 8 MB to a store PC takes about 1 s over SFTP.

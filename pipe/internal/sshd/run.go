@@ -21,6 +21,7 @@ const linger = 2 * time.Second
 type runAs struct {
 	user, show bool
 	title      string // of the shown window; empty: the command line
+	ahead      bool   // it waits for what it is to run (clock.go)
 }
 
 // run starts command the way the system's own SSH server would (an empty one is a shell), as the
