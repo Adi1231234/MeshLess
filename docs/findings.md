@@ -60,6 +60,14 @@ here are placeholders.
   the old connection was gone in 0.2 s and the next call worked at once. A PC that crashes or
   loses power cannot tell anyone; there the MCP waits out the 25 s, then makes a new connection
   and sends the command once more (it never ran), about 30 s in all.
+- The other way round, the MCP killed its forward when it ended, and a killed one cannot tell the
+  PC: the session stayed open there until the path had been silent for about 30 s, and was logged
+  `disconnected`, `failed`, `closed`. Ends without the MCP's own shutdown (ctrl-break, a killed
+  process) were clean all along: Windows closed the forward's stdin, at which it says goodbye.
+  Now the MCP ends it that way too. Measured locally until the PC's `closed`, before and after:
+  the chat closing stdio 29.8 and 0.9 s, a shared copy ending for new code 32.9 and 2.6 s (its
+  own ending included); the goodbye takes about 10 ms. Killing the forward itself (a kill of the
+  whole process tree) or losing the PC or network still leaves only the 30 s.
 - After a restart of Windows the service was up 7 s after boot and back in the hub at once.
   The screen showed the lock screen before anyone signed in, Ctrl+Alt+Del opened the PIN box,
   and a command as the user said that no one was signed in instead of running.
