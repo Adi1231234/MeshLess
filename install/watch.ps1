@@ -4,7 +4,9 @@
 # Watches the new program for $Seconds and answers what is wrong with it, or nothing. It looks for
 # a crash every 2 s: Windows restarts a crashed service after 5 s (pipe/internal/svc), so none falls
 # between two looks. Until the service was seen running, an exit code is what the earlier program
-# left. Reaching the hub counts only at the end, so the log is read once, then.
+# left. One never seen running does not work, though it may have reached the hub: before Windows was
+# restarted, and this check with it. Reaching the hub counts only at the end, so the log is read once,
+# then.
 function Get-PipeUpdateFault([long] $LogStart, [int] $Seconds) {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $ran = $false
@@ -15,6 +17,7 @@ function Get-PipeUpdateFault([long] $LogStart, [int] $Seconds) {
         if ($ran -and $service.State -eq 'Stopped' -and $service.ExitCode -in 1066, 1067) { return 'the new program crashed' }
         Start-Sleep -Seconds 2
     }
+    if (-not $ran) { return "the new program did not run within $Seconds s" }
     if (-not (Test-PipeReachedHub $LogStart)) { "the new program did not reach the hub within $Seconds s" }
 }
 

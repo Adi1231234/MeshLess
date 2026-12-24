@@ -108,6 +108,8 @@ the old set back when
 
 - the program crashed (the service stopped with an error; one a person stops does not count). It
   looks for that every 2 s and goes back at once; or
+- the service never ran in the 4 minutes: after a restart of the PC, a program that had reached the
+  hub may no longer start; or
 - `pipe.log`, read once at the end of the 4 minutes, does not say that the hub took the PC
   (`hub: connected as ...`, or `hub: asked to join as request ...`); or
 - there is no program: the installer, or an earlier going back, was cut short. The program leaves

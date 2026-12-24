@@ -74,11 +74,10 @@ Describe 'install scripts' {
         $check = Stop-UpdateCheck
         Wait-Until { Test-Path "$MeshLessData/crashed" }
         Start-Sleep -Seconds 10  # Windows starts a crashed service again after 5 s
-        Get-PipeWin32Service | Select-Object State, ExitCode | Out-Host
         $check | Start-ScheduledTask
         Wait-Until { -not (Get-PipeUpdateCheck) }
         Assert-Running GOOD2
-        Get-Content $UpdateLog | Should -BeLike "*$UpdateUndone*crashed*"
+        Get-Content $UpdateLog | Should -BeLike "*$UpdateUndone*did not run*"
     }
 
     It 'fails when the check never tells its end, and Windows takes the check up as it starts' {

@@ -222,6 +222,12 @@ about 0.1 s after 5 minutes, and 0.34 s after 15, when the ready PowerShell has 
   the uninstaller and `lib.ps1` among them, which `tools/keys/` runs. An installer that died before it
   registered the check left no program. The program and its scripts are now one set, put aside and put
   back together, with the check registered first (CI, `install/tests/set.Tests.ps1`).
+- The check of an update sees a program that dies some seconds after it started, once or at every start:
+  Windows shows the service stopped with exit code 1067 for the 5 s until it starts it again. A PC
+  restarted during the check used to hide it: the new run of the check never saw the service running,
+  so it ignored the 1067, and the hub line from before the restart had the update kept. A program that
+  ends before it answers Windows even leaves exit code 0, as a person's stop does. A service that never
+  ran during the check now counts as a fault (CI, `install/tests/install.Tests.ps1`).
 - A service deleted while another program has it open (as the Services window does) stays,
   stopped, with `DeleteFlag` 1 in its registry key, until the last handle closes; it cannot be
   started (error 1058), and kardianos/service's install says "service MeshLess-pipe already
