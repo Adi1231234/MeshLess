@@ -1,6 +1,6 @@
 # The MeshLess-pipe service: its program, its config, device key and SSH host key (readable only
-# by SYSTEM and administrators). It runs as SYSTEM. Its registration with Windows is service.ps1's, the
-# replacing of its program on an update swap.ps1's.
+# by SYSTEM and administrators). It runs as SYSTEM. Its registration with Windows is service.ps1's, an
+# update of its program and the scripts beside it swap.ps1's.
 
 $PipeService = 'MeshLess-pipe'
 $PipeHome = Join-Path $env:ProgramFiles 'MeshLess'
@@ -11,14 +11,18 @@ $PipeConfig = Join-Path $MeshLessData 'pipe.json'
 # and the check of an update (swap.ps1, watch.ps1) outlives the folder the install ran from.
 $KeptFiles = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1', 'service.ps1', 'swap.ps1', 'watch.ps1'
 
-# Puts the new program beside the old one, which the running service still holds; answers its path.
-# A release's program is checked against GitHub's digest of it (release.ps1).
-function Save-NewPipeProgram([string] $Version, [string] $Sha256, [string] $PipeExe) {
-    New-Item -ItemType Directory -Force $PipeHome | Out-Null
-    $new = Join-Path $PipeHome 'MeshLess-pipe.new'
-    if ($PipeExe) { Copy-Item $PipeExe $new -Force }
+# Makes the folder of one update beside the program and answers its path: in `new` this release's whole
+# set, the program and the scripts beside it, and in `old` the scripts it replaces, where their program
+# goes too (Move-PipeSet). A release's program is checked against GitHub's digest of it (release.ps1).
+function New-PipeUpdate([string] $Version, [string] $Sha256, [string] $PipeExe) {
+    $update = Join-Path $PipeHome "update.$([guid]::NewGuid().ToString('N'))"
+    New-Item -ItemType Directory "$update\new", "$update\old" | Out-Null
+    $new = Join-Path "$update\new" (Split-Path $PipeProgram -Leaf)
+    if ($PipeExe) { Copy-Item $PipeExe $new }
     else { Save-ReleasePipe $Version $new $Sha256 }
-    $new
+    Copy-Item ($KeptFiles | ForEach-Object { Join-Path $PSScriptRoot $_ }) "$update\new"
+    Copy-Item "$PipeHome\*.ps1" "$update\old"
+    $update
 }
 
 # The config of the earlier install, or $null. UTF-8 as Set-PlainText wrote it: Windows PowerShell
@@ -51,14 +55,13 @@ function Install-MeshLessPipe([string] $Hub, [string[]] $AdminKey, [string] $Ver
     Write-PipeConfig $Hub $AdminKey
     try { Wait-PipeUpdateCheck } catch { Write-Warning "Going on with this install: $_" }
     Complete-PipeServiceDeletion
-    $new = Save-NewPipeProgram $Version $Sha256 $PipeExe
-    Copy-Item ($KeptFiles | ForEach-Object { Join-Path $PSScriptRoot $_ }) $PipeHome -Force
     try {
-        if (Get-Service $PipeService -ErrorAction SilentlyContinue) { Update-PipeProgram $new }
-        else { Add-PipeService $new }
+        $update = New-PipeUpdate $Version $Sha256 $PipeExe
+        if (Get-Service $PipeService -ErrorAction SilentlyContinue) { Update-PipeProgram $update }
+        else { Add-PipeService $update }
     } finally {
-        # A check that still runs needs the program put aside, and deletes it itself.
-        if (-not (Get-PipeUpdateCheck)) { Remove-AsidePipeProgram }
+        # A check that still runs needs the earlier set, and deletes it itself.
+        if (-not (Get-PipeUpdateCheck)) { Remove-PipeUpdate }
     }
 }
 

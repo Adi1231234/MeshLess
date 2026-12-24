@@ -64,11 +64,14 @@ Describe 'the program and its scripts' {
         Assert-EarlierSet
     }
 
+    # As swap.ps1 leaves it when the PC loses power between two moves, though the new program was well.
     It 'are the earlier ones when going back to them was cut short' {
-        Start-AbandonedUpdate MUTE
+        Start-AbandonedUpdate GOOD2
         $check = Get-PipeUpdateCheck
         $check | Stop-ScheduledTask
         Wait-Until { (Get-PipeUpdateCheck).State -eq 'Ready' }
+        Stop-PipeService
+        Remove-Item $PipeProgram
         Set-Content "$PipeHome\lib.ps1" 'throw "half a script"'
         Remove-Item "$PipeHome\uninstall.ps1"
         $check | Start-ScheduledTask  # as Windows does when it starts

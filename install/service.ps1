@@ -1,5 +1,5 @@
 # The MeshLess-pipe service: its registration with Windows, made on a first install and taken out by
-# the uninstaller (an update keeps it, swap.ps1), its stopping, and the putting aside of its program.
+# the uninstaller (an update keeps it, swap.ps1), its stopping, and its files changing places.
 # The names and paths are pipe.ps1's.
 
 # Windows deletes a service at once only when no program has it open. Otherwise, the Services
@@ -28,10 +28,9 @@ function Stop-DeletingPipeService {
     try { Stop-Service $PipeService } catch { if (Get-Service $PipeService -ErrorAction SilentlyContinue) { throw } }
 }
 
-# Registers the service for the program at $New, put in place first, and starts it.
-function Add-PipeService([string] $New) {
-    [void](Move-PipeProgramAside)  # a program left by a failed install, which may still run
-    Move-Item -LiteralPath $New $PipeProgram
+# Registers the service for the new set of $Update, put in place first, and starts it.
+function Add-PipeService([string] $Update) {
+    Move-PipeSet "$Update\new" "$Update\old"
     Invoke-Checked $PipeProgram @('service', 'install', '--config', $PipeConfig)
     Start-Service $PipeService
 }
@@ -46,22 +45,24 @@ function Stop-PipeService {
     if ($servicePid) { Wait-ProcessEnd $servicePid }
 }
 
-# Renames the installed program to a name of its own beside it and answers that name, or $null
-# when there is no program there. Windows will not overwrite or delete a program that some process
-# runs, but lets it be renamed.
-function Move-PipeProgramAside {
-    if (-not (Test-Path -LiteralPath $PipeProgram)) { return $null }
-    $aside = Join-Path $PipeHome "MeshLess-pipe.$([guid]::NewGuid().ToString('N')).old"
-    Move-Item -LiteralPath $PipeProgram $aside
-    $aside
+# Puts the set in $From, the program and the scripts beside it, in place, and the program that is there,
+# if any, in $To. Windows will not overwrite or delete a program that some process runs, but lets it be
+# moved. The program leaves first and comes last, so however this is cut short, a program in place has
+# its own scripts beside it. $ScriptErrors is whether a script that cannot be replaced stops this.
+function Move-PipeSet([string] $From, [string] $To, [Management.Automation.ActionPreference] $ScriptErrors = 'Stop') {
+    if (Test-Path -LiteralPath $PipeProgram) { Move-Item -LiteralPath $PipeProgram $To }
+    Remove-Item "$PipeHome\*.ps1" -Force -ErrorAction $ScriptErrors
+    Copy-Item "$From\*.ps1" $PipeHome -Force -ErrorAction $ScriptErrors
+    Move-Item -LiteralPath (Join-Path $From (Split-Path $PipeProgram -Leaf)) $PipeHome
 }
 
-# Deletes the programs put aside. One that a process still runs cannot be deleted yet and stays,
-# for the next install (or the uninstaller, with the whole folder) to delete.
-function Remove-AsidePipeProgram {
-    foreach ($old in @(Get-ChildItem -LiteralPath $PipeHome -Filter 'MeshLess-pipe.*.old')) {
-        try { Remove-Item -LiteralPath $old.FullName -Force }
-        catch { Write-Warning "$($old.Name) is still in use, so it stays until the next install: $($_.Exception.Message)" }
+# Deletes the folders of updates, and what earlier releases put beside the program. One with a program
+# that a process still runs stays, for the next install (or the uninstaller, with the whole folder) to
+# delete.
+function Remove-PipeUpdate {
+    foreach ($left in @(Get-ChildItem "$PipeHome\*" -Include 'update.*', 'MeshLess-pipe.*.old', 'MeshLess-pipe.new')) {
+        try { Remove-Item -LiteralPath $left.FullName -Recurse -Force }
+        catch { Write-Warning "$($left.Name) is still in use, so it stays until the next install: $($_.Exception.Message)" }
     }
 }
 

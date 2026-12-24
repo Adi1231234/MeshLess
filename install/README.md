@@ -70,14 +70,16 @@ code-signed.
 - `sas.ps1`: lets services press Ctrl+Alt+Del (the `SoftwareSASGeneration` policy), so the
   screen can open the sign-in box on the lock screen.
 - `release.ps1`: the release's `MeshLess-pipe.exe`, checked against GitHub's digest of it.
-- `swap.ps1`: an update renames the running `MeshLess-pipe.exe` aside (Windows allows that, not
-  overwriting it), puts the new one in its name, has it give the service that is there its own
-  registration (`service configure`: start type, recovery, description, dependencies, in place,
-  the service is never deleted) and restarts the service. A change to the registration
-  (`pipe/internal/svc`) so reaches every PC on its next update. An update that does
-  not work is undone (below). The renamed one is deleted at the end, or, while a process still
-  runs it, by the next install. Releases before v0.8.8 have no `service configure`: to go back to
-  one, run that release's own installer (`tools/rollout/` with `--version`).
+- `swap.ps1`: an update replaces `MeshLess-pipe.exe` and the scripts beside it as one set. It works
+  in a folder of its own beside them, `update.<random>`: the new set waits in `new`, and the old one
+  goes to `old`, the program by a move (Windows allows that of a running one, not overwriting it).
+  The new program then gives the service that is there its own registration (`service configure`:
+  start type, recovery, description, dependencies, in place, the service is never deleted) and the
+  service starts it. A change to the registration (`pipe/internal/svc`) so reaches every PC on its
+  next update. An update that does not work is undone (below). The folder is deleted at the end, or,
+  while a process still runs a program in it, by the next install. Releases before v0.8.8 have no
+  `service configure`: to go back to one, run that release's own installer (`tools/rollout/` with
+  `--version`).
 - `watch.ps1`: judges the new program of an update, whether it crashes and whether it reaches the
   hub (below).
 - `service.ps1`: registers the service on a first install and removes it on uninstall. A service
@@ -96,19 +98,23 @@ OpenSSH Server. The screen is inside `MeshLess-pipe` too.
 
 ## An update that does not work
 
-When the old program cannot be renamed, or the new one cannot configure the service or does not
-start, the installer itself puts the old one back. For what shows only later, it registers a
-scheduled task (`MeshLess update check`, SYSTEM, no window) just before the new program takes the
-old one's name. The task needs neither the installer nor the connection that started the update,
-and starts again with Windows when the PC restarts meanwhile. It watches the new program for 4
-minutes and puts the old program and its registration back when
+When a file cannot be replaced, or the new program cannot configure the service or does not start,
+the installer itself puts the old set back: the program, every script that was beside it, and the
+service's registration. For what shows only later, it registers a scheduled task (`MeshLess update
+check`, SYSTEM, no window) before the first file changes place. The task needs neither the installer
+nor the connection that started the update, runs the scripts in the update's own folder, and starts
+again with Windows when the PC restarts meanwhile. It watches the new program for 4 minutes and puts
+the old set back when
 
 - the program crashed (the service stopped with an error; one a person stops does not count). It
   looks for that every 2 s and goes back at once; or
 - `pipe.log`, read once at the end of the 4 minutes, does not say that the hub took the PC
-  (`hub: connected as ...`, or `hub: asked to join as request ...`).
+  (`hub: connected as ...`, or `hub: asked to join as request ...`); or
+- there is no program: the installer, or an earlier going back, was cut short. The program leaves
+  first and comes last, so one in place always has its own scripts beside it, and the old one still
+  in the update's folder says that the old set is not in place.
 
-It then deletes the other program and itself, so it goes back once at most. When the hub or the
+It then deletes the other set and itself, so it goes back once at most. When the hub or the
 internet is down for both programs, the old one stays until the next update. The installer waits
 for the check to end, at most 90 s longer than the check takes, and fails when the update was undone
 or the check did not end; closing it changes nothing. The task ends that wait with a named event,
@@ -123,7 +129,7 @@ or stays connected to the hub but cannot be used, is not noticed.
 
 From the site: "remove" on the PC's card (`worker/README.md`). The service then starts
 `uninstall.ps1`, which the installer keeps beside the program (`C:\Program Files\MeshLess`, with
-`lib.ps1`, `pipe.ps1`, `service.ps1` and `swap.ps1`), in a process of its own; its output goes to
+the scripts it needs), in a process of its own; its output goes to
 `uninstall.log` in a new folder `MeshLess-uninstall-<random>` of the system's temporary folder
 (`C:\Windows\SystemTemp` on Windows 11), which only administrators may open.
 
