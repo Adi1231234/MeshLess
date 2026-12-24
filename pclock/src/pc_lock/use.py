@@ -86,7 +86,7 @@ class Turn:
 
     def _running(self, run: str) -> str:
         if self._left:
-            return texts.left(run, self._left)
+            return texts.left(run, self._left, self._background)
         return texts.background(run, self._log) if self._log else texts.unsure(run, self._target.name)
 
 

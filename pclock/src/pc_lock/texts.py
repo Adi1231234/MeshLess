@@ -68,10 +68,11 @@ def not_there(what: str, pc: str) -> str:
     return f"Not run: {what} is not on {pc}."
 
 
-def left(run: str, programs: list[str]) -> str:
+def left(run: str, programs: list[str], background: str | None) -> str:
+    end = "" if background == "until_done" else ", and it is stopped if your chat closes"
     return (
-        f"Still running as {run}: {', '.join(programs)}. The PC counts as in use until it ends, and it is stopped "
-        f'if your chat closes. Meant to stay on? Call release("{run}").'
+        f"Still running as {run}: {', '.join(programs)}. The PC counts as in use until it ends{end}. "
+        f'Meant to stay on? Call release("{run}").'
     )
 
 
