@@ -9,6 +9,7 @@ import { replaceLog } from "../lib/route.js";
 import { listedPcs } from "../list/devices.js";
 import { EVENT_LOGGED } from "../list/live.js";
 import { drawEntry } from "./entry.js";
+import { OPENED } from "./reported.js";
 
 const PAGE = 50;
 
@@ -25,7 +26,11 @@ function showStatus() {
 }
 
 function addOnTop(entry) {
-  if (!matches(entry) || $("log-entries").querySelector(`[data-id="${entry.id}"]`)) return;
+  if (!matches(entry)) return;
+  // The hub lists what was opened in place of its session, which it pushed before.
+  const row = (data, value) => $("log-entries").querySelector(`[data-${data}="${CSS.escape(value)}"]`);
+  if (OPENED.includes(entry.type)) row("session", entry.session)?.remove();
+  if (row("id", entry.id)) return;
   $("log-entries").prepend(drawEntry(entry));
   showStatus();
 }

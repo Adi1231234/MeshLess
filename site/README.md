@@ -87,7 +87,8 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
 - `events/`: the activity log, what the hub recorded of each PC and who did it (the person's
   email, Claude through the MCP, or the PC itself), newest first, of every PC or of one picked
   (`GET /api/events`, 50 at a time with "Show older"). `log.js`: the view; an entry the hub
-  pushes goes on top at once. `entry.js`: one row. `what.js`: each entry type's words, and
+  pushes goes on top at once, and a terminal or screen the PC says it opened takes the place of
+  its session's entry. `entry.js`: one row. `what.js`: each entry type's words, and
   `reported.js` those of what a PC reports of itself (a command's result and time, a file's path
   and size), an event it does not know by its name (both tested in node); a hub version id shows
   its first 8 characters, the whole one on hover (`title`, as a file's long name). `events.css`:
@@ -96,7 +97,8 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   menu (the card's "more" button, and the same button on its screen's and terminal's bars,
   `tools/menu.js`), over the PC's `shell` and `control` channels (`docs/protocol.md`).
   `rpc/`: JSON-RPC 2.0 over a data channel, one JSON per line (`client.js`, tested in node);
-  `control.js` opens the `control` channel for as long as a dialog is open.
+  `control.js` makes those calls over a `control` channel, one it opens for as long as a dialog is
+  open or one of a connection already there (the files view's).
   `tools/sheet.js`: what the three dialogs share (the PC's name in the title, a status line, the
   channel; an answer that comes after the dialog closed changes nothing).
   `terminal/`: the PC's PowerShell in a view of its own (`#term=<id>`), with
@@ -122,8 +124,9 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   with streamed `download.js` and `upload.js` (many requests in flight; an upload goes to
   `<target>.<8 hex>.meshless-part` and is renamed over the target with
   `posix-rename@openssh.com` only once whole), all tested in node against a fake PC.
-  `browse/`: the drive picker (`info`'s `disks` over `control`, `disks.js`), the folder's
-  crumbs and its rows, sorted by name, size or date (`path.js` and `sort.js`, tested in node).
+  `browse/`: the drive picker (`info`'s `disks`, `disks.js`, over a `control`
+  channel on the same connection), the folder's crumbs and its rows, sorted by
+  name, size or date (`path.js` and `sort.js`, tested in node).
   `edit/`: a row's menu (download, rename, delete), a new folder, and a folder deleted with
   everything in it; a name Windows refuses, or one taken in another case, is told before it is
   sent (`names.js`, tested in node). `transfer/`: uploads from the two buttons or dropped files

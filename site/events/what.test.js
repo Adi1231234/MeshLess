@@ -26,8 +26,16 @@ test("a rename names the old name, and an uninstall says where it was asked", ()
   assert.deepEqual(whatHappened(entry("uninstalled", { detail: { removed: false } })), ["events.what.uninstalledAtPc"]);
 });
 
-test("a session is a screen from the site and a connection from a client program", () => {
-  assert.deepEqual(whatHappened(entry("session", { actor: "person@example.com" })), ["events.what.sessionScreen"]);
+test("a person's session says what the site opened, and only a connection when it is not known", () => {
+  const opened = (detail) => whatHappened(entry("session", { actor: "person@example.com", detail }));
+  assert.deepEqual(opened({ channel: "files" }), ["events.what.sessionFiles"]);
+  assert.deepEqual(opened({ channel: "control" }), ["events.what.sessionControl"]);
+  for (const detail of [null, { channel: "screen" }, { channel: "shell" }, { channel: "constructor" }]) {
+    assert.deepEqual(opened(detail), ["events.what.sessionSite"]);
+  }
+});
+
+test("a client program's session is a connection for what it was asked to do", () => {
   assert.deepEqual(whatHappened(entry("session", { actor: "mcp" })), ["events.what.sessionClient"]);
   assert.deepEqual(whatHappened(entry("session", { actor: "client" })), ["events.what.sessionClient"]);
 });

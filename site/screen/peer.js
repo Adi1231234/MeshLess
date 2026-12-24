@@ -1,5 +1,5 @@
-// One direct WebRTC connection from this browser to a PC, introduced by the hub, carrying one
-// data channel by its label ("screen" here; docs/protocol.md lists them). The same messages as
+// One direct WebRTC connection from this browser to a PC, introduced by the hub, carrying data
+// channels by their labels ("screen" here; docs/protocol.md lists them). The same messages as
 // pipe/internal/forward.
 import { TextError } from "../i18n/text.js";
 import { api } from "../lib/api.js";
@@ -12,6 +12,12 @@ function hubSocket() {
     ws.onopen = () => resolve(ws);
     ws.onerror = () => reject(new TextError("error.hubRefused"));
   });
+}
+
+function channelOf(pc, label) {
+  const channel = pc.createDataChannel(label);
+  channel.binaryType = "arraybuffer";
+  return channel;
 }
 
 // Settles once the channel is open, the PC or the hub refuses, CONNECT_MS pass, or `signal`
@@ -37,8 +43,9 @@ function opened(ws, pc, channel, signal) {
   }).finally(() => stop.removeEventListener("abort", stopped));
 }
 
-// Resolves with {channel, close} once the channel to `target` on `device` is open. An abort of
-// `signal` ends the try at once, with its reason.
+// Resolves with {channel, another, close} once the channel to `target` on `device` is open;
+// `another(label)` starts one more channel on the same connection. An abort of `signal` ends the
+// try at once, with its reason.
 export async function openChannel(device, target, onEnd, signal) {
   const ice = await api("/api/ice", { signal });
   const ws = await hubSocket();
@@ -55,16 +62,15 @@ export async function openChannel(device, target, onEnd, signal) {
       const message = { type: "candidate", candidate: candidate.toJSON() };
       offered ? send(message) : held.push(message);
     };
-    const channel = pc.createDataChannel(target);
-    channel.binaryType = "arraybuffer";
+    const channel = channelOf(pc, target);
     await pc.setLocalDescription(await pc.createOffer());
     signal?.throwIfAborted();
-    send({ type: "offer", sdp: pc.localDescription, ice });
+    send({ type: "offer", channel: target, sdp: pc.localDescription, ice }); // the hub logs `channel`
     offered = true;
     held.forEach(send);
     await opened(ws, pc, channel, signal);
     pc.onconnectionstatechange = () => ["failed", "closed"].includes(pc.connectionState) && onEnd();
-    return { channel, close: () => pc.close() };
+    return { channel, another: (label) => channelOf(pc, label), close: () => pc.close() };
   } catch (error) {
     pc.close();
     throw error;

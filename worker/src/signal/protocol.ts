@@ -12,6 +12,7 @@ export type Signal = {
   from?: string;
   type: (typeof RELAYED)[number] | "uninstall";
   session?: string;
+  channel?: string;
   sdp?: { type: string; sdp: string };
   candidate?: object;
   ice?: object[];
@@ -48,10 +49,14 @@ export function toHub(message: string | ArrayBuffer, type: string): Record<strin
   return isObject(value) && value.to === "hub" && value.type === type ? value : null;
 }
 
+/** Longer than any label of a data channel (docs/protocol.md, "Data channels"). */
+const MAX_LABEL = 32;
+
 const FIELD_CHECKS: Record<string, (value: unknown) => boolean> = {
   to: (v) => typeof v === "string",
   type: (v) => RELAYED.includes(v as (typeof RELAYED)[number]),
   session: (v) => typeof v === "string",
+  channel: (v) => typeof v === "string" && v.length <= MAX_LABEL,
   sdp: (v) => isObject(v) && typeof v.type === "string" && typeof v.sdp === "string",
   candidate: isObject,
   ice: (v) => Array.isArray(v) && v.every(isObject),

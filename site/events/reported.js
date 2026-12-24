@@ -5,6 +5,9 @@ import { leftToRight } from "../i18n/direction.js";
 /** What a PC reports is logged under this prefix. */
 export const PREFIX = "device.";
 
+/** What a PC reports to have opened: the one entry of its session, whose own the hub leaves out. */
+export const OPENED = ["device.shell-opened", "device.screen-opened"];
+
 const POWER = {
   restart: "events.reported.restart",
   shutdown: "events.reported.shutdown",

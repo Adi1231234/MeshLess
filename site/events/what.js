@@ -14,6 +14,16 @@ const HUB = "hub";
 // does, and keep the row on one line; the whole is the row's tooltip (wholeOf).
 const SHORT = 8;
 
+// What a person's session is for, by the channel the site named. A terminal or a screen that
+// opened has the PC's own entry instead (reported.js); one that did not, and a session of an older
+// site, which named none, is only a connection.
+const OPENS = { files: "events.what.sessionFiles", control: "events.what.sessionControl" };
+
+function session({ actor, detail }) {
+  if (actor === MCP || actor === CLIENT) return ["events.what.sessionClient"];
+  return [Object.hasOwn(OPENS, detail?.channel ?? "") ? OPENS[detail.channel] : "events.what.sessionSite"];
+}
+
 const WHAT = {
   connected: ({ detail }) =>
     detail?.version ? ["events.what.connectedVersion", { version: detail.version }] : ["events.what.connected"],
@@ -28,8 +38,7 @@ const WHAT = {
   "uninstall-requested": () => ["events.what.uninstallRequested"],
   "uninstall-cancelled": () => ["events.what.uninstallCancelled"],
   uninstalled: ({ detail }) => [detail?.removed ? "events.what.uninstalledAsked" : "events.what.uninstalledAtPc"],
-  // The site opens only screens; a client program opens what it was asked to (commands, files).
-  session: ({ actor }) => [actor === MCP || actor === CLIENT ? "events.what.sessionClient" : "events.what.sessionScreen"],
+  session,
   "hub.started": ({ detail }) => ["events.what.hubStarted", { version: (detail?.version ?? "").slice(0, SHORT) }],
   // A PC that asked to join by its own key, and what became of the request (the entry's name is
   // the computer's).
