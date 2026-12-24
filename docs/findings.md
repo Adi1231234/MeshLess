@@ -51,6 +51,21 @@ here are placeholders.
   the hub answered `unreachable` at once. It now holds the message until the device is back
   (`docs/protocol.md`, "Signaling").
 
+## The pipe's handles (2026-12-24)
+
+- **A handle count that rises and stays is not a leak here.** On both store PCs it rose by about
+  100 to 150 during a test and stayed at about 670. 840 sessions of every kind against one
+  device (local hub, 4 at a time, every fourth client ended abruptly): 199 handles at the start,
+  546 after 56 sessions, 570 after 196, 573 after 840. After a minute's rest: 535 handles, the
+  same 9 goroutines and 15 files and sockets as at the start, and 2 MB of heap.
+- What stays belongs to Go's threads: 7 at the start, 39 after, about 12 handles each. Go keeps
+  each thread it once needed for as long as the process lives, so the count follows the most
+  that ever ran at once, not the number of sessions.
+- A session whose client vanished keeps its sockets for about 25 s more, until ICE gives up. A
+  live one keeps about 28 open for as long as it lasts, though it uses one pair of addresses.
+- To tell a leak from this, compare by handle type, after a rest, two counts that both come
+  after the first 200 sessions. `MESHLESS_SOAK=1` runs such a test (`pipe/internal/forward/soak_test.go`).
+
 ## The command channel: an SSH server inside the pipe
 
 - The first version used Windows' own OpenSSH Server with a hidden local administrator account
