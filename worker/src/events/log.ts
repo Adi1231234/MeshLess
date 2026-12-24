@@ -15,6 +15,10 @@ export type LogEntry = {
 type Row = { id: number; at: number; device: string; name: string | null; type: string;
   actor: string | null; session: string | null; detail: string | null };
 
+/** A session whose device reported what it opened: that report is the entry that says it. */
+const SAID_BY_REPORT = "type = 'session' AND EXISTS (SELECT 1 FROM events AS report WHERE " +
+  "report.session = events.session AND report.type IN ('device.screen-opened', 'device.shell-opened'))";
+
 /** An entry as GET /api/events lists it. */
 const shown = (row: Row) => ({ ...row, at: new Date(row.at).toISOString(), detail: row.detail && JSON.parse(row.detail) });
 export type ShownEntry = ReturnType<typeof shown>;
@@ -40,10 +44,12 @@ export class EventLog {
     this.onRecord(shown(row));
   }
 
-  /** Newest first: all devices', or `device`'s; only entries before the entry `before`. */
+  /** Newest first: all devices', or `device`'s; only entries before the entry `before`; and no
+   *  session that a report already says (SAID_BY_REPORT). */
   list(device: string | null, before: number | null, limit = DEFAULT_LIST): ShownEntry[] {
     return this.sql.exec<Row>("SELECT * FROM events WHERE (?1 IS NULL OR device = ?1) AND (?2 IS NULL OR id < ?2) " +
-      "ORDER BY id DESC LIMIT ?3", device, before, Math.min(limit, MAX_LIST)).toArray().map(shown);
+      `AND NOT (${SAID_BY_REPORT}) ORDER BY id DESC LIMIT ?3`,
+      device, before, Math.min(limit, MAX_LIST)).toArray().map(shown);
   }
 
   /** The first entry of `type` with this session, if one was recorded. */

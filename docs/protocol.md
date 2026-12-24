@@ -188,10 +188,10 @@ Only on the site's address (Cloudflare Access and the site's `Origin`).
 
 ## Signaling
 
-A message is one JSON object: `to`, `type`, and as the type needs `session`, `sdp`, `candidate`,
-`ice`, `error`. The hub keeps only those fields, sets `from` to the sender (`device:<id>` or
-`client:<uuid>`), and passes it on only from a client to a device or back. It answers a message
-it cannot pass on with `{"type": "error", "error": ...}`: `not JSON`, `bad message`, or
+A message is one JSON object: `to`, `type`, and as the type needs `session`, `channel`, `sdp`,
+`candidate`, `ice`, `error`. The hub keeps only those fields, sets `from` to the sender
+(`device:<id>` or `client:<uuid>`), and passes it on only from a client to a device or back. It
+answers a message it cannot pass on with `{"type": "error", "error": ...}`: `not JSON`, `bad message`, or
 `unreachable` (with `to` and `session`) when no such socket is open. A message to a device whose
 `disconnectedAt` is less than 15 s ago (`RETURN_SECONDS` in `worker/src/arrivals/arrivals.ts`)
 first waits, until 15 s after it, for the device to connect again: a drop, or a restart of the
@@ -199,7 +199,9 @@ hub, takes seconds. A device's message to `"hub"` is a report for the event log,
 (see "The event log").
 
 1. The client gets `/api/ice`, opens `/ws/client` and sends `offer` to `device:<id>` with a new
-   `session`, its `sdp` and that `ice` list, which the device uses too.
+   `session`, its `sdp` and that `ice` list, which the device uses too. The site also names in
+   `channel` the label of the channel it opens (at most 32 characters), for the event log: the
+   hub sees no channel, and the device needs none, since the channel comes with its label.
 2. The device sends `answer` with its `sdp`, or `error` with the reason. Both sides send their
    `candidate`s as they find them; the pipe holds its own until its description has gone.
 3. The client gives up after 20 s without a direct path (`directPathTimeout` in
@@ -250,8 +252,11 @@ Only the Worker names a request's actor: it passes it to the Durable Object in t
 - Older hubs also logged `enrolled`, `claimed` and `key-registered`, from the ways of adding a PC
   that approval replaced; the site still names them in the log.
 - `session`: a client's first `offer` of a session that reached its device, with the session's
-  id. The site opens only screens, so a person's session is a screen; a client program's carries
-  what it was asked for (commands, files).
+  id: `{"channel"}`, what the offer named, or no detail when it named none (a client program,
+  whose session carries what it was asked for, commands or files; a site from before the field).
+  Once the device reported `screen-opened` or `shell-opened` in the session, that report is the
+  one listed and the `session` is not (it stays stored, for the actor of the reports), so each
+  screen or terminal is one entry; a `session` still listed for one never opened.
 - `hub.started` (actor `"hub"`, `device` `""`, so it is listed only without `id`): `{"version"}`,
   the deploy's version id. Logged when a new instance of the hub starts with a version id other
   than the one it kept from its last start (a deploy, which leaves the devices' sockets open), or

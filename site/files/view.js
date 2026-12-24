@@ -1,8 +1,7 @@
-// The files view of one PC, opened on the folder its address names or the first drive's root. It
-// connects twice at once, the `files` channel for the folders (session.js) and a `control` call
-// for the drives (disks.js); a lost channel or a failed start leaves a Try again. Each folder
-// opened is an entry of the history, so Back returns to the one before over the same connection.
-// Leaving the view closes the channel and cancels every transfer.
+// The files view of one PC, opened on the folder its address names or the first drive's root. Its
+// connection (session.js) brings the drives too; a lost channel or a failed start leaves a Try
+// again. Each folder opened is an entry of the history, so Back returns to the one before over the
+// same connection. Leaving the view closes the channel and cancels every transfer.
 import "./markup.js"; // the view, before anything looks for its elements
 import { i18next } from "../i18n/i18next.js";
 import { setText } from "../i18n/text.js";
@@ -13,7 +12,6 @@ import { showChosen } from "./actions/toolbar.js";
 import { draw, sessionOf } from "./browse/folder.js";
 import { setupListing } from "./browse/listing.js";
 import { crumbs, driveRoot } from "./browse/path.js";
-import { drives } from "./disks.js";
 import { makeFolder, remove, rename } from "./edit/edit.js";
 import { filesReason } from "./explain.js";
 import { openMenu } from "./menu/menu.js";
@@ -38,16 +36,17 @@ async function start(device, folder) {
     const again = retry(() => start(device, session.folder));
     if (session === here) showState("lost", { icon: "alert", text: ["files.lost", { name: device.name }], action: again });
   };
-  const [link, disks] = await Promise.allSettled([connect(device.id, lost), drives(device.id)]);
-  if (session !== here || session.lost) return link.value?.close();
-  const failed = link.reason ?? disks.reason;
-  if (failed) {
-    link.value?.close();
-    const text = ["files.connectFailed", { name: device.name, reason: filesReason(failed) }];
+  let link;
+  try {
+    link = await connect(device.id, lost);
+  } catch (error) {
+    if (session !== here || session.lost) return;
+    const text = ["files.connectFailed", { name: device.name, reason: filesReason(error) }];
     return showState("broken", { icon: "alert", text, action: retry(() => start(device, folder)) });
   }
-  Object.assign(session, link.value, { disks: disks.value });
-  const root = driveRoot(disks.value[0]?.path ?? "C:");
+  if (session !== here || session.lost) return link.close();
+  Object.assign(session, link);
+  const root = driveRoot(link.disks[0]?.path ?? "C:");
   if (!folder) replaceFolder(device.id, root);
   session.go(folder ?? root);
 }

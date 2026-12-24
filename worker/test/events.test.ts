@@ -41,6 +41,33 @@ it("logs a session once, and what its device reports as done by the session's ac
   expect((await eventsOf("pc-session")).filter((e) => e.type === "session")).toHaveLength(1);
 });
 
+it("keeps the channel an offer names, and lists the device's report of what opened instead of the session", async () => {
+  const device = await connectDevice("pc-opened", await enrollDevice("pc-opened"));
+  const got = listen(device);
+  const watch = await openSocket("/ws/watch");
+  const { ws, got: answers } = await openSocket("/ws/client");
+  const offer = (session: string, channel: string) =>
+    ws.send(JSON.stringify({ to: "device:pc-opened", type: "offer", session, channel }));
+  offer("s-long", "x".repeat(33));
+  await heard<{ error?: string }>({ ws, got: answers }, (m) => m.error === "bad message");
+  offer("s-files", "files");
+  offer("s-screen", "screen");
+  offer("s-shell", "shell");
+  offer("s-failed", "screen");
+  await heard({ ws: device, got }, () => got.length === 4);
+  const reports = [["s-screen", "screen-opened"], ["s-shell", "shell-opened"]];
+  for (const [session, event] of reports) device.send(JSON.stringify({ to: "hub", type: "event", event, session }));
+  await heard<{ event?: { type: string } }>(watch, (m) => m.event?.type === "device.shell-opened");
+  const all = await eventsOf("pc-opened");
+  const sessions = all.filter((e) => e.type === "session" || e.type.startsWith("device."));
+  expect(sessions.map((e) => [e.type, e.session, e.actor, e.detail])).toEqual([
+    ["device.shell-opened", "s-shell", "mcp", null],
+    ["device.screen-opened", "s-screen", "mcp", null],
+    ["session", "s-failed", "mcp", { channel: "screen" }],
+    ["session", "s-files", "mcp", { channel: "files" }],
+  ]);
+});
+
 it("lists before an entry, up to a limit, and refuses a bad limit", async () => {
   await enrollDevice("pc-page");
   for (const name of ["a", "b", "c"]) await change("/api/devices?id=pc-page", { method: "PATCH", body: JSON.stringify({ name }) });

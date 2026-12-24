@@ -9,6 +9,7 @@ export function drawEntry(entry) {
   const item = $("log-entry").content.firstElementChild.cloneNode(true);
   const time = item.querySelector("time");
   item.dataset.id = entry.id;
+  if (entry.type === "session") item.dataset.session = entry.session;
   time.dateTime = entry.at;
   setText(time, "events.at", { at: Date.parse(entry.at) });
   item.querySelector(".pc").textContent = entry.name ?? entry.device;
