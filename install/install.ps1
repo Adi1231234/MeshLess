@@ -7,11 +7,14 @@
 #   -AdminKey     an operator's SSH public key (one line, "ssh-ed25519 AAAA... name"), or from
 #                 PowerShell several, added to the keys the SSH server inside MeshLess-pipe accepts
 #   -Version      the release to install (a tag such as v0.8.4); without it the latest
+#   -Sha256       the SHA-256 GitHub published for that release's MeshLess-pipe.exe, when the caller
+#                 knows it: the install then does not ask GitHub's API
 #   -PipeExe      a local MeshLess-pipe.exe to install instead of a release
 param(
     [string] $Hub,
     [string[]] $AdminKey,
     [string] $Version,
+    [string] $Sha256,
     [string] $PipeExe
 )
 $ErrorActionPreference = 'Stop'
@@ -25,7 +28,7 @@ Assert-NativePowerShell
 . "$PSScriptRoot\sas.ps1"
 
 Enable-SoftwareSasGeneration
-Install-MeshLessPipe -Hub $Hub -AdminKey $AdminKey -Version $Version -PipeExe $PipeExe
+Install-MeshLessPipe -Hub $Hub -AdminKey $AdminKey -Version $Version -Sha256 $Sha256 -PipeExe $PipeExe
 $id = (Read-PipeConfig).id
 if ($id) { Write-Host "MeshLess is set up on this PC as '$id'." }
 else { Write-Host 'MeshLess is set up on this PC, which now asks to join: approve it on the site.' }

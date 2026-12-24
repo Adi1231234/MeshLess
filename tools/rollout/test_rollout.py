@@ -57,6 +57,23 @@ def test_a_hub_failure_while_waiting_is_that_pcs_report_not_the_end_of_the_tool(
     assert "the hub is out of reach" in report["error"]
 
 
+def test_the_pc_is_told_the_releases_sha256_so_it_need_not_ask_github(monkeypatch):
+    told = []
+
+    async def run(_device, command, _wait):
+        told.append(command)
+        return {"complete": True, "result": "4711", "exit_code": 0}
+
+    async def until_reported(*_):
+        return STATUS
+    monkeypatch.setattr(rollout, "run", run)
+    monkeypatch.setattr(rollout, "until_reported", until_reported)
+    asyncio.run(rollout.update("pc-1", "v1", "v1", "ab" * 32, "t0"))
+    asyncio.run(rollout.update("pc-1", "v1", "v1", None, "t0"))  # the installer then finds out itself
+    assert f"-Version v1 -Sha256 {'ab' * 32} -Result" in told[0]
+    assert "-Version v1 -Result" in told[1]
+
+
 def test_a_tag_with_no_release_ends_with_a_clear_message(monkeypatch):
     async def get(_self, url):
         return httpx2.Response(404, request=httpx2.Request("GET", url))

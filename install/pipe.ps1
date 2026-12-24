@@ -13,11 +13,11 @@ $KeptFiles = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1', 'service.ps1', 'swap.ps1', 
 
 # Puts the new program beside the old one, which the running service still holds; answers its path.
 # A release's program is checked against GitHub's digest of it (release.ps1).
-function Save-NewPipeProgram([string] $Version, [string] $PipeExe) {
+function Save-NewPipeProgram([string] $Version, [string] $Sha256, [string] $PipeExe) {
     New-Item -ItemType Directory -Force $PipeHome | Out-Null
     $new = Join-Path $PipeHome 'MeshLess-pipe.new'
     if ($PipeExe) { Copy-Item $PipeExe $new -Force }
-    else { Save-ReleasePipe $Version $new }
+    else { Save-ReleasePipe $Version $new $Sha256 }
     $new
 }
 
@@ -47,11 +47,11 @@ function Write-PipeConfig([string] $Hub, [string[]] $AdminKey) {
 # The config is written first, so the values given here are kept for a run after a failure. An
 # earlier update still being checked ends first, so there is one program to go back to; one whose
 # check cannot end does not stop this repair.
-function Install-MeshLessPipe([string] $Hub, [string[]] $AdminKey, [string] $Version, [string] $PipeExe) {
+function Install-MeshLessPipe([string] $Hub, [string[]] $AdminKey, [string] $Version, [string] $Sha256, [string] $PipeExe) {
     Write-PipeConfig $Hub $AdminKey
     try { Wait-PipeUpdateCheck } catch { Write-Warning "Going on with this install: $_" }
     Complete-PipeServiceDeletion
-    $new = Save-NewPipeProgram $Version $PipeExe
+    $new = Save-NewPipeProgram $Version $Sha256 $PipeExe
     Copy-Item ($KeptFiles | ForEach-Object { Join-Path $PSScriptRoot $_ }) $PipeHome -Force
     try {
         if (Get-Service $PipeService -ErrorAction SilentlyContinue) { Update-PipeProgram $new }

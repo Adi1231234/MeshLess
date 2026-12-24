@@ -1,6 +1,7 @@
 # The end of the one-file installer the site hands out (worker/src/installer). The lines above it
 # in that file set $Hub, $AdminKey (the operators' keys, an array) and $InstallFiles (this folder's
-# scripts by name). It asks for administrator rights, runs install.ps1 with those values, and
+# scripts by name), and may set $PipeVersion and $PipeSha256, the release to install instead of the
+# latest (docs/protocol.md). It asks for administrator rights, runs install.ps1 with those values, and
 # deletes itself once the install succeeded; the PC then asks the hub to join (docs/protocol.md,
 # "Adding a PC by approval"). The administrator's side is given where the file itself is. Nothing that
 # side runs can be swapped by the person's other programs: it runs a copy from memory, once it is
@@ -57,7 +58,7 @@ try {
     foreach ($file in $InstallFiles.GetEnumerator()) {
         [IO.File]::WriteAllText((Join-Path $folder $file.Key), $file.Value)
     }
-    & (Join-Path $folder 'install.ps1') -Hub $Hub -AdminKey $AdminKey
+    & (Join-Path $folder 'install.ps1') -Hub $Hub -AdminKey $AdminKey -Version $PipeVersion -Sha256 $PipeSha256
 } finally {
     Remove-Item $folder -Recurse -Force
 }
