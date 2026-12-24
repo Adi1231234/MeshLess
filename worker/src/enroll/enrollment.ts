@@ -48,8 +48,10 @@ export class Enrollment {
     if (device) return approvedAlready(device.id);
     const older = requests.byKey(key);
     if (older) waiting.answer(older.id, null, CloseCode.replaced, "replaced by a newer connection");
-    const asked = older ? requests.update(older.id, details) : requests.add(key, details, Date.now());
-    if (!asked) return reply.tooMany("too many PCs are asking to join; ask again later");
+    const added = older ? { asked: requests.update(older.id, details) } : requests.add(key, details, Date.now());
+    if (!added) return reply.tooMany("too many PCs are asking to join; ask again later");
+    const { asked, displaced } = added;
+    if (displaced) waiting.displaced(displaced);
     if (!older) {
       log.record({ device: "", type: "enroll.requested", actor: null, name: asked.computer, detail: entryDetail(asked) });
     }

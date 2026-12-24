@@ -23,6 +23,6 @@ export function listed(all: JoinRequest[], online: (id: string) => boolean) {
   }));
 }
 
-/** What its log entries hold (enroll.requested, .approved, .rejected, .expired). */
+/** What its log entries hold (enroll.requested, .approved, .rejected, .displaced, .expired). */
 export const entryDetail = (r: JoinRequest) =>
   ({ request: r.id, computer: r.computer, user: r.user, windows: r.windows, version: r.version, ip: r.ip });

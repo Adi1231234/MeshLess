@@ -54,6 +54,7 @@ test("a request to join, what became of it, and a key a PC registered each have 
   assert.deepEqual(whatHappened(entry("enroll.approved", { detail: request })), ["events.what.enrollApproved"]);
   assert.deepEqual(whatHappened(entry("enroll.rejected", { device: "", detail: request })), ["events.what.enrollRejected"]);
   assert.deepEqual(whatHappened(entry("enroll.expired", { device: "", actor: "hub" })), ["events.what.enrollExpired"]);
+  assert.deepEqual(whatHappened(entry("enroll.displaced", { device: "", actor: "hub" })), ["events.what.enrollDisplaced"]);
   assert.deepEqual(whatHappened(entry("key-registered")), ["events.what.keyRegistered"]);
 });
 

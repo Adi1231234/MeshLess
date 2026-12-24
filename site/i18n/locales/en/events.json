@@ -32,6 +32,7 @@
       "enrollApproved": "Approved to join, and added to the list",
       "enrollRejected": "Request to join rejected",
       "enrollExpired": "Request to join ended unanswered after 24 hours",
+      "enrollDisplaced": "Request to join gave up its place to a computer on another network, because too many were waiting",
       "keyRegistered": "Now signs in with its own key",
       "restored": "Put back on the list from a copy",
       "other": "{{type}}"
