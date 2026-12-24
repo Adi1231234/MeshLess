@@ -37,3 +37,10 @@ it("still keeps this version's file when the browser asks whether it changed", a
   expect(same.status).toBe(304);
   expect(same.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
 });
+
+it("lets no page put the site in a frame, under any address index.html answers at", async () => {
+  for (const path of ["/", "/index.html", `/v/${env.VERSION.id}/`, "/v/an-older-version/"]) {
+    const page = await get(path);
+    expect(page.headers.get("Content-Security-Policy"), path).toBe("frame-ancestors 'none'");
+  }
+});
