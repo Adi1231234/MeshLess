@@ -17,6 +17,7 @@ const settle = time.Second
 // or to a pause the hub itself asked for.
 func reconnect(ctx context.Context, changed <-chan struct{}, connect func(context.Context) (up bool, err error)) {
 	var pause time.Duration
+	var dropped time.Time // when an open socket last did
 	for ctx.Err() == nil {
 		forget(changed) // from before this try, which sees the network as it is now
 		up, err := connect(ctx)
@@ -28,7 +29,11 @@ func reconnect(ctx context.Context, changed <-chan struct{}, connect func(contex
 			<-ctx.Done()
 			return
 		}
-		next := nextPause(err, up, pause)
+		single := up && time.Since(dropped) > calm
+		if up && err != nil {
+			dropped = time.Now()
+		}
+		next := nextPause(err, single, pause)
 		if next > 0 && next != pause { // the same wait again is not logged again
 			log.Printf("hub: %v (again in %s)", err, next)
 		}

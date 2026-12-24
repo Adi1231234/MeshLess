@@ -199,14 +199,14 @@ hub, takes seconds. A device's message to `"hub"` is a report for the event log,
 
 The hub's own message to a device carries `"from": "hub"`: `uninstall`, which a device obeys
 from no one else. The pipe's sockets send `ping` every 25 s; Cloudflare answers `pong` without
-waking the hub, and a socket silent for 50 s is taken as dropped. The hub closes a device's
-socket with `4000` when the same id connected again, and `4001` when the device was deleted from
-the list or uninstalled. The pipe reconnects at once after a dropped socket,
-after `4000` in a minute and longer each time up to an hour, and after `4001` or a refused
-sign-in (`401`) once an hour (`pipe/internal/hub/ended.go`, `pipe/internal/serve/retry.go`).
-A hub it cannot reach it tries again after 1 s, then after twice as long each time up to a
-minute, and once this PC's network changed and was then quiet for 1 s
-(`pipe/internal/serve/reconnect.go`).
+waking the hub, and a socket silent for 50 s is taken as dropped. The hub closes a device's socket
+with `4000` when the same id connected again, and `4001` when the device was deleted from the list
+or uninstalled. The pipe reconnects at once after a dropped socket (the first in 2 minutes), after
+`4000` in a minute and longer each time up to an hour, and after `4001` or a refused sign-in
+(`401`) once an hour (`pipe/internal/hub/ended.go`, `pipe/internal/serve/retry.go`). A hub it
+cannot reach, or that drops the socket again within those 2 minutes, it tries again after 1 s,
+then after twice as long each time up to a minute, and once this PC's network changed and was then
+quiet for 1 s (`pipe/internal/serve/reconnect.go`).
 
 ## The event log
 

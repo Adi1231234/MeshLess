@@ -11,13 +11,14 @@ import (
 func TestNextPause(t *testing.T) {
 	broke := errors.New("connection reset")
 	for _, c := range []struct {
-		name string
-		err  error
-		up   bool
-		last time.Duration
-		want time.Duration
+		name   string
+		err    error
+		single bool
+		last   time.Duration
+		want   time.Duration
 	}{
 		{"a dropped socket comes back at once", broke, true, 8 * time.Second, 0},
+		{"let in: connects as the device at once", nil, false, 8 * time.Second, 0},
 		{"a hub out of reach: a second first", broke, false, 0, time.Second},
 		{"then twice as long", broke, false, 8 * time.Second, 16 * time.Second},
 		{"at most a minute", broke, false, time.Minute, time.Minute},
@@ -28,7 +29,7 @@ func TestNextPause(t *testing.T) {
 		{"replaced again: longer", hub.ErrReplaced, true, 4 * time.Minute, 8 * time.Minute},
 		{"replaced: at most an hour", hub.ErrReplaced, true, time.Hour, time.Hour},
 	} {
-		if got := nextPause(c.err, c.up, c.last); got != c.want {
+		if got := nextPause(c.err, c.single, c.last); got != c.want {
 			t.Errorf("%s: got %s, want %s", c.name, got, c.want)
 		}
 	}
