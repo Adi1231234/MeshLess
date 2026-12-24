@@ -32,7 +32,9 @@ the data channels and the names one value goes by. Each side's code: the hub
 On the Worker's own address everything but `/ws/device`, `/api/uninstalled`, `/api/challenge`
 and `/ws/enroll` needs `Authorization: Bearer <client token>`; the first two take the device key's
 signature, the third nothing and the last a new PC's signature (see "Adding a PC by approval").
-The client token reads the list and the log and reaches the PCs; it does not manage them. `/api/enroll`
+The client token reads the list and the log and reaches the PCs; it does not manage them. Its sockets
+last only as long as it does: when `CLIENT_TOKEN` is replaced, the hub starts again with the new one
+and closes those the old one opened with `4001` (`worker/src/clients.ts`). `/api/enroll`
 and its sub-routes, `/api/devices/restore`, `/api/devices/uninstall` and any method but `GET` on
 `/api/devices` take a person signed in on the site: `403` on the Worker's own address, even with the
 client token. On the site's address every request needs Cloudflare Access's signed token instead

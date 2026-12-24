@@ -1,5 +1,5 @@
 // The hub's side of the signaling protocol (docs/protocol.md): what a message holds, the errors
-// the hub answers with, and the codes it closes a device's socket with. The pipe's own copy of the
+// the hub answers with, and the codes it closes a socket with. The pipe's own copy of the
 // message is pipe/internal/hub/message.go (Message).
 
 /** The messages a client and a device pass to each other through the hub. */
@@ -25,11 +25,12 @@ export const HubError = {
   unreachable: "unreachable",
 } as const;
 
-/** The codes the hub closes a device's socket with. */
+/** The codes the hub closes a socket with. */
 export const CloseCode = {
   /** The same device connected again; this older socket is no longer used. */
   replaced: 4000,
-  /** The device is off the list or uninstalled, or its request to join ended. */
+  /** The device is off the list or uninstalled, its request to join ended, or the client token that
+   *  opened a client's or a watcher's socket is no longer the hub's. */
   ended: 4001,
 } as const;
 

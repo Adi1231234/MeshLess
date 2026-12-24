@@ -4,13 +4,13 @@
 // ("enroll"); a watcher only listens (docs/protocol.md).
 import type { ShownEntry } from "../events/log";
 import { sendJson } from "../signal/relay";
-import { type Sockets, WATCH } from "../sockets";
+import { type Note, type Sockets, WATCH } from "../sockets";
 
 export class Watchers {
   constructor(private sockets: Sockets, private list: () => object[], private requests: () => object[]) {}
 
-  accept(): Response {
-    const { response, server } = this.sockets.accept(WATCH);
+  accept(note: Note): Response {
+    const { response, server } = this.sockets.accept(WATCH, note);
     sendJson(server, { type: "devices", devices: this.list() });
     sendJson(server, { type: "enroll", requests: this.requests() });
     return response;

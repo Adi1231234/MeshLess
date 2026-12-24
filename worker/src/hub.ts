@@ -5,6 +5,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { actorOf } from "./actor";
 import { Arrivals } from "./arrivals/arrivals";
+import { Clients } from "./clients";
 import { describe } from "./describe";
 import { enrollParts } from "./enroll/parts";
 import type { Env } from "./env";
@@ -28,6 +29,7 @@ import { Watchers } from "./watch/watch";
 export class Hub extends DurableObject<Env> {
   private devices: Registry;
   private sockets: Sockets;
+  private clients: Clients;
   private log: EventLog;
   private watchers: Watchers;
   private sessions: Sessions;
@@ -40,6 +42,7 @@ export class Hub extends DurableObject<Env> {
     super(ctx, env);
     this.devices = new Registry(ctx.storage.sql);
     this.sockets = new Sockets(ctx);
+    this.clients = new Clients(this.sockets, env.CLIENT_TOKEN);
     this.log = new EventLog(ctx.storage.sql, (id) => this.devices.get(id)?.name);
     this.watchers = new Watchers(this.sockets, () => this.devices.all().map(this.describe),
       () => this.joining.waiting.list());
@@ -50,8 +53,11 @@ export class Hub extends DurableObject<Env> {
     this.arrivals = new Arrivals(this.devices, this.describe);
     this.joining = enrollParts(ctx, this.devices, this.sockets, this.log, this.watchers);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); // keepalives never wake it
-    this.presence.started();
-    recordStart(ctx, this.log, env.VERSION.id);
+    ctx.blockConcurrencyWhile(async () => { // no event comes in before this is done
+      await this.clients.started(); // first: the rest may tell the watchers
+      this.presence.started();
+      recordStart(ctx, this.log, env.VERSION.id);
+    });
   }
 
   /** Answers a route, then logs what it changed and tells the watchers. */
@@ -71,8 +77,8 @@ export class Hub extends DurableObject<Env> {
     switch (route) {
       case "GET /ws/device": return this.acceptDevice(request, id, versionOf(url));
       case "GET /ws/client":
-        return this.sockets.accept(`${CLIENT}${crypto.randomUUID()}`, { actor: actorOf(request) }).response;
-      case "GET /ws/watch": return this.watchers.accept();
+        return this.clients.open(request, (note) => this.sockets.accept(`${CLIENT}${crypto.randomUUID()}`, note).response);
+      case "GET /ws/watch": return this.clients.open(request, (note) => this.watchers.accept(note));
       case "GET /api/devices": return Response.json(this.devices.all().map(this.describe));
       case "GET /api/devices/connected": return this.arrivals.request(id, url);
       case "GET /api/events": return listEvents(this.log, url);

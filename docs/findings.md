@@ -50,6 +50,11 @@ here are placeholders.
   Open sessions are direct and went on through six restarts. A call that started in the gap failed:
   the hub answered `unreachable` at once. It now holds the message until the device is back
   (`docs/protocol.md`, "Signaling").
+- A deploy or a new secret is a new version, and reaches the hub's object only when it starts again:
+  at its next event if it sleeps, else by default up to 5 minutes later
+  ([code updates](https://developers.cloudflare.com/durable-objects/deployments/durable-objects-code-updates/)).
+  After five deploys the start came 8 s to 4 min 44 s later, and the devices' sockets outlived it. Until
+  then the Worker may already have the new secret and the object the old one.
 
 ## The pipe's handles (2026-12-24)
 
