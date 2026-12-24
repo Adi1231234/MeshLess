@@ -1,10 +1,10 @@
 """Typing into a PC's terminal, against a server here that stands in for its PowerShell."""
 
 import asyncio
-from contextlib import asynccontextmanager
 
 import pytest
 import terminal
+from stand_in import against
 
 
 def type_into(monkeypatch, *shown: bytes, hangs: bool = False) -> list[bytes]:
@@ -21,20 +21,7 @@ def type_into(monkeypatch, *shown: bytes, hangs: bool = False) -> list[bytes]:
             await reader.read()  # until the caller hangs up
         writer.close()
 
-    async def go():
-        async with await asyncio.start_server(serve, "127.0.0.1", 0) as server:
-            @asynccontextmanager
-            async def stream(device, target):
-                assert (device, target) == ("pc-1", "shell")
-                reader, writer = await asyncio.open_connection(*server.sockets[0].getsockname())
-                try:
-                    yield reader, writer
-                finally:
-                    writer.close()
-            monkeypatch.setattr(terminal.forward, "stream", stream)
-            await terminal.typed("pc-1", "Get-Date")
-
-    asyncio.run(asyncio.wait_for(go(), 10))
+    against(monkeypatch, "shell", serve, lambda: terminal.typed("pc-1", "Get-Date"))
     return got
 
 

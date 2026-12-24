@@ -12,11 +12,12 @@ ANSWER_SECONDS = 60  # PowerShell starts first
 DONE = b"MeshLess-typed"  # the line writes it in two parts, so its echo on the screen is not taken for it
 
 
-def set_keys(key: str, only: bool) -> str:
-    """The line that starts set-keys.ps1. It holds no double quote but its own two."""
+def set_keys(key: str, remove: str = "") -> str:
+    """The line that starts set-keys.ps1, which removes the key whose base64 is `remove`. It holds no
+    double quote but its own two."""
     script = f"[scriptblock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{SET_KEYS}')))"
     return ("Start-Process powershell.exe -WindowStyle Hidden \"-NoProfile -ExecutionPolicy Bypass "
-            f"-Command & ({script}) -Key '{key}'{' -Only' if only else ''}\"")
+            f"-Command & ({script}) -Key '{key}'{f" -Remove '{remove}'" if remove else ''}\"")
 
 
 def not_run(line: str) -> str:
