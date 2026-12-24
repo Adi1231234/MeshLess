@@ -27,7 +27,7 @@ class Shared:
         self.may_end = asyncio.Event()
         mcp = MCPServer("test")
         mcp.tool()(self.work)
-        self.server: Server = server(mcp, self.port, NewCode(folder))
+        self.server: Server = server(mcp, self.port, NewCode([folder]))
         self.served: asyncio.Task[None]
 
     async def work(self, name: str) -> str:

@@ -7,13 +7,13 @@ import asyncssh
 import pytest
 from fake_sftp import FakeSFTP, reach
 
-from meshless_mcp.transfer import SUFFIX, files
+from meshless_mcp.transfer import SUFFIX, moving
 
 
 def _upload(tmp_path, monkeypatch, sftp, data: bytes) -> None:
     (tmp_path / "f.bin").write_bytes(data)
-    reach(monkeypatch, files, sftp)
-    asyncio.run(files.upload("pc-1", str(tmp_path / "f.bin"), r"C:\to\f.bin"))
+    reach(monkeypatch, moving, sftp)
+    asyncio.run(moving.upload("pc-1", str(tmp_path / "f.bin"), r"C:\to\f.bin"))
 
 
 def test_write_and_close_go_out_before_either_is_answered(tmp_path, monkeypatch):

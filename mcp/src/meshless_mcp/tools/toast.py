@@ -1,9 +1,9 @@
 """A notification on the screen of whoever is at a PC."""
 
 from ..app import tool
+from ..command import ask, on_each
 from ..outcome import summary
 from ..remote import b64
-from ..run import QUICK_SECONDS, run_many
 
 # Windows shows a notification only for an app it knows, so it goes out under PowerShell's own
 # app id, present on every PC. The texts travel as base64: no quote in them can break the script.
@@ -30,5 +30,5 @@ async def device_toast(devices: list[str], message: str, title: str = "MeshLess"
     screen it waits in the notification center. Returns where it was shown and where not.
     """
     script = _TOAST.format(title=b64(title), message=b64(message))
-    replies = await run_many(devices, script, QUICK_SECONDS, as_user=True)
+    replies = await on_each(devices, lambda device: ask(device, script, as_user=True))
     return summary(replies, "shown on", "not shown")

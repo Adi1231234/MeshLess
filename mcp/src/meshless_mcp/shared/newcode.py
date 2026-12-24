@@ -1,24 +1,26 @@
-"""Tells when this package's files changed since this process read them."""
+"""Tells when the files of this package, or of pc_lock, changed since this process read them."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+import pc_lock
 from watchdog.events import EventsLostEvent, FileSystemEvent, PatternMatchingEventHandler
 from watchdog.observers import Observer
 
 from .. import STARTED
 
 PACKAGE = Path(__file__).parents[1]
+LOCK = Path(pc_lock.__file__).parent
 SOURCES = ("**/*.py", "**/*.ps1")  # the PowerShell that runs on the PCs is read once too (remote/)
 
 
 class NewCode(PatternMatchingEventHandler):
-    """While `watched`, calls `found` when a source file under `folder` is newer than `since`."""
+    """While `watched`, calls `found` when a source file under `folders` is newer than `since`."""
 
-    def __init__(self, folder: Path = PACKAGE, since: float = STARTED):
+    def __init__(self, folders: Iterable[Path] = (PACKAGE, LOCK), since: float = STARTED):
         super().__init__(patterns=list(SOURCES), ignore_directories=True)
-        self._folder = folder
+        self._folders = list(folders)
         self._since = since
         self._found: Callable[[], object] = lambda: None
 
@@ -31,7 +33,8 @@ class NewCode(PatternMatchingEventHandler):
 
     def _look(self) -> None:
         """Compares the times: Windows also reports a file that was only read."""
-        if any(_changed(file) > self._since for kind in SOURCES for file in self._folder.glob(kind)):
+        if any(_changed(file) > self._since
+               for folder in self._folders for kind in SOURCES for file in folder.glob(kind)):
             self._found()
 
     @contextmanager
@@ -39,7 +42,8 @@ class NewCode(PatternMatchingEventHandler):
         """`found` may be called more than once, and on another thread."""
         self._found = found
         observer = Observer()
-        observer.schedule(self, str(self._folder), recursive=True)
+        for folder in self._folders:
+            observer.schedule(self, str(folder), recursive=True)
         observer.start()
         try:
             self._look()  # what changed before the watch began

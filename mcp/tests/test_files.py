@@ -43,7 +43,7 @@ def test_a_path_that_is_not_absolute_is_refused(path):
 def test_the_transfer_tools_refuse_a_relative_path_on_the_pc_before_reaching_it(tool, arguments):
     async def call():
         async with Client(mcp) as client:
-            return await client.call_tool(tool, {"device": "pc-1", **arguments})
+            return await client.call_tool(tool, {"device": "pc-1", "lock": "shared", **arguments})
     result = asyncio.run(call())
     assert result.is_error
     assert "not an absolute path on the PC" in result.content[0].text

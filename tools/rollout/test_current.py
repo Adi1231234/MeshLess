@@ -3,9 +3,14 @@ whose SHA-256 GitHub did not publish."""
 
 import asyncio
 import json
+import re
 import sys
+from contextlib import asynccontextmanager
+from functools import partial
 
 import rollout
+
+from meshless_mcp import in_turn
 
 SHA = "ab" * 32
 
@@ -18,7 +23,8 @@ def rolled_out(monkeypatch, argv: list[str], statuses: dict, digest: str | None 
     async def release(_version):
         return "v1", digest
 
-    async def run(device, *_):
+    async def run(device, *_, lock):
+        assert lock == ("shared" if "--dry-run" in argv else "h1")
         return {"complete": True, "exit_code": 0, "result": json.dumps(statuses[device])}
 
     async def update(device, *_):
@@ -31,6 +37,16 @@ def rolled_out(monkeypatch, argv: list[str], statuses: dict, digest: str | None 
     async def behind(*_):  # test_hub_release.py
         return None
 
+    async def targets(devices):
+        return devices
+
+    @asynccontextmanager
+    async def hold(*_):
+        yield "h1"
+
+    monkeypatch.setattr(in_turn, "hold", hold)
+    monkeypatch.setattr(in_turn, "followed", lambda walk: walk)
+    monkeypatch.setattr(rollout, "in_turn", partial(in_turn.in_turn, targets=targets))
     monkeypatch.setattr(sys, "argv", ["rollout.py", *argv])
     for name, fake in {"release": release, "run": run, "update": update, "behind": behind, **fakes}.items():
         monkeypatch.setattr(rollout, name, fake)
@@ -70,8 +86,8 @@ def test_all_updates_every_pc_up_to_the_first_whose_update_fails(monkeypatch, ca
 def test_the_install_scripts_are_the_releases_own_unless_a_ref_is_given(monkeypatch):
     refs = []
 
-    async def update(_device, ref, *_):
-        refs.append(ref)
+    async def update(_device, launch, *_):
+        refs.append(re.search(r"-Ref (\S+)", launch)[1])
         return {"sha256": SHA, "service": "Running", "update": "ok"}
     statuses = {"pc-1": {"sha256": "cd", "service": "Running"}, "pc-2": {"sha256": "cd", "service": "Running"}}
     for argv in ["--all"], ["--ref", "my-branch", "pc-1"]:

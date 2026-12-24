@@ -1,116 +1,80 @@
-"""Running one PowerShell command on one PC, with a real timeout."""
+"""Commands on PCs, each when it is its turn there (pc_lock): what the tools and the scripts use."""
 
-import asyncio
 import re
-from collections.abc import Awaitable, Callable
-from typing import TypedDict
+from typing import Any
 
-import asyncssh
+from pc_lock import Caller, Turn
 
-from . import spare
-from .lost import told
-from .remote import command_line
+from . import background as in_background
+from . import runs
+from .command import Reply, failed, send
+from .spare import Claim
+from .turns import Note, each
 
-QUICK_SECONDS = 30  # a short command of our own: a probe, device info, a toast
-# The runner's last line on stderr: the command's exit code, all 32 bits (remote/runner.ps1).
-_EXIT_LINE = re.compile(r"^MeshLess-exit (-?\d+)\r?\n?", re.MULTILINE)
-# The runner's line when the screen went to another session after it started (remote/as_user.ps1).
-_MOVED = "MeshLess-moved"
+# All that others see of a command is its first word: the rest may hold a secret.
+_FIRST_WORD = re.compile(r"[\w:.\\/-]+")
 
 
-class Reply(TypedDict):
-    """What a command did on one PC."""
+class Turned(Reply):
+    """What a command did on one PC, and how its turn there was."""
 
-    complete: bool  # it ended in time and reported its end
-    result: str  # its output, every stream merged, or why it did not complete
-    exit_code: int | None  # None when it did not complete
-
-
-def _reply(result: str, exit_code: int | None = None) -> Reply:
-    return {"complete": exit_code is not None, "result": result, "exit_code": exit_code}
+    beside: list[str]  # what others did on the PC meanwhile
+    running: str | None  # what still runs there, and what to do about it
 
 
-def _unfinished(why: str, output: list[str]) -> Reply:
-    return _reply(f"{why} Its output until then:\n{''.join(output)}")
+async def run(device: str, command: str, timeout: float, **how: Any) -> Turned:
+    """`run_many` on one PC, with the same arguments: `lock` must be one of them."""
+    return (await run_many([device], command, timeout, **how))[device]
 
 
-def _exit_code(status: int, errors: str) -> tuple[int, str]:
-    """The command's exit code, and stderr without the runner's line that told it. The SSH client
-    keeps only 8 bits of the exit status, as on POSIX; the runner's line has the code Windows
-    keeps, as PowerShell shows it (-1073741819 for a crashed program). Without that line (the
-    runner did not get that far, or the PC refused the command) the status is all there is."""
-    told = list(_EXIT_LINE.finditer(errors))
-    if not told or int(told[-1][1]) & 0xFF != status:
-        return status, errors
-    return int(told[-1][1]), _EXIT_LINE.sub("", errors)
+async def run_many(  # noqa: PLR0913 - what a command can be told, and whose turn it is
+    devices: list[str],
+    command: str,
+    timeout: float,
+    as_user: bool = False,
+    show: bool = False,
+    *,
+    lock: str,
+    background: str | None = None,
+    detach: bool = True,
+    caller: Caller | None = None,
+) -> dict[str, Turned]:
+    """`command` run on every device at once, as SYSTEM or, with `as_user`, as the person signed in at
+    its screen. `show` (as that person) also shows it in a window there until it ends. `timeout`
+    counts from its turn. With `background` it goes on without this call (background.py), or with
+    `detach=False` only what it leaves running does."""
+    detach = detach and background is not None
+    claims: dict[str, Claim] = {}
 
+    def ref(device: str) -> str:
+        claims[device] = Claim(device, as_user, command if show else None, detach)
+        return f"{device} {claims[device].first}"
 
-async def _collect(stream: asyncssh.SSHReader, into: list[str]) -> None:
-    while chunk := await stream.read(65536):
-        into.append(chunk)
-
-
-async def run(device: str, command: str, timeout: float, as_user: bool = False,
-              show: bool = False) -> Reply:
-    """`command` run on `device`, as SYSTEM or, with `as_user`, as the person signed in at its screen.
-    `show` (as that person) also shows it in a window on their screen until it ends.
-
-    The command's output, every stream, comes on stdout (remote/runner.ps1). stderr carries only
-    the runner's own failures, shown when there is no output, and the exit code (`_exit_code`)."""
-    shown = command if show else None
-    try:
-        proc, ahead = await spare.take(device, as_user or show, shown)
-        reply = await _run_in(proc, device, command, timeout)
-        if reply is None and ahead:  # started ahead for a session no longer at the screen
-            reply = await _run_in(await spare.fresh(device, as_user or show, shown), device, command, timeout)
-    except (TimeoutError, OSError, asyncssh.Error) as error:
-        return _reply(f"could not reach {device}: {error}")
-    return reply or _reply(f"Not run: the session at {device}'s screen changed as it started. Run it again.")
-
-
-async def _run_in(proc: asyncssh.SSHClientProcess, device: str, command: str, timeout: float) -> Reply | None:
-    """The reply of `command` sent to `proc`, a PowerShell waiting for it (spare.py), or None
-    when it did not run there because the screen went to another session."""
-    output: list[str] = []
-    errors: list[str] = []
-    try:
-        # Its stdin closes after it: a command that reads stdin gets its end, not a wait.
-        proc.stdin.write(command_line(command))
-        proc.stdin.write_eof()
-        # A connection lost mid-command ends both streams with its error; the missing exit status
-        # below is what reports it, so the error itself is only collected here.
-        reading = asyncio.gather(_collect(proc.stdout, output), _collect(proc.stderr, errors),
-                                 return_exceptions=True)
+    async def one(device: str, turn: Turn) -> Reply:
+        claim = claims[device]
         try:
-            await asyncio.wait_for(proc.wait_closed(), timeout)
-            await reading
+            if detach:
+                return await in_background.start(claim, command, turn)
+            reply = await send(claim, command, timeout)
+            if claim.sent and (left := await runs.left(claim, reply["complete"])) is not None:
+                turn.over(left)
+            return reply
         finally:
-            reading.cancel()
-    except TimeoutError:
-        return _unfinished(f"Timed out after {timeout:g} s and was stopped, with everything it started.", output)
+            if not claim.sent:  # nothing of it runs there, also when it was cancelled
+                turn.over()
+
+    first = _FIRST_WORD.search(command)
+    why = f"{'run_command_as_user' if as_user or show else 'run_command'}: {first[0] if first else ''}"
+    try:
+        ended = await each(devices, lock, why, one, ref=ref, background=background, caller=caller)
     finally:
-        # Also on a timeout or when this call is cancelled (its client gave up on it): the PC ends
-        # the command with everything it started once its channel closes (pipe/internal/sshd/cut.go).
-        proc.close()
-    if proc.exit_status is None:  # the PC's SSH server reports every command's end (pipe/internal/sshd)
-        return _unfinished(f"{told(device, 'the command')}, so it may or may not have finished.", output)
-    code, stderr = _exit_code(proc.exit_status, "".join(errors))
-    if code and stderr.strip() == _MOVED:
-        return None
-    result = "".join(output)
-    if code and not result:
-        result = stderr
-    return _reply(result, code)
+        for claim in claims.values():
+            claim.end()
+    return {device: _turned(what) for device, what in ended.items()}
 
 
-async def run_many(devices: list[str], command: str, timeout: float,
-                   as_user: bool = False, show: bool = False) -> dict[str, Reply]:
-    """`run` on every device (`on_each`)."""
-    return await on_each(devices, lambda device: run(device, command, timeout, as_user, show))
-
-
-async def on_each(devices: list[str], one: Callable[[str], Awaitable[Reply]]) -> dict[str, Reply]:
-    """`one` on every device at once, keyed by device: once each, however often it is named."""
-    devices = list(dict.fromkeys(devices))
-    replies = await asyncio.gather(*(one(device) for device in devices))
-    return dict(zip(devices, replies, strict=True))
+def _turned(ended: tuple[Reply, Note] | Exception) -> Turned:
+    if isinstance(ended, Exception):
+        return {**failed(str(ended)), "beside": [], "running": None}
+    reply, note = ended
+    return {**reply, **note}

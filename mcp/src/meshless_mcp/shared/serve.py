@@ -53,8 +53,8 @@ def server(mcp: MCPServer, port: int, code: NewCode) -> Server:
                                  timeout_graceful_shutdown=CLOSING_SECONDS), calls, code)
 
 
-def serve(mcp: MCPServer, port: int) -> None:
-    asyncio.run(server(mcp, port, NewCode()).serve(), loop_factory=loop_factory())
+async def serve(mcp: MCPServer, port: int) -> None:
+    await server(mcp, port, NewCode()).serve()
 
 
 def loop_factory():

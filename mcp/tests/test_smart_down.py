@@ -9,7 +9,7 @@ import pytest
 from fake_pc import CACHE, acting
 from fake_sftp import FakeSFTP, reach
 
-from meshless_mcp.transfer import SUFFIX, files, pump
+from meshless_mcp.transfer import SUFFIX, moving, pump
 
 TEXT = os.urandom(2 << 20).hex().encode()  # 4 MiB that packs to about a half
 NOISE = os.urandom(3 << 20)  # does not pack
@@ -22,8 +22,8 @@ def _small_chunks(monkeypatch):
 
 def _download(tmp_path, monkeypatch, sftp) -> tuple[str, list[str]]:
     ops = acting(monkeypatch, sftp)
-    reach(monkeypatch, files, sftp)
-    moved = asyncio.run(files.download("pc-1", r"C:\from\f.bin", str(tmp_path / "f.bin")))
+    reach(monkeypatch, moving, sftp)
+    moved = asyncio.run(moving.download("pc-1", r"C:\from\f.bin", str(tmp_path / "f.bin")))
     return moved.how, ops
 
 

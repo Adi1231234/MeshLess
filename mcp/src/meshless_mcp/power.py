@@ -4,7 +4,7 @@ one the site uses, so the hub's event log has it as the same `power` event."""
 from typing import Literal
 
 from . import control
-from .run import Reply
+from .command import Reply
 
 Action = Literal["reboot", "shutdown", "sleep"]
 
