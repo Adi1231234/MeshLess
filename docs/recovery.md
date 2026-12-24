@@ -40,7 +40,8 @@ Then change the SSH key:
 3. On the PCs that are already there: `tools/keys/` (its README), with `--dry-run --all`, then
    `--all`. It puts the new key in, signs in with it, and only then removes the others, one PC at a
    time. Restarting MeshLess on each PC also cuts what is still open there. Run it again for the PCs
-   that were offline. Running the installer again is not enough: it never removes a key.
+   that were offline. Running the installer again is not enough: it never removes a key. (Rehearsed in
+   CI against a local hub, not on the real PCs.)
 
 Backup hardware key: planned, none yet.
 

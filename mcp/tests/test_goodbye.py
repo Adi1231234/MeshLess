@@ -43,6 +43,7 @@ def ended_by(monkeypatch: pytest.MonkeyPatch, let_go) -> int | None:
         return FakeConnection()
     monkeypatch.setattr(forward, "start", start)
     monkeypatch.setattr(link.asyncssh, "connect", connect)
+    monkeypatch.setattr(link.asyncssh, "read_private_key", lambda path: path)
     monkeypatch.setattr(link, "config", lambda: type("Config", (), {"key": "key"}))
 
     async def go():
