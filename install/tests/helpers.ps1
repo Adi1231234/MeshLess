@@ -17,21 +17,25 @@ function Install-First {
     $LASTEXITCODE | Should -Be 0
 }
 
-# Starts an update to a kind of program, as install.ps1 does it but with a short check. $Change is
-# PowerShell run once the install scripts are loaded, to put a function in the place of another.
-function Start-Update([string] $Kind, [string] $Change) {
+# Starts Windows PowerShell on $Command, with the install scripts loaded.
+function Start-WithScript([string] $Command) {
     $load = ('lib', 'pipe', 'service', 'swap', 'watch' | ForEach-Object { ". '$install\$_.ps1'" }) -join '; '
-    $command = "`$ErrorActionPreference = 'Stop'; $load; `$UpdateCheckSeconds = 25; $Change; Install-MeshLessPipe -PipeExe '$TestDrive\$Kind.exe'"
-    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes("`$ErrorActionPreference = 'Stop'; $load; $Command"))
     $process = Start-Process powershell.exe "-NoProfile -ExecutionPolicy Bypass -EncodedCommand $encoded" -PassThru -NoNewWindow
     [void]$process.Handle  # without it the exit code is lost
     $process
 }
 
+# Starts an update to a kind of program, as install.ps1 does it but with a short check. $Change is
+# PowerShell run first, to put a function in the place of another.
+function Start-Update([string] $Kind, [string] $Change) {
+    Start-WithScript "`$UpdateCheckSeconds = 25; $Change; Install-MeshLessPipe -PipeExe '$TestDrive\$Kind.exe'"
+}
+
 # An update from start to end. The event that tells its installer the check has ended must reach it:
 # without that the installer would wait 25 + 90 s.
-function Invoke-Update([string] $Kind) {
-    $process = Start-Update $Kind
+function Invoke-Update([string] $Kind, [string] $Change) {
+    $process = Start-Update $Kind $Change
     $process.WaitForExit(90000) | Should -BeTrue
     $process.ExitCode
 }

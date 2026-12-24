@@ -230,6 +230,18 @@ about 0.1 s after 5 minutes, and 0.34 s after 15, when the ready PowerShell has 
   so it ignored the 1067, and the hub line from before the restart had the update kept. A program that
   ends before it answers Windows even leaves exit code 0, as a person's stop does. A service that never
   ran during the check now counts as a fault (CI, `install/tests/install.Tests.ps1`).
+- The restart Windows queues for a crashed service (5 s, `restart/5000`) comes even when the service was
+  started and stopped by hand since; neither new failure actions nor disabling it and enabling it again
+  cancels it. PowerShell's `Stop-Service` looks every 250 ms, and when after 2 s it never saw the service
+  stopped it says "stop failed" (`StopServiceFailed`). Measured on Windows Server 2022 and 2025: called
+  0.16 to 0.24 s before that restart was due, by a program that takes 0.1 s to stop, it failed 12 times
+  of 12, though the program had ended and Windows had started a new process. It says the same while the
+  service is still starting (`START_PENDING`), when Windows refuses a stop (error 1061). An update
+  failed so in CI. One whose old program Windows started again between the stop and the move was worse:
+  it said it was kept, and the old program ran on. The installer now waits for a start to end, takes a
+  stop for done when that process no longer runs the service, and stops the service again once the new
+  program is in place (CI, `install/tests/stop.Tests.ps1`). Left: such an old program may reach the hub in
+  the second before the move, which hides a new one that never does.
 - A service deleted while another program has it open (as the Services window does) stays,
   stopped, with `DeleteFlag` 1 in its registry key, until the last handle closes; it cannot be
   started (error 1058), and kardianos/service's install says "service MeshLess-pipe already

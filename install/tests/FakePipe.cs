@@ -5,6 +5,8 @@
 //   CRASH        reaches the hub and dies 8 s later, and from then on dies each time it starts
 //   CRASHGONE    as CRASH, but from then on ends before it answers Windows
 //   NOSTART      ends before it answers Windows
+// Each takes 0.1 s to stop, as the real one closes its connections first, and 4 s to start while a
+// file "slow-start" lies beside the config.
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -62,11 +64,14 @@ class FakePipe : ServiceBase {
 
     protected override void OnStart(string[] args) {
         if (Kind == "CRASH" && Crashed) Process.GetCurrentProcess().Kill();
+        if (File.Exists(Path.Combine(data, "slow-start"))) Thread.Sleep(4000);
         new Thread(Work) { IsBackground = true }.Start();
     }
 
+    protected override void OnStop() { Thread.Sleep(100); }
+
     static void Work() {
-        Log("started");
+        Log("started " + Kind);
         while (Kind == "MUTE" || File.Exists(Path.Combine(data, "hub-down"))) Thread.Sleep(500);
         Log("hub: connected as test-pc (session 1)");
         if (!Kind.StartsWith("CRASH")) return;

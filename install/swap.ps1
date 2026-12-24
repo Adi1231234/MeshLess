@@ -22,7 +22,7 @@ function Update-PipeProgram([string] $Update) {
         if ($isUpdate) { Register-PipeUpdateCheck $Update }
         Move-PipeSet "$Update\new" "$Update\old"
         Invoke-Checked $PipeProgram @('service', 'configure', '--config', $PipeConfig)
-        Start-Service $PipeService
+        Restart-PipeService
     } catch {
         if (-not $isUpdate) { throw }
         $failure = Get-ErrorReason $_
@@ -115,8 +115,7 @@ function Restore-PipeSet([string] $Update, [string] $Reason) {
     }
     try { Invoke-Checked $PipeProgram @('service', 'configure', '--config', $PipeConfig) }
     catch { Write-Warning "The service keeps the new program's registration: $_" }  # before v0.8.8
-    Stop-PipeService
-    Start-Service $PipeService
+    Restart-PipeService
     Write-UpdateLog "${UpdateUndone}: $Reason. The earlier program was put back and runs again."
 }
 
