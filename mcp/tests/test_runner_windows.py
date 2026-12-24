@@ -42,8 +42,9 @@ def _at_the_screen() -> bool:
 
 
 def test_as_the_person_at_the_screen_it_runs_only_while_its_session_is_at_the_screen():
-    expected = ("here\r\n", "MeshLess-exit 0\r\n") if _at_the_screen() else ("", "MeshLess-moved\r\n")
-    assert ran("'here'", as_user=True)[1:] == expected
+    not_run = 0x4D4C0001  # tells the pipe so (notRun in pipe/internal/sshd/clock.go)
+    expected = (0, "here\r\n", "MeshLess-exit 0\r\n") if _at_the_screen() else (not_run, "", "MeshLess-moved\r\n")
+    assert ran("'here'", as_user=True) == expected
 
 
 @pytest.mark.parametrize(("command", "code"), [

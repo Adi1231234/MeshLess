@@ -17,9 +17,12 @@ from .link import channel
 from .remote import LAUNCH, runner_line
 
 IDLE_SECONDS = 600
-# Asks the SSH server inside MeshLess-pipe to run the command as the person at the screen,
-# and also to show it in a window on that screen, titled with the command (docs/protocol.md).
-_AS_USER = {"MESHLESS_AS": "user"}
+# Tells the SSH server inside MeshLess-pipe that the command comes after the runner's line, so the
+# PC's log counts it from there and has nothing for one never used; and asks it to run as the
+# person at the screen, and also to show it in a window on that screen, titled with the command
+# (docs/protocol.md).
+_AHEAD = {"MESHLESS_AHEAD": "1"}
+_AS_USER = {**_AHEAD, "MESHLESS_AS": "user"}
 _SHOWN = {**_AS_USER, "MESHLESS_SHOW": "1"}
 # The pipe shows only the start of a title; more is not sent, so a long command's title stays far
 # inside one SSH packet.
@@ -38,7 +41,7 @@ _held = Held()
 def _env(as_user: bool, show: str | None) -> dict[str, str]:
     if show is not None:
         return {**_SHOWN, "MESHLESS_TITLE": show[:TITLE_CHARS]}
-    return _AS_USER if as_user else {}
+    return _AS_USER if as_user else _AHEAD
 
 
 async def fresh(device: str, as_user: bool, show: str | None = None) -> asyncssh.SSHClientProcess:

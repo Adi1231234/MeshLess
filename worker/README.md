@@ -72,7 +72,9 @@ application's cookie to `SameSite=Lax` (Access's default is `None`, sent with re
 web site's page makes). Lax still lets pages of other addresses on the same domain send it, so a
 request that changes something or opens a socket must also name the site as its `Origin`
 (`src/site/same-origin.ts`). `Strict` is not used: Cloudflare warns it can loop the sign-in, and a
-link from elsewhere would open the site signed out.
+link from elsewhere would open the site signed out. No page may show the site in a frame
+(`../site/_headers`, which Cloudflare reads and does not serve), or clicks on that page could land
+on the site.
 
 The site's files are served by `src/site/files.ts`: `index.html` is fetched again on every visit,
 and the Worker writes this deploy's version id (the `VERSION` binding, `version_metadata`) into

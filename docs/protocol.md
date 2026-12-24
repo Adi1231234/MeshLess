@@ -40,7 +40,9 @@ client token. On the site's address every request needs Cloudflare Access's sign
 and `HEAD`, or a WebSocket upgrade) also an `Origin` of the site's own address, else `403`:
 Access's sign-in cookie is
 `SameSite=Lax`, which still goes with requests from a page of another address on the same site
-(another subdomain of the domain) (`worker/src/site/same-origin.ts`).
+(another subdomain of the domain) (`worker/src/site/same-origin.ts`). A click inside the site shown
+in such a page's frame does come from the site's own page, so no page may show it in a frame:
+`site/_headers` sends `Content-Security-Policy: frame-ancestors 'none'` with every file.
 
 - `GET /ws/device?id=<id>&v=<version>`: a device's socket, with its key's signature.
 - `GET /ws/client`: a client's socket (the site, `MeshLess-pipe forward`), for one connection
@@ -253,7 +255,9 @@ Only the Worker names a request's actor: it passes it to the Durable Object in t
   with the session it happened in:
   - `command-run`, when a command over `ssh` ends: `{"exit", "seconds", "as_user"?: true}` (as
     the person signed in at the screen). Never the command's text or output: either may hold a
-    secret.
+    secret. A command whose channel closed first (a timeout, a cancelled call) was stopped and has
+    `exit` 1. A program started ahead (`MESHLESS_AHEAD`, below) counts from when its command came,
+    and has no entry when none came, or when it did not run it.
   - `shell-opened` and `screen-opened`: a terminal, or the screen, was started. No detail.
   - `file-received` (by the PC) and `file-sent`, when an SFTP client closes a file:
     `{"path", "size", "cut"?: true}`, `size` the bytes moved. `cut`: the session ended before
@@ -283,7 +287,11 @@ A client opens channels on the direct connection by label:
   when the session sets it (the MCP sends the command it was asked for, at most 1000
   characters), else the command line; it is put on one line and cut to 100 characters. The
   output and the exit code still come back over SSH. A pipe before v0.8.9 ignores
-  `MESHLESS_SHOW`, one before v0.8.14 `MESHLESS_TITLE`. A command runs in a
+  `MESHLESS_SHOW`, one before v0.8.14 `MESHLESS_TITLE`. `MESHLESS_AHEAD=1` says the command is
+  a program started ahead: the first line of its stdin prepares it, what follows is the command
+  it runs, and it ends with exit code `0x4D4C0001` when it did not run it. It changes only the
+  `command-run` event; a pipe that does not know it counts from the program's start and reports
+  an unused one too, as every pipe does for a client that does not send it. A command runs in a
   Windows job with everything it starts: a channel that closes before the command ends (a
   timeout, a cut connection) ends them all, while what an ended command left running goes on.
   EOF only closes the command's stdin (a pipe before v0.8.12 left the command running). SFTP

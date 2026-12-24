@@ -1,0 +1,3 @@
+# No page may show the site in a frame and have its clicks land on it (docs/protocol.md).
+/*
+  Content-Security-Policy: frame-ancestors 'none'

@@ -9,10 +9,10 @@ from meshless_mcp import spare
 
 
 def test_show_asks_for_the_user_and_a_window_titled_with_the_command():
-    assert spare._env(as_user=False, show=None) == {}
-    assert spare._env(as_user=True, show=None) == {"MESHLESS_AS": "user"}
+    assert spare._env(as_user=False, show=None) == {"MESHLESS_AHEAD": "1"}
+    assert spare._env(as_user=True, show=None) == {"MESHLESS_AHEAD": "1", "MESHLESS_AS": "user"}
     assert spare._env(as_user=True, show="Get-Date") == {
-        "MESHLESS_AS": "user", "MESHLESS_SHOW": "1", "MESHLESS_TITLE": "Get-Date"}
+        "MESHLESS_AHEAD": "1", "MESHLESS_AS": "user", "MESHLESS_SHOW": "1", "MESHLESS_TITLE": "Get-Date"}
     assert len(spare._env(as_user=True, show="x" * 5000)["MESHLESS_TITLE"]) == spare.TITLE_CHARS
 
 
