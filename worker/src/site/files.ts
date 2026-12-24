@@ -23,7 +23,10 @@ function underVersion(page: Response, version: string): Response {
       if (address && isPageFile(address)) element.setAttribute(attribute, `/v/${version}/${address}`);
     },
   });
-  const html = new HTMLRewriter().on("link[href]", prefix("href")).on("script[src], img[src]", prefix("src")).transform(page);
+  // A copy: with no body to rewrite (HEAD, 304) the rewriter gives back its very input, and a fetched
+  // response's headers cannot be changed.
+  const html = new HTMLRewriter().on("link[href]", prefix("href")).on("script[src], img[src]", prefix("src"))
+    .transform(new Response(page.body, page));
   // The file's own ETag stays the same across deploys whose index.html did not change, so a page
   // revalidated by it would keep naming an older version.
   html.headers.delete("ETag");
