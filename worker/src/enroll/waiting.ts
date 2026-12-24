@@ -8,7 +8,7 @@ import { sendJson } from "../signal/relay";
 import { ENROLL, type Sockets } from "../sockets";
 import type { Watchers } from "../watch/watch";
 import { entryDetail, listed } from "./listed";
-import type { Requests } from "./requests";
+import type { JoinRequest, Requests } from "./requests";
 
 export class Waiting {
   constructor(private ctx: DurableObjectState, private requests: Requests, private sockets: Sockets,
@@ -40,13 +40,22 @@ export class Waiting {
     if (this.requests.get(tag.slice(ENROLL.length))) this.watchers.enrollChanged();
   }
 
+  /** `request` made room for one from another network (requests.ts): its PC asks again later. */
+  displaced(request: JoinRequest): void {
+    this.answer(request.id, null, CloseCode.replaced, "a PC on a network with fewer asking took its place");
+    this.recordEnd("enroll.displaced", request);
+  }
+
   /** The hub's alarm: the requests that have ended go, and their PCs are told. */
   async expire(): Promise<void> {
     for (const ended of this.requests.deleteEnded(Date.now())) {
       this.answer(ended.id, { type: "expired" }, CloseCode.ended, "the request to join expired");
-      this.log.record({ device: "", type: "enroll.expired", actor: HUB_ACTOR, name: ended.computer,
-        detail: entryDetail(ended) });
+      this.recordEnd("enroll.expired", ended);
     }
     await this.changed();
+  }
+
+  private recordEnd(type: string, ended: JoinRequest): void {
+    this.log.record({ device: "", type, actor: HUB_ACTOR, name: ended.computer, detail: entryDetail(ended) });
   }
 }

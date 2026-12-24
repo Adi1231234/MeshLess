@@ -37,6 +37,7 @@ const WHAT = {
   "enroll.approved": () => ["events.what.enrollApproved"],
   "enroll.rejected": () => ["events.what.enrollRejected"],
   "enroll.expired": () => ["events.what.enrollExpired"],
+  "enroll.displaced": () => ["events.what.enrollDisplaced"],
   "key-registered": () => ["events.what.keyRegistered"],
   restored: () => ["events.what.restored"],
 };

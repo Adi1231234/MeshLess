@@ -140,9 +140,16 @@ the public IP (`CF-Connecting-IP`) from the request itself.
 - A key that already belongs to a device: the hub sends `{"from": "hub", "type": "approved",
   "id"}` and closes with `1000`.
 - A key with a request already waiting: the socket takes the older one's place (closed with
-  `4000`); the request keeps its id and its start, and takes the new details and IP.
-- Otherwise a new request, while its IP has fewer than 5 waiting and the hub fewer than 20 in all;
-  else `429`. Logged as `enroll.requested`.
+  `4000`); the request keeps its id, its
+  start and the IP it first asked from, and takes the new details.
+- Otherwise a new request, logged as `enroll.requested`, while its network has fewer than 5
+  waiting; else `429`. A network is one IPv4 address, or the first 48 bits of an IPv6 one, the most
+  one customer is given (`worker/src/enroll/network.ts`).
+- The hub keeps 20 in all. When they are taken, the newest request of the network with the most
+  makes room, if that network then still has no fewer than the new one's; else `429`. The PC that
+  made room is closed with `4000`, so it asks again later. The first PC of a network is therefore
+  kept out only while 20 other networks have one waiting each. Anyone may ask, and the hub cannot
+  tell whose PC it is, so no limit can do more.
 
 The socket only waits: the hub passes nothing to it or from it (no signaling, no sessions), and
 it is no device. The hub sends on it `{"from": "hub", "type": "pending", "request"}` on open,
@@ -235,9 +242,9 @@ Only the Worker names a request's actor: it passes it to the Durable Object in t
   it was uninstalled at the PC.
 - `restored` (the site's person): put back from a copy.
 - `enroll.requested` (actor `null`, `device` `""`), `enroll.rejected` (the site's person,
-  `device` `""`), `enroll.expired` (actor `"hub"`, `device` `""`) and `enroll.approved` (the
-  site's person, `device` the new id): `{"request", "computer", "user", "windows", "version",
-  "ip"}`; `name` is the computer's name.
+  `device` `""`), `enroll.expired` and `enroll.displaced` (actor `"hub"`, `device` `""`) and
+  `enroll.approved` (the site's person, `device` the new id): `{"request", "computer", "user",
+  "windows", "version", "ip"}`; `name` is the computer's name.
 - Older hubs also logged `enrolled`, `claimed` and `key-registered`, from the ways of adding a PC
   that approval replaced; the site still names them in the log.
 - `session`: a client's first `offer` of a session that reached its device, with the session's
