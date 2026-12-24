@@ -1,6 +1,7 @@
 // POST /api/installer: the one-file installer for a new PC (script.ts). It holds no secret: once
 // installed, the PC asks to join and the site approves it (enroll/). The hub address PCs use and
-// the operators' SSH keys come from the Worker's settings.
+// the operators' SSH keys come from the Worker's settings, the release it installs from the deploy.
+import release from "../../release/latest.ps1";
 import { reply } from "../reply";
 import { adminKeys } from "./admin-keys";
 import { installerScript } from "./script";
@@ -15,7 +16,7 @@ export function installer(env: InstallerEnv): Response {
   if (!env.DEVICE_HUB || keys.length === 0) {
     return reply.unavailable("set DEVICE_HUB and ADMIN_KEY on the hub first (wrangler secret put)");
   }
-  return new Response(installerScript({ hub: env.DEVICE_HUB, adminKeys: keys }), {
+  return new Response(installerScript({ hub: env.DEVICE_HUB, adminKeys: keys, release }), {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Content-Disposition": 'attachment; filename="MeshLess-setup.ps1"',

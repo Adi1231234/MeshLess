@@ -43,13 +43,22 @@ npx wrangler secret put ADMIN_KEY             # for "add a PC": the operators' S
 `wrangler secret put` reads one line when typed into; for several keys pipe a file in
 (`npx wrangler secret put ADMIN_KEY < keys.pub`), which it reads whole.
 
-For local runs put `CLIENT_TOKEN=...` in `.dev.vars` (ignored by git) and run `npx wrangler dev`.
+Every deploy also asks GitHub, once, for the latest release (`release/build.mjs`, which wrangler
+runs: `build` in `wrangler.jsonc`) and names it, with its SHA-256, in the installer the site hands
+out. It uses the GitHub command line, `gh`, signed in to any account (`gh auth login`). When it
+cannot, or the release has no `MeshLess-pipe.exe` with a SHA-256, the deploy stops and the running
+hub stays as it is. **Deploy again after each release**: until then new PCs get the one before it.
+`tools/rollout/` tells when that was forgotten.
+
+For local runs put `CLIENT_TOKEN=...` in `.dev.vars` (ignored by git) and run `npx wrangler dev`. Its
+installer names no release, so it needs no `gh`.
 
 ## Test
 
 `npm test`: the tests in `test/` run inside the Workers runtime (Miniflare), Durable Object and
 SQLite included, with Cloudflare's [Vitest plugin](https://developers.cloudflare.com/workers/testing/vitest-integration/)
-(`vitest.config.ts`). CI runs them with `tsc` and a dry-run bundle.
+(`vitest.config.ts`), and a release that never changes (`test/lib/latest-release.txt`). CI runs them
+with `tsc` and a dry-run bundle, which asks GitHub as a deploy does.
 
 ## The site's address and sign-in
 
@@ -88,7 +97,8 @@ the current one, not cached.
 
 `POST /api/installer` answers with `MeshLess-setup.ps1`, the same file for every PC: the values
 (`DEVICE_HUB`, each line of `ADMIN_KEY` as its own key), the install scripts of `install/` as they
-were when this Worker was deployed (bundled as text, `rules` in `wrangler.jsonc`), and
+were when this Worker was deployed (bundled as text, `rules` in `wrangler.jsonc`), the release that
+was the latest then ("Deploy" above), and
 `install/from-site.ps1`, which runs them. It holds no secret and adds nothing to the list: once
 installed, the PC makes its own device key and asks to join (`/ws/enroll`, `src/enroll/`), and
 the request shows on the site to approve or reject (`docs/protocol.md`, "Adding a PC by
@@ -97,6 +107,10 @@ byte order mark: Windows PowerShell 5.1 reads a file without one in the system's
 
 ## Why these pieces
 
+- The deploy finds the release, not the PC: GitHub's API answers one public address only 60 times
+  an hour without a sign-in, and an install failed on that (`docs/findings.md`). Nor does the
+  release push it here: that takes a route, a secret and storage, and pairs a new program with the
+  install scripts of the last deploy. This way both are of one moment.
 - Durable Object with WebSocket Hibernation: one place that knows who is online, at no cost
   while sockets sit idle; `ping`/`pong` is answered without waking it.
 - Several STUN servers in different networks (`src/ice/servers.ts`): some home routers leave

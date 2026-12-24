@@ -36,9 +36,16 @@ such a pipe leaves a cut command running (`docs/protocol.md`), and the stranded 
 the update, reads and removes its result first. Its `version` and `sha256` are still true.
 
 `--dry-run` only reports, on every PC, and changes nothing. The exit code is 1 unless every PC
-runs the release and no update failed. When GitHub published no SHA-256 for the release, no PC
+runs the release, no update failed and new PCs get it too (below). When GitHub published no SHA-256 for the release, no PC
 counts as running it (`at_release` is false), and the installer refuses to install it.
 `github.py` finds the release as `install/release.ps1` does.
+
+## After a release, deploy the hub too
+
+The installer the site hands out names the release that was the latest when the hub was deployed
+(`worker/README.md`, "Deploy"). After the last PC, `hub_release.py` asks the hub for that installer.
+When it names another release than the latest, the last line says to deploy the hub and the exit
+code is 1. `--dry-run` checks it too; with `--version` it is not checked.
 
 ## Run
 
@@ -59,5 +66,5 @@ Try install changes on one PC from their branch before merging them: `--ref my-b
 
 ## Test
 
-`test_rollout.py`, `test_current.py` and `mcp/tests/test_in_turn.py` run with the MCP's
-tests (`uv run pytest` from `mcp/`).
+`test_rollout.py`, `test_current.py`, `test_hub_release.py` and `mcp/tests/test_in_turn.py` run with
+the MCP's tests (`uv run pytest` from `mcp/`).

@@ -10,6 +10,8 @@ const ps1AsText: Plugin = {
 };
 
 export default defineConfig({
+  // What a deploy finds on GitHub (release/build.mjs) is here a release that never changes.
+  resolve: { alias: [{ find: /.*\/release\/latest\.ps1$/, replacement: `${import.meta.dirname}/test/lib/latest-release.txt` }] },
   plugins: [
     ps1AsText,
     cloudflareTest({

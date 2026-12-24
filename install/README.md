@@ -38,7 +38,7 @@ administrator's process reads a copy of the file in the user's temporary folder,
 the drive the file is on, such as a mapped network drive) and runs `install.ps1` from a folder made
 for it in `C:\Program Files`. The person's other programs can change neither: the copy runs from
 memory, and only if its SHA-256 is the one on the administrator's command line. It installs the
-latest release, or the one the hub names in it, by its SHA-256 (`docs/protocol.md`, `POST
+release the hub names in it, the latest when the hub was deployed, by its SHA-256 (`docs/protocol.md`, `POST
 /api/installer`). The install finishes at once and the PC asks to join; approve it on the site
 (`docs/protocol.md`, "Adding a PC by approval"). The window closes when done, and stays open until
 Enter after a failure. Chrome holds the download back as a dangerous

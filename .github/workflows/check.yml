@@ -40,6 +40,8 @@ jobs:
           cache: npm
           cache-dependency-path: worker/package-lock.json
       - working-directory: worker
+        env:
+          GH_TOKEN: ${{ github.token }} # the dry run finds the latest release (worker/release)
         run: npm ci && npx tsc --noEmit && npm test && npx wrangler deploy --dry-run
       - run: node --test "site/**/*.test.js"
   site:

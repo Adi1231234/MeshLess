@@ -17,7 +17,8 @@ const FILES = {
   "watch.ps1": watch,
 };
 
-export type Values = { hub: string; adminKeys: string[] };
+// `release`: the lines naming the release to install (worker/release), or "": the PC finds the latest.
+export type Values = { hub: string; adminKeys: string[]; release: string };
 
 // PowerShell also takes the typographic quotes as single quotes, so they are doubled too.
 const quote = (text: string) => `'${text.replace(/['\u2018-\u201B]/g, "$&$&")}'`;
@@ -38,6 +39,7 @@ export function installerScript(v: Values): string {
     "# site. It deletes itself once MeshLess is installed.",
     `$Hub = ${quote(v.hub)}`,
     `$AdminKey = ${array(v.adminKeys)}`,
+    v.release,
     `$InstallFiles = [ordered]@{\n${fileTable}\n}`,
     fromSite,
   ].join("\n");
