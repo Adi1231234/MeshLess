@@ -1,4 +1,4 @@
-"""Updates MeshLess on PCs through MeshLess itself, then reports each one (see README.md)."""
+"""Updates MeshLess on PCs through MeshLess itself, one at a time, and reports each (see README.md)."""
 
 import argparse
 import asyncio
@@ -12,7 +12,7 @@ import httpx2
 from github import REPO, release
 
 from meshless_mcp import hub
-from meshless_mcp.link import close_all
+from meshless_mcp.in_turn import add_devices, in_turn
 from meshless_mcp.outcome import succeeded
 from meshless_mcp.run import Reply, run
 
@@ -74,7 +74,7 @@ async def until_reported(device: str, since: str | None) -> dict:
         left = deadline - loop.time()
         try:
             since = await hub.connected(device, since, left) if left > 0 else None
-        except httpx2.HTTPError as error:  # this PC's report, not the end of every PC's
+        except httpx2.HTTPError as error:  # this PC's report, not the end of the tool
             return {"error": f"{reply['result'].strip()} Waiting on the hub for it failed: {error}"}
         if since is None:
             return {"error": f"{reply['result'].strip()} It did not connect to the hub again in time."}
@@ -99,13 +99,25 @@ async def status(device: str) -> dict:
     return parsed(reply) or {"error": reply["result"].strip()}
 
 
-async def skipped(report: dict, tag: str) -> dict:
-    return {**report, "skipped": f"already at {tag}"}
+async def rolled_out(device: str, args: argparse.Namespace, tag: str, sha256: str | None) -> bool:
+    """Updates `device` if it needs it and prints its report. Does it run the release, all well?"""
+    report = await status(device)
+    if not args.dry_run:
+        # A PC at the release, its service running, has nothing to gain: reinstalling would only
+        # restart the service and cut what runs through it.
+        if not args.force and at_release(report, sha256) and report.get("service") == "Running":
+            report["skipped"] = f"already at {tag}"
+        else:
+            since = {d["id"]: d["connectedAt"] for d in await hub.devices()}
+            report = await update(device, args.ref, tag, since.get(device))
+    report["at_release"] = at_release(report, sha256)
+    print(device, json.dumps(report), flush=True)
+    return report["at_release"] and report.get("service") == "Running" and report.get("update", "ok") == "ok"
 
 
 def arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("devices", nargs="+", help="device ids, as list_devices gives them")
+    add_devices(parser)
     parser.add_argument("--ref", default="main", help="the git ref whose install/ runs (default main)")
     parser.add_argument("--version", help="the pipe release to install, e.g. v0.8.4 (default the latest)")
     parser.add_argument("--dry-run", action="store_true", help="only report, change nothing")
@@ -114,7 +126,6 @@ def arguments() -> argparse.Namespace:
     args = parser.parse_args()
     if not all(re.fullmatch(r"[\w./-]+", v) for v in (args.ref, args.version or "latest")):
         parser.error("--ref and --version may hold only letters, digits and . _ - /")
-    args.devices = list(dict.fromkeys(args.devices))  # two updates at once on one PC would collide
     return args
 
 
@@ -122,23 +133,7 @@ async def main() -> int:
     args = arguments()
     tag, sha256 = await release(args.version)
     print(f"release {tag}: {sha256}")
-    try:
-        reports = await asyncio.gather(*(status(d) for d in args.devices))
-        if not args.dry_run:
-            # A PC at the release, its service running, has nothing to gain: reinstalling would only
-            # restart the service and cut what runs through it.
-            since = {d["id"]: d["connectedAt"] for d in await hub.devices()}
-            reports = await asyncio.gather(*(
-                skipped(r, tag) if not args.force and at_release(r, sha256) and r.get("service") == "Running"
-                else update(d, args.ref, tag, since.get(d)) for d, r in zip(args.devices, reports, strict=True)))
-    finally:
-        await close_all()
-    for device, report in zip(args.devices, reports, strict=True):
-        report["at_release"] = at_release(report, sha256)
-        print(device, json.dumps(report))
-    good = all(r["at_release"] and r.get("service") == "Running" and r.get("update", "ok") == "ok"
-               for r in reports)
-    return 0 if good else 1
+    return await in_turn(args, lambda device: rolled_out(device, args, tag, sha256))
 
 
 if __name__ == "__main__":
