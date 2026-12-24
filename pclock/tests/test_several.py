@@ -2,6 +2,7 @@
 
 import asyncio
 
+import anyio
 import pytest
 from processes import pc, rows
 
@@ -59,11 +60,10 @@ async def test_a_cancelled_call_lets_each_device_clean_up():
             turn.over()
             cleaned.append(device)
 
-    call = asyncio.create_task(each("test", reachable, ["a", "b"], "alone", "it", one))
-    for _ in range(2):
-        await began.acquire()
-    call.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await call
+    async with anyio.create_task_group() as calls:  # mcp cancels a call through such a scope
+        calls.start_soon(each, "test", reachable, ["a", "b"], "alone", "it", one)
+        for _ in range(2):
+            await began.acquire()
+        calls.cancel_scope.cancel()
     assert sorted(cleaned) == ["a", "b"]
     assert rows() == []
