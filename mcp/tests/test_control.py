@@ -48,7 +48,8 @@ class FakePC:
         try:
             return asyncio.run(asyncio.wait_for(go(), 30))
         finally:
-            assert [program.returncode is not None for program in self.programs] == [True]
+            # 0: it saw its stdin close and ended by itself, so a real one tells the PC first.
+            assert [program.returncode for program in self.programs] == [0 if self.ready else 1]
 
 
 def test_the_pc_is_asked_once_and_its_result_comes_back(monkeypatch):

@@ -14,6 +14,8 @@ from .held import Held
 # shorter limit to find a path (docs/protocol.md, Signaling), and SSH sign-in where there is one,
 # which takes well under a second.
 CONNECT_SECONDS = 40
+# How long a forward may take to end by itself. It takes well under a second.
+ENDING_SECONDS = 3
 
 
 async def start(device: str, target: str, held: Held) -> tuple[asyncio.subprocess.Process, str, int]:
@@ -41,10 +43,19 @@ async def start(device: str, target: str, held: Held) -> tuple[asyncio.subproces
         raise
 
 
-def end(proc: asyncio.subprocess.Process, held: Held) -> None:
-    if proc.returncode is None:
+def end(proc: asyncio.subprocess.Process, held: Held) -> asyncio.Task[None]:
+    """Ends a forward by closing its stdin, so that it tells the PC. A killed one cannot: the PC
+    keeps its session, and what runs in it, until the path has been silent for about 30 s."""
+    proc.stdin.close()
+    return held.keep(_ended(proc))
+
+
+async def _ended(proc: asyncio.subprocess.Process) -> None:
+    try:
+        await asyncio.wait_for(proc.wait(), ENDING_SECONDS)
+    except TimeoutError:
         proc.kill()
-    held.keep(proc.wait())
+        await proc.wait()
 
 
 @asynccontextmanager

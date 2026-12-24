@@ -75,13 +75,13 @@ class Link:
     async def _end_together(self, conn: asyncssh.SSHClientConnection,
                             proc: asyncio.subprocess.Process) -> None:
         ends = [asyncio.create_task(conn.wait_closed()), asyncio.create_task(proc.wait())]
-        _, pending = await asyncio.wait(ends, return_when=asyncio.FIRST_COMPLETED)
-        if self._conn is conn:
-            self._conn = None
-        conn.close()
-        if proc.returncode is None:
-            proc.kill()
-        await asyncio.gather(*pending)  # its pipes close with it, before the loop that owns them
+        try:
+            await asyncio.wait(ends, return_when=asyncio.FIRST_COMPLETED)
+        finally:  # also when the loop ends with the connection open
+            self.forget(conn)
+            conn.close()
+            # Its pipes close with it, before the loop that owns them.
+            await asyncio.wait([forward.end(proc, self._held), *ends])
 
 
 _links: dict[str, Link] = {}
