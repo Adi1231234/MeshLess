@@ -61,7 +61,7 @@ func (d *device) open(label string, report event.Report) (io.ReadWriteCloser, er
 		conn, err := shell.Start()
 		return opened(conn, err, event.ShellOpened, report)
 	case "control":
-		return served(func(c net.Conn) { control.Serve(c, report) }), nil
+		return served(func(c net.Conn) { control.Serve(c, report, d.runs) }), nil
 	case "files":
 		return served(func(c net.Conn) {
 			if err := files.Serve(c, report); err != nil {

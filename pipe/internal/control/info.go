@@ -1,6 +1,7 @@
 package control
 
 import (
+	"context"
 	"encoding/json"
 	"slices"
 	"time"
@@ -15,6 +16,7 @@ import (
 // details is the PC details panel. A part Windows would not tell is left empty.
 type details struct {
 	Computer string    `json:"computer"`
+	Machine  string    `json:"machine"` // Windows' MachineGuid, lower case
 	Windows  string    `json:"windows"` // product name and build
 	Uptime   uint64    `json:"uptimeSeconds"`
 	User     string    `json:"user"` // DOMAIN\name at the screen, "" when no one is
@@ -48,10 +50,11 @@ type adapter struct {
 	Addresses []string `json:"addresses"` // CIDR, IPv4 and IPv6
 }
 
-func info(json.RawMessage) (any, error) {
+func info(context.Context, json.RawMessage) (any, error) {
 	var d details
 	if h, err := host.Info(); err == nil {
 		d.Computer, d.Uptime = h.Hostname, h.Uptime
+		d.Machine = h.HostID
 		d.Windows = h.Platform + " " + h.PlatformVersion
 	}
 	d.User, _ = signedIn()

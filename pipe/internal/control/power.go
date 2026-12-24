@@ -1,6 +1,7 @@
 package control
 
 import (
+	"context"
 	"encoding/json"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/session"
@@ -32,7 +33,7 @@ type powerPlan struct {
 	Seconds int    `json:"seconds"`
 }
 
-func power(params json.RawMessage) (any, error) {
+func power(_ context.Context, params json.RawMessage) (any, error) {
 	var p powerParams
 	if err := decode(params, &p); err != nil {
 		return nil, err

@@ -1,6 +1,7 @@
 package control
 
 import (
+	"context"
 	"encoding/json"
 
 	"github.com/Adi1231234/MeshLess/pipe/internal/session"
@@ -26,7 +27,7 @@ type messageResult struct {
 	Answer string `json:"answer"` // "closed" or "sent"
 }
 
-func message(params json.RawMessage) (any, error) {
+func message(_ context.Context, params json.RawMessage) (any, error) {
 	p := messageParams{Title: "MeshLess"}
 	if err := decode(params, &p); err != nil {
 		return nil, err

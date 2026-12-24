@@ -79,9 +79,14 @@ message boundaries, so `shell` frames written back to back may arrive as one.
   desktop) that runs the command and copies its output to that window and back to SSH. The
   window is titled with `MESHLESS_TITLE` (the command the MCP was asked for, not its
   PowerShell wrapper), else the command line.
-  A channel closed before its command ends ends the command (`cut.go`).
+  A channel closed before its command ends ends the command (`cut.go`). With
+  `MESHLESS_DETACH=1` the command goes on without its session (`detach.go`).
 - `internal/job`: runs a command in a Windows job, to end it with everything it started, or to
-  let go of them once it ended.
+  let go of them once it ended. Also the pair of jobs that keeps what breaks away, and the I/O
+  completion port that tells of every program that starts or ends in them.
+- `internal/runs`: follows a command with a run id until the last program it started has ended,
+  across a restart of the pipe, by one record in a file for each run (`docs/protocol.md`,
+  "Runs").
 - `internal/event`: the events the pipe reports to the hub's log (`docs/protocol.md`, "The event
   log"). `internal/serve/report.go` queues and sends them, so no session waits for the hub.
   `internal/files/transfers` finds the files an SFTP session moved in its packets, as pkg/sftp
@@ -89,7 +94,7 @@ message boundaries, so `shell` frames written back to back may arrive as one.
 - `internal/files`, `internal/shell`, `internal/control`: the site's `files` (pkg/sftp),
   `shell` (PowerShell in a ConPTY, `charmbracelet/x/conpty`, ttyd's framing) and `control`
   (JSON-RPC 2.0 by `sourcegraph/jsonrpc2`: PC details from `shirou/gopsutil`, a message box
-  by `WTSSendMessage`, restart, shutdown and sleep after a confirm) channels
+  by `WTSSendMessage`, restart, shutdown and sleep after a confirm, and the runs) channels
   (`docs/protocol.md`).
 - `internal/session`: starts the screen helper in the console session, presses Ctrl+Alt+Del
   for it (only a service may), runs a command as the person signed in there, names that person
