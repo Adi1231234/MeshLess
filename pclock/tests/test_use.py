@@ -63,3 +63,10 @@ async def test_a_pc_is_known_by_the_devices_of_both_systems():
     used = f"shared, 0 min, {run}: it, left setup.exe (12)"
     assert await in_use("one") == {"device": used}
     assert await in_use("other") == {"node": used}
+
+
+@pytest.mark.parametrize(("background", "stopped"), [(None, True), ("until_done", False)])
+async def test_what_a_command_left_says_if_it_ends_with_the_chat(background, stopped):
+    async with using("test", [pc("a", "a")], "alone", "it", background=background) as turns, turns["a"] as turn:
+        turn.over(left=["setup.exe (12)"])
+    assert ("stopped if your chat closes" in turn.note()["running"]) == stopped
