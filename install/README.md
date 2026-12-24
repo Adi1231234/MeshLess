@@ -32,9 +32,10 @@ with 1809. The scripts need Windows PowerShell 5.1, part of all of these.
 The site's "add a PC" button downloads `MeshLess-setup.ps1`, made by the hub: no secret, only
 the hub's address and the operators' keys, these scripts as the hub was deployed with them, then
 `from-site.ps1`, which asks for administrator rights (`Start-Process -Verb RunAs`; the
-administrator's process runs a copy of the file in the user's temporary folder, as it may not see
-the drive the file is on, such as a mapped network drive) and runs `install.ps1` from a temporary
-folder. It installs the latest release. The install finishes at once and the PC asks to join;
+administrator's process reads a copy of the file in the user's temporary folder, as it may not see
+the drive the file is on, such as a mapped network drive) and runs `install.ps1` from a folder made
+for it in `C:\Program Files`. The person's other programs can change neither: the copy runs from
+memory, and only if its SHA-256 is the one on the administrator's command line. It installs the latest release. The install finishes at once and the PC asks to join;
 approve it on the site (`docs/protocol.md`, "Adding a PC by approval"). The window closes when
 done, and stays open until Enter after a failure. Chrome holds the download back as a dangerous
 file type until the person chooses to keep it (`docs/findings.md`); the dialog says so. On the
@@ -51,7 +52,7 @@ on Windows client is `Restricted`, `RemoteSigned` refuses unsigned scripts from 
 [about_Run_With_PowerShell](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_run_with_powershell)).
 A Group Policy "Turn on Script Execution" still wins over it. The file deletes itself once the
 install succeeded (by the path it was started from, a mapped drive's by the share's name;
-PowerShell has read the whole file by then), and the copy is deleted either way. After a
+PowerShell has read the whole file by then), and the copy is deleted as soon as it is read. After a
 failure it stays, to be run again.
 
 Every install checks the downloaded `MeshLess-pipe.exe` against the SHA-256 GitHub publishes for
