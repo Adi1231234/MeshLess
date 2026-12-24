@@ -9,11 +9,11 @@ BeforeAll {
     $ErrorActionPreference = 'Stop'
     . "$PSScriptRoot\helpers.ps1"
     $env:FAKE_PIPE_REPORT = "$TestDrive\report.txt"
-    Build-FakePipe GOOD, GOOD2, MUTE, CRASH, NOSTART
+    Build-FakePipe GOOD, GOOD2, MUTE, CRASH, CRASHGONE, NOSTART
 }
 
 Describe 'install scripts' {
-    BeforeEach { if (Test-Path $UpdateLog) { Remove-Item $UpdateLog } }
+    BeforeEach { Remove-Item "$MeshLessData\*" -Include update.log, crashed -ErrorAction Ignore }
 
     It 'installs the service' {
         Install-First
@@ -59,13 +59,25 @@ Describe 'install scripts' {
 
     It 'takes the check up again after a restart of the PC' {
         Start-AbandonedUpdate MUTE
-        $check = Get-PipeUpdateCheck
+        $check = Stop-UpdateCheck
         $check.Triggers.CimClass.CimClassName | Should -Be 'MSFT_TaskBootTrigger'
-        $check | Stop-ScheduledTask
-        Wait-Until { (Get-PipeUpdateCheck).State -eq 'Ready' }
-        $check | Start-ScheduledTask  # as Windows does when it starts
+        $check | Start-ScheduledTask
         Wait-Until { -not (Get-PipeUpdateCheck) }
         Assert-Running GOOD2
+    }
+
+    It 'undoes an update to a program that reached the hub, and since a restart of the PC <Name>' -ForEach @(
+        @{ Name = 'crashes each time it starts'; Kind = 'CRASH' }
+        @{ Name = 'ends before it answers Windows'; Kind = 'CRASHGONE' }
+    ) {
+        Start-AbandonedUpdate $Kind
+        $check = Stop-UpdateCheck
+        Wait-Until { Test-Path "$MeshLessData/crashed" }
+        Start-Sleep -Seconds 10  # Windows starts a crashed service again after 5 s
+        $check | Start-ScheduledTask
+        Wait-Until { -not (Get-PipeUpdateCheck) }
+        Assert-Running GOOD2
+        Get-Content $UpdateLog | Should -BeLike "*$UpdateUndone*did not run*"
     }
 
     It 'fails when the check never tells its end, and Windows takes the check up as it starts' {
