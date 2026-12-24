@@ -4,6 +4,7 @@ import asyncio
 import json
 import re
 import sys
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
 import httpx2
@@ -39,7 +40,8 @@ class PC:
 
 
 def replace(monkeypatch, pcs: dict[str, PC], *options: str, remove: str = LOST) -> int:
-    async def run(device, _command, _timeout):
+    async def run(device, _command, _timeout, *, lock):
+        assert lock == ("shared" if "--dry-run" in options else "h1")
         pc = pcs[device]
         if not pc.signs_in():
             return {"complete": False, "result": "Permission denied", "exit_code": None}
@@ -59,10 +61,19 @@ def replace(monkeypatch, pcs: dict[str, PC], *options: str, remove: str = LOST) 
         assert since == "t0"
         return "t1" if pcs[device].returns else None
 
-    fakes = {"run": run, "typed": typed, "admin_keys": admin_keys, "own_key": lambda: NEW,
+    async def targets(devices):
+        return devices
+
+    @asynccontextmanager
+    async def hold(*_):
+        yield "h1"
+
+    fakes = {"targets": targets, "run": run, "typed": typed, "admin_keys": admin_keys, "own_key": lambda: NEW,
              "config": lambda: SimpleNamespace(key="key")}
     for name, fake in fakes.items():
         monkeypatch.setattr(replace_key, name, fake)
+    monkeypatch.setattr(in_turn, "hold", hold)
+    monkeypatch.setattr(in_turn, "followed", lambda walk: walk)
     monkeypatch.setattr(in_turn.hub, "devices", devices)
     monkeypatch.setattr(in_turn.hub, "connected", connected)
     named = ["--remove", fingerprint(remove)] if remove else []

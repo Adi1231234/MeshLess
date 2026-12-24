@@ -3,8 +3,9 @@ name = "MeshLess-mcp"
 version = "0.1.0"
 description = "MCP server that runs commands and moves files on MeshLess PCs over direct SSH"
 license = "MIT"
-requires-python = ">=3.12"  # pydantic reads a typing.TypedDict (run.Reply) only from 3.12
+requires-python = ">=3.12"  # pydantic reads a typing.TypedDict (command.Reply) only from 3.12
 dependencies = [
+    "pc-lock[server]",  # whose turn it is on a PC, shared with the other servers of this machine (../pclock)
     # MCPServer. 2.x is the maintained line; 1.x gets only critical and security fixes
     # (VERSIONING.md in the SDK's repo). Measured with 2.3.
     "mcp>=2.3,<3",
@@ -20,6 +21,9 @@ dependencies = [
     "watchdog>=7.1.1",  # tells when this package's files change (shared/newcode.py)
     "pydantic>=2",  # mcp's own: a tool argument checked before the call (tools/files.py)
 ]
+
+[tool.uv.sources]
+pc-lock = { path = "../pclock", editable = true }
 
 [project.scripts]
 MeshLess-mcp = "meshless_mcp.server:main"

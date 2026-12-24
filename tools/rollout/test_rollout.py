@@ -17,7 +17,7 @@ def wait_with(monkeypatch, replies: list[dict], connections: list[str | None]) -
     what it returned, and what it asked the hub."""
     asked = []
 
-    async def run(*_):
+    async def run(*_, **_how):
         return replies.pop(0)
 
     async def connected(device, since, _wait):
@@ -26,7 +26,7 @@ def wait_with(monkeypatch, replies: list[dict], connections: list[str | None]) -
 
     monkeypatch.setattr(rollout, "run", run)
     monkeypatch.setattr(rollout.hub, "connected", connected)
-    return asyncio.run(rollout.until_reported("pc-1", "t0")), asked
+    return asyncio.run(rollout.until_reported("pc-1", "t0", "h1")), asked
 
 
 def test_a_report_ends_the_wait_without_asking_the_hub(monkeypatch):
@@ -46,32 +46,36 @@ def test_a_pc_that_does_not_come_back_ends_in_an_error(monkeypatch):
 
 
 def test_a_hub_failure_while_waiting_is_that_pcs_report_not_the_end_of_the_tool(monkeypatch):
-    async def run(*_):
+    async def run(*_, **_how):
         return CUT
 
     async def connected(*_):
         raise httpx2.ConnectError("the hub is out of reach")
     monkeypatch.setattr(rollout, "run", run)
     monkeypatch.setattr(rollout.hub, "connected", connected)
-    report = asyncio.run(rollout.until_reported("pc-1", "t0"))
+    report = asyncio.run(rollout.until_reported("pc-1", "t0", "h1"))
     assert "the hub is out of reach" in report["error"]
 
 
-def test_the_pc_is_told_the_releases_sha256_so_it_need_not_ask_github(monkeypatch):
+def test_the_pc_is_told_the_releases_sha256_so_it_need_not_ask_github():
+    assert f"-Version v1 -Sha256 {'ab' * 32} -Result" in rollout.launch_command("v1", "v1", "ab" * 32)
+    # Without it the installer finds out itself.
+    assert "-Version v1 -Result" in rollout.launch_command("v1", "v1", None)
+
+
+def test_the_update_goes_on_also_when_the_tool_is_stopped(monkeypatch):
     told = []
 
-    async def run(_device, command, _wait):
-        told.append(command)
+    async def run(_device, command, _wait, **how):
+        told.append((command, how))
         return {"complete": True, "result": "4711", "exit_code": 0}
 
     async def until_reported(*_):
         return STATUS
     monkeypatch.setattr(rollout, "run", run)
     monkeypatch.setattr(rollout, "until_reported", until_reported)
-    asyncio.run(rollout.update("pc-1", "v1", "v1", "ab" * 32, "t0"))
-    asyncio.run(rollout.update("pc-1", "v1", "v1", None, "t0"))  # the installer then finds out itself
-    assert f"-Version v1 -Sha256 {'ab' * 32} -Result" in told[0]
-    assert "-Version v1 -Result" in told[1]
+    assert asyncio.run(rollout.update("pc-1", "launch it", "t0", "h1")) == STATUS
+    assert told == [("launch it", {"lock": "h1", "background": "until_done", "detach": False})]
 
 
 def test_a_tag_with_no_release_ends_with_a_clear_message(monkeypatch):

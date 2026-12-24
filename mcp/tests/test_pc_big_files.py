@@ -25,7 +25,7 @@ def test_a_hash_of_more_bytes_than_an_int_holds(tmp_path, monkeypatch, count):
         shell = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(tmp_path / "op.ps1")]
         done = await asyncio.to_thread(subprocess.run, shell, capture_output=True, text=True, timeout=timeout)
         return {"exit_code": done.returncode, "result": done.stdout + done.stderr}
-    monkeypatch.setattr(pc.run, "run", here)
+    monkeypatch.setattr(pc.command, "ask", here)
     (tmp_path / "part").write_bytes(DATA)
     job = {"target": "", "sha": None, "part": str(tmp_path / "part"), "count": count}
     told = asyncio.run(pc.call("pc-1", "check", job, len(DATA)))

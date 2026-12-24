@@ -52,14 +52,14 @@ WAIT_AND_REPORT = (
     + STATUS_PS1)
 
 
-async def until_reported(device: str, since: str | None) -> dict:
+async def until_reported(device: str, since: str | None, lock: str) -> dict:
     """How the update on `device` ended. Installing restarts the service and so cuts the call that
     waits; the call is made again once the PC has connected to the hub anew (later than `since`,
     its last `connectedAt`), which the hub tells the moment it happens. UPDATE_SECONDS in all."""
     loop = asyncio.get_running_loop()
     deadline = loop.time() + UPDATE_SECONDS
     while True:
-        reply = await run(device, WAIT_AND_REPORT, max(deadline - loop.time(), 1))
+        reply = await run(device, WAIT_AND_REPORT, max(deadline - loop.time(), 1), lock=lock)
         if (status := parsed(reply)) is not None:
             return status
         left = deadline - loop.time()
@@ -72,11 +72,13 @@ async def until_reported(device: str, since: str | None) -> dict:
         print(f"{device}: connected again at {since}", flush=True)
 
 
-async def update(device: str, ref: str, version: str, sha256: str | None, since: str | None) -> dict:
-    started = await run(device, launch_command(ref, version, sha256), 60)
+async def update(device: str, launch: str, since: str | None, lock: str) -> dict:
+    # What it leaves running, the update, goes on also when this tool is stopped: one stopped halfway
+    # could leave the PC out of reach.
+    started = await run(device, launch, 60, lock=lock, background="until_done", detach=False)
     if not (succeeded(started) and started["result"].strip().isdigit()):
         return {"error": f"the update did not start: {started['result'].strip()}"}
-    return await until_reported(device, since)
+    return await until_reported(device, since, lock)
 
 
 def at_release(report: dict, sha256: str | None) -> bool:
@@ -85,14 +87,14 @@ def at_release(report: dict, sha256: str | None) -> bool:
     return sha256 is not None and report.get("sha256") == sha256
 
 
-async def status(device: str) -> dict:
-    reply = await run(device, STATUS, 60)
+async def status(device: str, lock: str) -> dict:
+    reply = await run(device, STATUS, 60, lock=lock)
     return parsed(reply) or {"error": reply["result"].strip()}
 
 
-async def rolled_out(device: str, args: argparse.Namespace, tag: str, sha256: str | None) -> bool:
+async def rolled_out(device: str, lock: str, args: argparse.Namespace, tag: str, sha256: str | None) -> bool:
     """Updates `device` if it needs it and prints its report. Does it run the release, all well?"""
-    report = await status(device)
+    report = await status(device, lock)
     if not args.dry_run:
         # A PC at the release, its service running, has nothing to gain: reinstalling would only
         # restart the service and cut what runs through it.
@@ -100,7 +102,7 @@ async def rolled_out(device: str, args: argparse.Namespace, tag: str, sha256: st
             report["skipped"] = f"already at {tag}"
         else:
             since = {d["id"]: d["connectedAt"] for d in await hub.devices()}
-            report = await update(device, args.ref or tag, tag, sha256, since.get(device))
+            report = await update(device, launch_command(args.ref or tag, tag, sha256), since.get(device), lock)
     report["at_release"] = at_release(report, sha256)
     print(device, json.dumps(report), flush=True)
     return report["at_release"] and report.get("service") == "Running" and report.get("update", "ok") == "ok"
@@ -125,7 +127,8 @@ async def main() -> int:
     args = arguments()
     tag, sha256 = await release(args.version)
     print(f"release {tag}: {sha256}, with the install scripts of {args.ref or tag}")
-    code = await in_turn(args, lambda device: rolled_out(device, args, tag, sha256))
+    code = await in_turn(args, f"updating MeshLess to {tag}",
+                         lambda device, lock: rolled_out(device, lock, args, tag, sha256))
     if args.version is None and (problem := await behind(tag, sha256)):
         print(problem, flush=True)
         return 1

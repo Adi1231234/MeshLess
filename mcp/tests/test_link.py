@@ -7,6 +7,7 @@ import pytest
 
 from meshless_mcp import forward, link
 from meshless_mcp.config import Config
+from meshless_mcp.kept import PerDevice
 
 
 class FakeConnection:
@@ -23,7 +24,7 @@ def connections(monkeypatch: pytest.MonkeyPatch, *handed_out: FakeConnection) ->
     async def connection(_self):
         return next(queue)
     monkeypatch.setattr(link.Link, "connection", connection)
-    monkeypatch.setattr(link, "_links", {})
+    monkeypatch.setattr(link, "_links", PerDevice(link.Link))
 
 
 def refused_on(dead: FakeConnection):

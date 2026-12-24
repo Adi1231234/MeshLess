@@ -1,140 +1,127 @@
+"""A command and its turn on the PC (run.py, background.py, turns.py): what the line is told of it."""
+
 import asyncio
 
-import asyncssh
 import pytest
+from pc_lock import Refused, Target
 
-from meshless_mcp import run as run_module
-from meshless_mcp import spare
+from meshless_mcp import background, run, runs, turns
+from meshless_mcp.command import failed
 
-
-class FakeStream:
-    """Hands out `chunks`, then ends the way the channel ended: with `error`, or at EOF."""
-
-    def __init__(self, chunks: list[str], error: Exception | None = None):
-        self._chunks = list(chunks)
-        self._error = error
-
-    async def read(self, _size: int) -> str:
-        if self._chunks:
-            return self._chunks.pop(0)
-        if self._error:
-            raise self._error
-        return ""
+DONE = {"complete": True, "result": "hi", "exit_code": 0}
 
 
-class FakeStdin:
+class FakePC:
+    """Answers `reply` to every command, and `left` when asked what one left running."""
+
     def __init__(self):
-        self.closed = False
+        self.reply, self.left, self.knows_runs = DONE, [], True
+        self.sent = []
 
-    def write(self, _data: str) -> None:
-        pass
+    async def send(self, claim, command, timeout):
+        claim.sent = True
+        self.sent.append((command, timeout, claim._detach))
+        return self.reply
 
-    def write_eof(self) -> None:
-        self.closed = True
+    async def ask_left(self, claim, ended):
+        assert claim.sent and ended == self.reply["complete"]
+        return self.left
 
-
-class FakeProcess:
-    """A command that ends at once, or with `forever` never ends until its channel is closed."""
-
-    def __init__(self, chunks: list[str], exit_status: int | None, error: Exception | None = None,
-                 forever: bool = False, errors: tuple[str, ...] = ()):
-        self.stdin = FakeStdin()
-        self.stdout = FakeStream(chunks, error)
-        self.stderr = FakeStream(list(errors), error)
-        self.exit_status = exit_status
-        self.channel_closed = False
-        self._forever = forever
-
-    async def wait_closed(self) -> None:
-        if self._forever:
-            await asyncio.Event().wait()
-
-    def close(self) -> None:
-        self.channel_closed = True
+    async def supported(self, _claim):
+        return self.knows_runs
 
 
-def started(proc: FakeProcess, monkeypatch: pytest.MonkeyPatch, ahead: bool = True,
-            new: FakeProcess | None = None) -> None:
-    """`proc` is the PowerShell a call takes (started `ahead` or not); `new` the one started after."""
-    async def take(_device: str, _as_user: bool, _show: str | None = None) -> tuple[FakeProcess, bool]:
-        return proc, ahead
-
-    async def fresh(_device: str, _as_user: bool, _show: str | None = None) -> FakeProcess:
-        assert new is not None
-        return new
-    monkeypatch.setattr(spare, "take", take)
-    monkeypatch.setattr(spare, "fresh", fresh)
+@pytest.fixture
+def pc(monkeypatch):
+    fake = FakePC()
+    monkeypatch.setattr(run, "send", fake.send)
+    monkeypatch.setattr(background, "send", fake.send)
+    monkeypatch.setattr(runs, "left", fake.ask_left)
+    monkeypatch.setattr(runs, "supported", fake.supported)
+    return fake
 
 
-def reply_from(proc: FakeProcess, monkeypatch: pytest.MonkeyPatch, timeout: float = 30) -> dict:
-    started(proc, monkeypatch)
-    return asyncio.run(run_module.run("pc-1", "Get-Date", timeout))
+def _run(**how) -> dict:
+    return asyncio.run(run.run("pc-1", "ping.exe secret", 5, **how))
 
 
-@pytest.mark.parametrize("error", [asyncssh.ConnectionLost("Connection lost"),
-                                   ConnectionResetError(10054, "reset by peer")])
-def test_connection_lost_mid_command_returns_what_arrived(error, monkeypatch):
-    reply = reply_from(FakeProcess(["step 1\n"], None, error), monkeypatch)
-    assert reply["complete"] is False
-    assert reply["exit_code"] is None
-    assert "connection to pc-1 was lost" in reply["result"]
-    assert "may or may not have finished" in reply["result"]
-    assert reply["result"].endswith("step 1\n")
+def test_a_script_that_does_not_say_lock_runs_nothing(line, pc):
+    with pytest.raises(TypeError, match="lock"):
+        _run()
+    with pytest.raises(Refused, match='lock="shared"'):
+        _run(lock="")
+    assert line.asked == [] and pc.sent == []
 
 
-def test_channel_closed_without_exit_status_is_a_lost_connection(monkeypatch):
-    reply = reply_from(FakeProcess(["half"], None), monkeypatch)
-    assert reply["complete"] is False
-    assert reply["result"].endswith("half")
+@pytest.mark.usefixtures("pc")
+def test_a_command_ended_with_all_its_programs_is_over(line):
+    assert _run(lock="shared") == {**DONE, "beside": ["run_command on pc-1"], "running": None}
+    assert line.asked == [("shared", "run_command: ping.exe", None)]  # no more of it: it may hold a secret
+    assert line.turns["pc-1"].left == []
+    device, ref = line.turns["pc-1"].target.ref.split()
+    assert device == "pc-1" and ref
 
 
-def test_command_that_reports_its_end_is_complete(monkeypatch):
-    reply = reply_from(FakeProcess(["done\n"], 3), monkeypatch)
-    assert reply == {"complete": True, "result": "done\n", "exit_code": 3}
+def test_what_a_command_left_running_is_told_to_the_line(line, pc):
+    pc.left = ["node.exe (12)"]
+    _run(lock="alone")
+    assert line.turns["pc-1"].left == ["node.exe (12)"]
 
 
-def test_the_command_gets_the_end_of_its_stdin(monkeypatch):
-    proc = FakeProcess(["done\n"], 0)
-    reply_from(proc, monkeypatch)
-    assert proc.stdin.closed
+def test_a_command_of_which_the_pc_says_nothing_is_not_called_over(line, pc):
+    pc.reply, pc.left = failed("The connection to pc-1 was lost"), None
+    _run(lock="alone")
+    assert line.turns["pc-1"].left is None
 
 
-def test_timeout_closes_the_channel_so_the_pc_stops_the_command(monkeypatch):
-    proc = FakeProcess(["started\n"], None, forever=True)
-    reply = reply_from(proc, monkeypatch, timeout=0.05)
-    assert reply["complete"] is False
-    assert reply["result"].startswith("Timed out after 0.05 s")
-    assert proc.channel_closed
+@pytest.mark.usefixtures("pc")
+def test_a_command_cancelled_before_it_was_sent_is_over(line, monkeypatch):
+    async def send(*_):
+        raise asyncio.CancelledError
+    monkeypatch.setattr(run, "send", send)
+    with pytest.raises(asyncio.CancelledError):
+        _run(lock="alone")
+    assert line.turns["pc-1"].left == []
 
 
-def test_a_cancelled_call_closes_the_channel_so_the_pc_stops_the_command(monkeypatch):
-    proc = FakeProcess([], None, forever=True)
-    started(proc, monkeypatch)
-
-    async def cancel_while_running():
-        call = asyncio.create_task(run_module.run("pc-1", "Start-Sleep 600", 900))
-        await asyncio.sleep(0.01)
-        call.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await call
-
-    asyncio.run(cancel_while_running())
-    assert proc.channel_closed
+def test_one_in_the_background_goes_on_with_its_log(line, pc):
+    pc.reply = {**DONE, "result": "C:\\logs\\r.log\r\n"}
+    assert _run(lock="shared", background="with_me")["result"] == r"Started. Its log on the PC: C:\logs\r.log"
+    assert line.asked[0][2] == "with_me" and pc.sent[0][1:] == (background.START_SECONDS, True)
+    assert line.turns["pc-1"].log == r"C:\logs\r.log" and line.turns["pc-1"].left is None
 
 
-def moved() -> FakeProcess:
-    return FakeProcess([], 1, errors=("MeshLess-moved\r\n",))
+def test_one_in_the_background_that_could_not_start_is_over(line, pc):
+    pc.reply = {"complete": True, "result": "MeshLess: no log", "exit_code": 127}
+    assert _run(lock="shared", background="until_done")["exit_code"] == 127
+    assert line.turns["pc-1"].log is None and line.turns["pc-1"].left == []
 
 
-def test_one_started_ahead_for_a_session_no_longer_at_the_screen_gives_way_to_a_new_one(monkeypatch):
-    first = moved()
-    started(first, monkeypatch, new=FakeProcess(["here\n"], 0))
-    reply = asyncio.run(run_module.run("pc-1", "whoami", 30, as_user=True))
-    assert reply == {"complete": True, "result": "here\n", "exit_code": 0}
-    assert first.channel_closed
+def test_an_old_pipe_is_sent_no_command_for_the_background(line, pc):
+    pc.knows_runs = False
+    assert "Not run: the MeshLess version on this PC" in _run(lock="shared", background="until_done")["result"]
+    assert pc.sent == [] and line.turns["pc-1"].left == []
 
 
-def test_a_new_one_whose_screen_changed_as_it_started_says_the_command_did_not_run(monkeypatch):
-    started(moved(), monkeypatch, ahead=False)
-    reply = asyncio.run(run_module.run("pc-1", "whoami", 30, as_user=True))
-    assert reply["complete"] is False and reply["result"].startswith("Not run")
+def test_only_what_a_command_leaves_goes_on_with_detach_false(line, pc):
+    pc.left = ["update.exe (7)"]
+    assert _run(lock="alone", background="until_done", detach=False)["complete"]
+    assert pc.sent[0][1:] == (5, False) and line.asked[0][2] == "until_done"
+    assert line.turns["pc-1"].left == ["update.exe (7)"]
+
+
+@pytest.mark.usefixtures("pc")
+def test_a_pc_out_of_reach_does_not_lose_the_others(line):
+    line.away["pc-2"] = ConnectionError("could not reach pc-2: it is offline")
+    replies = asyncio.run(run.run_many(["pc-1", "pc-2"], "1", 5, lock="shared"))
+    assert replies["pc-1"]["complete"]
+    assert replies["pc-2"] == {**failed("could not reach pc-2: it is offline"), "beside": [], "running": None}
+
+
+def test_two_ids_of_one_installation_are_refused(line, pc, monkeypatch):
+    async def same(devices):
+        return {device: Target("machine", device) for device in devices}
+    monkeypatch.setattr(turns, "reachable", same)
+    with pytest.raises(RuntimeError, match="same Windows installation"):
+        asyncio.run(run.run_many(["pc-1", "pc-2"], "1", 5, lock="shared"))
+    assert pc.sent == [] and line.asked == []

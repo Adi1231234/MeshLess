@@ -25,8 +25,9 @@ def not_run(line: str) -> str:
     return f"[void]{{ {line} }}"
 
 
-async def typed(device: str, line: str) -> None:
-    """Types `line` in a new terminal on `device`; returns once it ran without an error."""
+async def typed(device: str, line: str) -> bytes:
+    """Types `line` in a new terminal on `device`; returns what it shows
+    once the line ran without an error."""
     shown = b""
     async with forward.stream(device, "shell") as (reader, writer):
         # In one write, so that it reaches the PC as one message: "0" and what is typed.
@@ -39,3 +40,4 @@ async def typed(device: str, line: str) -> None:
                     shown += more
         except TimeoutError as error:
             raise ConnectionError(f"the line did not run in the terminal, which shows {shown[-500:]!r}") from error
+    return shown

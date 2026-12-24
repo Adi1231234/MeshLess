@@ -7,8 +7,8 @@ import terminal
 from stand_in import against
 
 
-def type_into(monkeypatch, *shown: bytes, hangs: bool = False) -> list[bytes]:
-    """What reached a terminal that shows `shown`, when "Get-Date" is typed into it."""
+def type_into(monkeypatch, *shown: bytes, hangs: bool = False) -> tuple[list[bytes], bytes]:
+    """What reached a terminal that shows `shown` when "Get-Date" is typed into it, and what came back."""
     got = []
 
     async def serve(reader, writer):
@@ -21,13 +21,19 @@ def type_into(monkeypatch, *shown: bytes, hangs: bool = False) -> list[bytes]:
             await reader.read()  # until the caller hangs up
         writer.close()
 
-    against(monkeypatch, "shell", serve, lambda: terminal.typed("pc-1", "Get-Date"))
-    return got
+    back = []
+
+    async def typed():
+        back.append(await terminal.typed("pc-1", "Get-Date"))
+
+    against(monkeypatch, "shell", serve, typed)
+    return got, back[0]
 
 
 def test_a_line_is_typed_as_one_message_and_done_once_its_mark_shows(monkeypatch):
-    got = type_into(monkeypatch, b"PS> Get-Date\r\nMeshLess-", b"typed\r\n", hangs=True)
+    got, back = type_into(monkeypatch, b"PS> Get-Date\r\nMeshLess-", b"typed\r\n", hangs=True)
     assert got == [b"0Get-Date; if ($?) { 'MeshLess-' + 'typed' }\r"]
+    assert back == b"PS> Get-Date\r\nMeshLess-typed\r\n"
 
 
 def test_the_echo_of_the_line_is_not_taken_for_its_end(monkeypatch):

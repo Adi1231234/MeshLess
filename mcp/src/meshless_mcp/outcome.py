@@ -1,9 +1,9 @@
-"""Reading the replies of `run` (run.py): did a command work, what it reported, and a
+"""Reading the replies to a command (command.py): did a command work, what it reported, and a
 short sentence for many PCs."""
 
 import json
 
-from .run import Reply
+from .command import Reply
 
 
 def succeeded(reply: Reply) -> bool:

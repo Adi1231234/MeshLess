@@ -12,7 +12,7 @@ import asyncssh
 
 from . import forward
 from .config import config
-from .held import Held
+from .kept import Kept, PerDevice
 
 SSH_USER = "MeshLess"  # any name works: the SSH server inside MeshLess-pipe checks only the key
 # How long the PC's SSH server may take to let this side in. It takes well under a second.
@@ -20,30 +20,7 @@ SIGN_IN_SECONDS = 40
 asyncssh.set_log_level("WARNING")  # its INFO logs every channel, and every command is one
 
 
-class Link:
-    def __init__(self, device: str):
-        self.device = device
-        self._conn: asyncssh.SSHClientConnection | None = None
-        self._opening: asyncio.Task | None = None
-        self._held = Held()
-
-    async def connection(self) -> asyncssh.SSHClientConnection:
-        """The connection, made on first use. Calls that come while it is being made share that
-        one attempt and its failure: made one after another, 10 calls to a PC out of reach took
-        10 attempts (measured). A call cancelled meanwhile leaves the attempt to the others."""
-        if self._conn is not None:
-            return self._conn
-        if self._opening is None:
-            self._opening = self._held.keep(self._connect())
-        return await asyncio.shield(self._opening)
-
-    async def _connect(self) -> asyncssh.SSHClientConnection:
-        try:
-            self._conn = await self._open()
-            return self._conn
-        finally:
-            self._opening = None
-
+class Link(Kept[asyncssh.SSHClientConnection]):
     async def _open(self) -> asyncssh.SSHClientConnection:
         proc, host, port = await forward.start(self.device, "ssh", self._held)
         try:
@@ -61,18 +38,8 @@ class Link:
         self._held.keep(self._end_together(conn, proc))
         return conn
 
-    def forget(self, conn: asyncssh.SSHClientConnection) -> None:
-        """Stops handing out `conn`, found closed, even before its ending is noticed below."""
-        if self._conn is conn:
-            self._conn = None
-
-    async def close(self) -> None:
-        """Ends the connection and the forward, and waits until both are gone."""
-        if self._opening is not None:
-            self._opening.cancel()
-        if self._conn is not None:
-            self._conn.close()
-        await self._held.all_ended()
+    def _end(self, conn: asyncssh.SSHClientConnection) -> None:
+        conn.close()  # and the forward with it (`_end_together`)
 
     async def _end_together(self, conn: asyncssh.SSHClientConnection,
                             proc: asyncio.subprocess.Process) -> None:
@@ -86,13 +53,12 @@ class Link:
             await asyncio.wait([forward.end(proc, self._held), *ends])
 
 
-_links: dict[str, Link] = {}
+_links = PerDevice(Link)
 
 
-def _link(device: str) -> Link:
-    if device not in _links:
-        _links[device] = Link(device)
-    return _links[device]
+def connected(device: str) -> bool:
+    """Whether a connection to `device` is open, as far as this side knows."""
+    return device in _links and _links[device].open
 
 
 async def channel[T](device: str, opening: Callable[[asyncssh.SSHClientConnection], Awaitable[T]]) -> T:
@@ -101,7 +67,7 @@ async def channel[T](device: str, opening: Callable[[asyncssh.SSHClientConnectio
     A PC that lost power or its network could not say it was going, so its connection looks
     alive until the path has been silent for a while. When that connection turns out closed
     while the channel opens, nothing ran on the PC: a new connection gets one more try."""
-    link = _link(device)
+    link = _links[device]
     conn = await link.connection()
     try:
         return await opening(conn)
@@ -114,10 +80,10 @@ async def channel[T](device: str, opening: Callable[[asyncssh.SSHClientConnectio
 
 async def server_version(device: str) -> str:
     """The version line the SSH server on `device` sent, such as "SSH-2.0-MeshLess-pipe_0.8.4"."""
-    conn = await _link(device).connection()
+    conn = await _links[device].connection()
     return conn.get_extra_info("server_version")
 
 
 async def close_all() -> None:
     """Every connection and forward ended, before the event loop closes."""
-    await asyncio.gather(*(link.close() for link in _links.values()))
+    await _links.close_all()

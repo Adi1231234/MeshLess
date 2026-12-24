@@ -2,7 +2,7 @@
 
 mcp cancels a call through an anyio cancel scope, which cancels the call's task again at every
 await until the call returns. asyncssh closes a transfer's files in `finally` blocks that wait on
-the PC, and files.py removes what a cut upload left, which waits on it too. Cancelled again and
+the PC, and moving.py removes what a cut upload left, which waits on it too. Cancelled again and
 again, neither would finish: files would stay open (Windows refuses to delete or replace an open
 file) and parts would stay behind. So the work runs as a task of its own, outside that scope,
 and a cancelled call cancels it once and waits for it to end.
