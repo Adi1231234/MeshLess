@@ -11,7 +11,7 @@ SHA = "ab" * 32
 
 
 def rolled_out(monkeypatch, argv: list[str], statuses: dict, digest: str | None = SHA,
-               ends: str = "ok") -> tuple[int, list]:
+               ends: str = "ok", **fakes) -> tuple[int, list]:
     """main() over online PCs that report `statuses`: its exit code and the PCs it updated."""
     updated = []
 
@@ -29,7 +29,7 @@ def rolled_out(monkeypatch, argv: list[str], statuses: dict, digest: str | None 
         return [{"id": d, "connectedAt": "t0", "online": True, "state": None} for d in statuses]
 
     monkeypatch.setattr(sys, "argv", ["rollout.py", *argv])
-    for name, fake in {"release": release, "run": run, "update": update}.items():
+    for name, fake in {"release": release, "run": run, "update": update, **fakes}.items():
         monkeypatch.setattr(rollout, name, fake)
     monkeypatch.setattr(rollout.hub, "devices", devices)
     code = asyncio.run(rollout.main())
@@ -62,3 +62,15 @@ def test_all_updates_every_pc_up_to_the_first_whose_update_fails(monkeypatch, ca
     assert rolled_out(monkeypatch, ["--all"], statuses) == (0, ["pc-1", "pc-2"])
     assert rolled_out(monkeypatch, ["--all"], statuses, ends="failed: no disk space") == (1, ["pc-1"])
     assert capsys.readouterr().out.endswith("\nnot done: pc-1, pc-2\n")
+
+
+def test_the_install_scripts_are_the_releases_own_unless_a_ref_is_given(monkeypatch):
+    refs = []
+
+    async def update(_device, ref, *_):
+        refs.append(ref)
+        return {"sha256": SHA, "service": "Running", "update": "ok"}
+    statuses = {"pc-1": {"sha256": "cd", "service": "Running"}, "pc-2": {"sha256": "cd", "service": "Running"}}
+    for argv in ["--all"], ["--ref", "my-branch", "pc-1"]:
+        assert rolled_out(monkeypatch, argv, statuses, update=update)[0] == 0
+    assert refs == ["v1", "v1", "my-branch"]

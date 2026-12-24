@@ -71,7 +71,7 @@ read. The program is not code-signed.
   (`pipe/internal/svc`) so reaches every PC on its next update. An update that does
   not work is undone (below). The renamed one is deleted at the end, or, while a process still
   runs it, by the next install. Releases before v0.8.8 have no `service configure`: to go back to
-  one, run that release's own installer (`tools/rollout/` with `--ref`).
+  one, run that release's own installer (`tools/rollout/` with `--version`).
 - `watch.ps1`: judges the new program of an update, whether it crashes and whether it reaches the
   hub (below).
 - `service.ps1`: registers the service on a first install and removes it on uninstall. A service

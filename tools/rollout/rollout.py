@@ -98,7 +98,7 @@ async def rolled_out(device: str, args: argparse.Namespace, tag: str, sha256: st
             report["skipped"] = f"already at {tag}"
         else:
             since = {d["id"]: d["connectedAt"] for d in await hub.devices()}
-            report = await update(device, args.ref, tag, since.get(device))
+            report = await update(device, args.ref or tag, tag, since.get(device))
     report["at_release"] = at_release(report, sha256)
     print(device, json.dumps(report), flush=True)
     return report["at_release"] and report.get("service") == "Running" and report.get("update", "ok") == "ok"
@@ -107,13 +107,14 @@ async def rolled_out(device: str, args: argparse.Namespace, tag: str, sha256: st
 def arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     add_devices(parser)
-    parser.add_argument("--ref", default="main", help="the git ref whose install/ runs (default main)")
+    # Not main: a merge during a rollout would give the next PC other install scripts.
+    parser.add_argument("--ref", help="the git ref whose install/ runs (default the release's own tag)")
     parser.add_argument("--version", help="the pipe release to install, e.g. v0.8.4 (default the latest)")
     parser.add_argument("--dry-run", action="store_true", help="only report, change nothing")
     parser.add_argument("--force", action="store_true",
                         help="reinstall a PC that already runs the release (default: leave it alone)")
     args = parser.parse_args()
-    if not all(re.fullmatch(r"[\w./-]+", v) for v in (args.ref, args.version or "latest")):
+    if not all(re.fullmatch(r"[\w./-]+", v) for v in (args.ref, args.version) if v):
         parser.error("--ref and --version may hold only letters, digits and . _ - /")
     return args
 
@@ -121,7 +122,7 @@ def arguments() -> argparse.Namespace:
 async def main() -> int:
     args = arguments()
     tag, sha256 = await release(args.version)
-    print(f"release {tag}: {sha256}")
+    print(f"release {tag}: {sha256}, with the install scripts of {args.ref or tag}")
     return await in_turn(args, lambda device: rolled_out(device, args, tag, sha256))
 
 
