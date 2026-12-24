@@ -12,7 +12,7 @@ from contextlib import contextmanager
 
 from mcp.client import Client
 
-from pc_lock import Target, Turn, hold, look, using
+from pc_lock import Target, Turn, follow, hold, look, using
 from pc_lock.store import opened
 
 PATIENCE_S = 60  # the computer may be busy; no test measures how long something took
@@ -93,6 +93,18 @@ async def _hold(*keys: str) -> None:
         await asyncio.sleep(3600)
 
 
+class _NeverOver:
+    async def wait(self, ref: str) -> tuple[int | None, str]:
+        print(ref, flush=True)
+        await asyncio.sleep(3600)
+
+    async def stop(self, ref: str) -> None: ...
+
+
+async def _follow() -> None:
+    await follow("test", _NeverOver())
+
+
 async def _many(rounds: str, threads: str) -> None:
     """Calls of several threads, each with an event loop of its own. Prints when each had each PC."""
     await asyncio.gather(*(asyncio.to_thread(asyncio.run, _calls(int(rounds))) for _ in range(int(threads))))
@@ -138,8 +150,13 @@ async def _idle() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(
-        {"call": _call, "hold": _hold, "many": _many, "half": _half, "client": _client, "idle": _idle}[sys.argv[1]](
-            *sys.argv[2:]
-        )
-    )
+    what = {
+        "call": _call,
+        "hold": _hold,
+        "follow": _follow,
+        "many": _many,
+        "half": _half,
+        "client": _client,
+        "idle": _idle,
+    }
+    asyncio.run(what[sys.argv[1]](*sys.argv[2:]))

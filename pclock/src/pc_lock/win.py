@@ -4,8 +4,8 @@ import asyncio
 import sys
 import threading
 import zlib
-from collections.abc import Awaitable, Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 
 import psutil
@@ -38,15 +38,44 @@ def _name(key: str) -> str:
 @contextmanager
 def event(key: str | None = None, stays_set: bool = False) -> Iterator["pywintypes.HANDLE"]:
     """The event `key`, or one without a name. It wakes one waiter once, or all if `stays_set`."""
-    security = win32security.SECURITY_ATTRIBUTES()
-    security.SECURITY_DESCRIPTOR = win32security.ConvertStringSecurityDescriptorToSecurityDescriptor(
-        _ACCESS, win32security.SDDL_REVISION_1
-    )
-    handle = win32event.CreateEvent(security, stays_set, False, key and _name(key))
+    handle = win32event.CreateEvent(_for_all(), stays_set, False, key and _name(key))
     try:
         yield handle
     finally:
         handle.Close()
+
+
+def _for_all() -> "win32security.SECURITY_ATTRIBUTES":
+    security = win32security.SECURITY_ATTRIBUTES()
+    security.SECURITY_DESCRIPTOR = win32security.ConvertStringSecurityDescriptorToSecurityDescriptor(
+        _ACCESS, win32security.SDDL_REVISION_1
+    )
+    return security
+
+
+@asynccontextmanager
+async def only_one(key: str) -> AsyncIterator[None]:
+    """Waits until nobody else, in any process, is inside `key`. Windows lets the next one in as soon
+    as the one inside leaves, or its process dies."""
+    loop, inside = asyncio.get_running_loop(), asyncio.Event()
+    mutex = win32event.CreateMutex(_for_all(), False, _name(f"{key}-one"))
+
+    def have() -> None:  # a mutex belongs to a thread
+        if win32event.WaitForMultipleObjects([leave, mutex], False, win32event.INFINITE) != win32event.WAIT_OBJECT_0:
+            loop.call_soon_threadsafe(inside.set)
+            win32event.WaitForSingleObject(leave, win32event.INFINITE)
+            win32event.ReleaseMutex(mutex)
+
+    with event(stays_set=True) as leave:
+        thread = threading.Thread(target=have, daemon=True)
+        thread.start()
+        try:
+            await inside.wait()
+            yield
+        finally:
+            win32event.SetEvent(leave)
+            thread.join()
+            mutex.Close()
 
 
 def signal(key: str) -> None:
