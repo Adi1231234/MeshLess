@@ -1,4 +1,7 @@
-"""Reading the replies of `run` (run.py): did a command work, and a short sentence for many PCs."""
+"""Reading the replies of `run` (run.py): did a command work, what it reported, and a
+short sentence for many PCs."""
+
+import json
 
 from .run import Reply
 
@@ -6,6 +9,17 @@ from .run import Reply
 def succeeded(reply: Reply) -> bool:
     """Whether the command finished in time with exit code 0."""
     return reply["complete"] and reply["exit_code"] == 0
+
+
+def parsed(reply: Reply) -> dict | None:
+    """The JSON object on the last line of a command that worked, or None."""
+    if not succeeded(reply):
+        return None
+    try:
+        status = json.loads(reply["result"].strip().splitlines()[-1])
+    except (IndexError, ValueError):
+        return None
+    return status if isinstance(status, dict) else None
 
 
 def summary(replies: dict[str, Reply], done: str, not_done: str) -> str:

@@ -48,8 +48,11 @@ class Link:
         try:
             # The pipe already proved it reached this PC (the hub vouches for both ends), so the
             # SSH host key adds nothing and PCs need no known_hosts entry.
+            # An SSH agent's keys come first in asyncssh, so it may sign with this one only: a sign-in
+            # always means that the PC lets the configured key in.
+            key = asyncssh.read_private_key(str(config().key))
             conn = await asyncssh.connect(host, port, username=SSH_USER, known_hosts=None,
-                                          client_keys=[str(config().key)], keepalive_interval=30)
+                                          client_keys=[key], agent_identities=[key], keepalive_interval=30)
         except BaseException:  # also a cancel or the time limit, as in forward.start
             forward.end(proc, self._held)
             raise
