@@ -5,7 +5,8 @@
 # carries), and the site's own few tests pass in Node; the site works in Chrome against a local hub
 # and a real pipe, installed on the runner as a service (e2e/); the MCP imports and passes its
 # tests and ruff, and so do the tools that use it, and its Windows-only tests (marked `windows`)
-# pass on Windows, in a job of their own so the rest stays on Linux; the install scripts install,
+# pass on Windows, in a job of their own so the rest stays on Linux; the PC lock (pclock/), which
+# works on Windows only, passes its tests and ruff there; the install scripts install,
 # update, undo a bad update of and uninstall a fake program (install/tests); every PowerShell
 # script passes PSScriptAnalyzer. release.yml runs the same checks on a tag before it publishes anything.
 # Actions are pinned by commit.
@@ -85,6 +86,18 @@ jobs:
         run: |
           uv sync --locked
           uv run pytest -m windows
+  pclock:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - working-directory: pclock
+        run: |
+          uv sync --locked
+          uv run pytest
+          uv run ruff check
+          uv run ruff format --check
   install:
     runs-on: windows-latest
     steps:
