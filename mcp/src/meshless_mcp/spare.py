@@ -104,8 +104,18 @@ async def fresh(device: str, as_user: bool, run: str, show: str | None = None,
     """A new PowerShell on `device`, its runner sent: it gets ready, then waits for the command."""
     proc = await channel(device, lambda conn: conn.create_process(
         LAUNCH, env=_env(as_user, run, show, detach), encoding="utf-8", errors="replace"))
-    proc.stdin.write(runner_line(as_user))
+    give(proc, runner_line(as_user))
     return proc
+
+
+def give(proc: asyncssh.SSHClientProcess, text: str) -> bool:
+    """`text` written to the stdin of `proc`, and whether it could be: a PC that refuses to start a
+    program closes the channel at once, often before this is written. It said why first, and `proc`
+    still holds that and the exit code."""
+    if proc.is_closing():
+        return False
+    proc.stdin.write(text)
+    return True
 
 
 def _start_ahead(key: tuple[str, bool]) -> None:

@@ -50,6 +50,9 @@ class FakeProcess:
         if self._forever:
             await asyncio.Event().wait()
 
+    def is_closing(self) -> bool:
+        return self.channel_closed
+
     def close(self) -> None:
         self.channel_closed = True
 

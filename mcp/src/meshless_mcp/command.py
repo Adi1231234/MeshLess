@@ -12,7 +12,7 @@ import asyncssh
 
 from .lost import told
 from .remote import command_line
-from .spare import Claim
+from .spare import Claim, give
 
 QUICK_SECONDS = 30  # a short command of our own: a probe, device info, a toast
 # The runner's last line on stderr: the command's exit code, all 32 bits (remote/runner.ps1).
@@ -77,8 +77,7 @@ async def _run_in(proc: asyncssh.SSHClientProcess, claim: Claim, command: str, t
     errors: list[str] = []
     try:
         # Its stdin closes after it: a command that reads stdin gets its end, not a wait.
-        claim.sent = True
-        proc.stdin.write(command_line(command))
+        claim.sent = give(proc, command_line(command))
         proc.stdin.write_eof()
         # A connection lost mid-command ends both streams with its error; the missing exit status
         # below is what reports it, so the error itself is only collected here.
@@ -95,6 +94,8 @@ async def _run_in(proc: asyncssh.SSHClientProcess, claim: Claim, command: str, t
         # Also on a timeout or when this call is cancelled (its client gave up on it): the PC ends
         # the command with everything it started once its channel closes (pipe/internal/sshd/cut.go).
         proc.close()
+    if not claim.sent and not proc.exit_status:  # nor did the PC refuse it
+        raise ConnectionError("its channel ended before the command was sent")
     if proc.exit_status is None:  # the PC's SSH server reports every command's end (pipe/internal/sshd)
         return _unfinished(f"{told(claim.device, 'the command')}, so it may or may not have finished.", output)
     code, stderr = _exit_code(proc.exit_status, "".join(errors))
