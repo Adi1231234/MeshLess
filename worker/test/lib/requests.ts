@@ -12,6 +12,13 @@ export const waitingList = async (token: string) => (await fromSite(token, "/api
 export const answer = (token: string, how: "approve" | "reject", id: string, body: object = {}) =>
   fromSite(token, `/api/enroll/${how}?id=${id}`, { method: "POST", body: JSON.stringify(body) });
 
+/** Approves as the site does: with the id the hub shows for the name (the computer's by default). */
+export async function approve(token: string, id: string, body: { name?: string; confirm?: boolean } = {}): Promise<Response> {
+  const query = new URLSearchParams({ id, ...(body.name !== undefined && { name: body.name }) });
+  const shown = await (await fromSite(token, `/api/enroll/name?${query}`)).json<{ id: string }>();
+  return answer(token, "approve", id, { ...body, deviceId: shown.id });
+}
+
 /** Rejects every waiting request, so each test starts with none. */
 export async function rejectAll(token: string): Promise<void> {
   for (const asked of await waitingList(token)) await answer(token, "reject", asked.id);

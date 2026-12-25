@@ -5,7 +5,7 @@ import { afterEach, beforeAll, expect, it } from "vitest";
 import { signedIn } from "./lib/access";
 import { closeSockets, heard, listDevice, nextMessage, openSocket } from "./lib/hub";
 import { closedWith, connectWithKey, makeKey } from "./lib/keys";
-import { answer, asking, enrollEvents, type Pushed, rejectAll, waitingList } from "./lib/requests";
+import { answer, approve, asking, enrollEvents, type Pushed, rejectAll, waitingList } from "./lib/requests";
 
 let person = "";
 beforeAll(async () => { person = await signedIn(); });
@@ -20,7 +20,7 @@ it("approves a PC: the device is made with its key, and the PC and the site hear
   await heard<Pushed>(watch, (m) => m.requests?.some((r) => r.id === request && r.online) ?? false);
   const emptied = nextMessage<Pushed>(watch.ws, (m) => m.requests?.length === 0);
   const closed = closedWith(pc.ws);
-  const approved = await answer(person, "approve", request, { name: "Front desk" });
+  const approved = await approve(person, request, { name: "Front desk" });
   expect(approved.status).toBe(200);
   expect(await approved.json()).toMatchObject({ id: "front-desk", name: "Front desk" });
   expect(await closed).toMatchObject({ code: 1000 });
@@ -41,7 +41,7 @@ it("approves a PC: the device is made with its key, and the PC and the site hear
 it("tells a PC whose key is already a device's its id at once", async () => {
   const k = await makeKey();
   const first = await asking(k, "Back-Office", "203.0.113.21");
-  await answer(person, "approve", first.got[0].request ?? "");
+  await approve(person, first.got[0].request ?? "");
   const again = await asking(k, "Back-Office", "203.0.113.21");
   expect(again.got).toEqual([{ from: "hub", type: "approved", id: "back-office" }]);
   expect(await waitingList(person)).toEqual([]);
@@ -68,13 +68,13 @@ it("asks for a confirm before approving one of two under one name", async () => 
   const two = await asking(await makeKey(), "till", "203.0.113.31");
   expect((await waitingList(person)).map((r) => r.shared)).toEqual([["computer"], ["computer"]]);
 
-  const unconfirmed = await answer(person, "approve", one.got[0].request ?? "");
+  const unconfirmed = await approve(person, one.got[0].request ?? "");
   expect(unconfirmed.status).toBe(409);
   expect(await unconfirmed.json()).toEqual({ error: "confirm", shared: ["computer"] });
-  const confirmed = await answer(person, "approve", one.got[0].request ?? "", { confirm: true });
+  const confirmed = await approve(person, one.got[0].request ?? "", { confirm: true });
   expect(await confirmed.json()).toMatchObject({ id: "till" });
   expect(await waitingList(person)).toMatchObject([{ id: two.got[0].request, shared: [] }]);
-  const second = await answer(person, "approve", two.got[0].request ?? "");
+  const second = await approve(person, two.got[0].request ?? "", { confirm: true });
   expect(await second.json()).toMatchObject({ id: "till-2" });
 });
 

@@ -17,6 +17,7 @@
 #ask-note { transition: opacity .15s; }
 #ask-note.stale { opacity: .5; }
 #ask-note p { margin: 12px 0 0; }
+#ask-retry { margin-top: 8px; }
 .sheet .warn { color: var(--color-danger); font-weight: 500; }
 .sheet .version { margin-top: -8px; font-size: 13px; }
 .sheet code {

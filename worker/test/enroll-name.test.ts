@@ -4,7 +4,7 @@ import { afterEach, beforeAll, expect, it } from "vitest";
 import { fromSite, signedIn } from "./lib/access";
 import { asClient, closeSockets, HUB } from "./lib/hub";
 import { makeKey, type DeviceKey } from "./lib/keys";
-import { answer, asking, rejectAll, waitingList } from "./lib/requests";
+import { answer, approve, asking, rejectAll, waitingList } from "./lib/requests";
 import { SELF } from "cloudflare:test";
 
 type Naming = { name: string; id: string; generic: boolean; numbered: boolean; shared: string[]; existing: object[] };
@@ -51,7 +51,7 @@ it("is for the site's person only", async () => {
 });
 
 it("warns of a PC that has the name or the Windows name, and approves only on a confirm", async () => {
-  await answer(person, "approve", await requestOf("MODEL-X"), { name: "Reception" });
+  await approve(person, await requestOf("MODEL-X"), { name: "Reception" });
   const request = await requestOf("model-x");
   const byComputer = { id: "reception", name: "Reception", same: "computer" };
   expect((await named(request)).existing).toEqual([{ ...byComputer, same: "name" }]);
@@ -65,17 +65,19 @@ it("warns of a PC that has the name or the Windows name, and approves only on a 
   expect((await answer(person, "approve", request, { ...body, confirm: true })).status).toBe(200);
 });
 
-it("does not give another id than the person saw", async () => {
+it("gives neither another id than the person saw nor one they did not see", async () => {
   const request = await requestOf("WS-SEEN");
-  await answer(person, "approve", await requestOf("Kiosk"));
+  await approve(person, await requestOf("Kiosk"));
   const seen = await answer(person, "approve", request, { name: "Kiosk", deviceId: "kiosk", confirm: true });
   expect(seen.status).toBe(409);
+  const unseen = await answer(person, "approve", request, { name: "Counter", confirm: true });
+  expect(unseen.status).toBe(409);
   expect(await waitingList(person)).toHaveLength(1);
 });
 
 it("keeps a removed PC's id from any other PC, and gives it back to its own key", async () => {
   const k = await makeKey();
-  await answer(person, "approve", await requestOf("Workshop", k));
+  await approve(person, await requestOf("Workshop", k));
   expect((await remove("workshop")).ok).toBe(true);
   const other = await requestOf("Workshop");
   expect(await named(other)).toMatchObject({ id: "workshop-2", numbered: true, existing: [] });

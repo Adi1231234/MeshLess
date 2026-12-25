@@ -197,14 +197,14 @@ Only on the site's address (Cloudflare Access and the site's `Origin`).
   - `shared`: as above. `existing`: the devices `{"id", "name", "same"}` that go by the name
     (`same` is `"name"`) or else by the computer's name (`"computer"`): as their name, their own
     computer's name when they were approved, or their id, case aside.
-- `POST /api/enroll/approve?id=<request> {"name"?, "deviceId"?, "confirm"?}`: makes the device,
+- `POST /api/enroll/approve?id=<request> {"name"?, "deviceId", "confirm"?}`: makes the device,
   bound to the request's key, with the name and the id that `GET /api/enroll/name` gives for
-  `name`. `deviceId` is the id the person saw. Answers the device as `GET /api/devices` lists it,
-  and tells the PC at once. `400` for a bad name, `404` for no such request, and `409`:
-  - with `{"error": "confirm", "shared", "existing"?}` when `confirm` is not `true` and `shared` is
-    not empty, or `existing` is not and `deviceId` was sent (a caller that sends none, as an older
-    page, was not shown `existing` and is not asked about it);
-  - when the name would now give another id than `deviceId`;
+  `name`. `deviceId` is the id the person saw, as no PC gets one they did not. Answers the device
+  as `GET /api/devices` lists it, and tells the PC at once.
+  `400` for a bad name, `404` for no such request, and `409`:
+  - when the name would now give another id than `deviceId`, or none was sent;
+  - with `{"error": "confirm", "shared", "existing"?}` when `confirm` is not `true` and `shared` or
+    `existing` is not empty;
   - when the key already belongs to a device.
 - `POST /api/enroll/reject?id=<request>`: deletes the request and tells the PC; answers
   `{"id", "rejected": true}`, `404` for no such request. A PC that asks again later is a new

@@ -164,7 +164,8 @@ PC's screen. The browser connects to the PC directly over WebRTC; the hub only i
   not connected, and the only way out for one that never connected). `ask.js`: the one dialog every
   question uses (a native `<dialog>`: Enter confirms, Esc cancels, a refusal shows in it; while
   the hub carries out an answer it cannot be cancelled, so its outcome is never lost);
-  `ask-check.js`: what a name being typed would mean, shown before it can be confirmed.
+  `ask-check.js`: what a name being typed would mean; it can be confirmed only while that is
+  shown, and a check that failed can be tried again in the dialog.
   `state.js`: where a PC stands and its card's line: connected or not, never connected, being
   removed, uninstalled at the PC, or not connected since a time (today's as a time, an earlier
   day's with its date; date and time formatted by i18next in the page's language). `explain.js`: the hub's refusals

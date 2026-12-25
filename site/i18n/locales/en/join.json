@@ -27,6 +27,7 @@
     "naming": {
       "text": "The computer's permanent id is made from this name, and programs use it to choose the computer. The name can be changed later, the id cannot.",
       "id": "Permanent id:",
+      "retry": "Check the id again",
       "generic": "The name has no English letters, so the id does not say which computer this is. For a clear id, approve with an English name and change the name afterwards.",
       "numbered": "A number was added, because this id is or was another computer's.",
       "sameName": "A computer that goes by this name is already on the list: {{name}} (id {{id}}). Make sure this is another computer, or choose another name.",

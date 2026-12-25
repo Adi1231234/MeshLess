@@ -10,6 +10,7 @@ addMarkup(`
     <label id="ask-field"><span id="ask-label" data-i18n="manage.name"></span><input id="ask-input" maxlength="64" autocomplete="off" enterkeyhint="done"></label>
     <div id="ask-note" role="status"></div>
     <p id="ask-error" class="error" role="alert"></p>
+    <button id="ask-retry" class="btn" type="button" hidden></button>
     <div class="actions">
       <button id="ask-ok" class="btn primary"></button>
       <button id="ask-cancel" class="btn" type="button" data-i18n="common.cancel"></button>

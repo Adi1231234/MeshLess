@@ -39,7 +39,7 @@ async function check(request, name, signal) {
 
 const approve = (request) => ask({
   title: ["join.confirm.title", { name: request.computer }], text: ["join.naming.text"], value: request.computer,
-  confirm: ["join.approve"], check: (name, signal) => check(request, name, signal),
+  confirm: ["join.approve"], retry: ["join.naming.retry"], check: (name, signal) => check(request, name, signal),
   action: (_, { body }) => send(path("approve", request), "POST", body), explain,
 });
 
