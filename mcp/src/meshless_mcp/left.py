@@ -19,6 +19,11 @@ class Left:
         self._claim = claim
         self._over: asyncio.Task[list[str] | None] | None = None
 
+    def prepare(self) -> None:
+        """The command will be sent soon. Connecting only then, the first call to a PC would wait for
+        its two connections one after the other."""
+        control.begin(self._claim.device)
+
     def ask(self) -> None:
         """The command was sent. Again when it was sent to another PowerShell: that is another run."""
         self.end()

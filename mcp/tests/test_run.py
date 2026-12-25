@@ -17,9 +17,13 @@ class FakePC:
 
     def __init__(self):
         self.reply, self.left, self.knows_runs = DONE, [], True
-        self.sent, self.asking = [], False
+        self.sent, self.asking, self.prepared = [], False, False
+
+    def prepare(self):
+        self.prepared = True
 
     async def send(self, claim, command, timeout, on_sent=lambda: None):
+        assert self.prepared or claim._detach  # else a first call connects twice in a row
         claim.sent = True
         on_sent()
         self.sent.append((command, timeout, claim._detach))

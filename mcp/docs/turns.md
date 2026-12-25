@@ -26,7 +26,8 @@ then share one line per PC. How it works inside, and how to look at the line or 
 
 A command holds its PC until the PC says that it ended, with every program it started
 ([docs/protocol.md](../../docs/protocol.md), "Runs"). `runs.py` asks after each command, over a
-connection to the PC's `control` channel that `control.py` keeps open:
+connection to the PC's `control` channel that `control.py` keeps open (on a first call it is made
+at the same time as the SSH one):
 
 - Nothing is left: the turn ends.
 - Something is left (`Start-Process`), or the PC does not say within 10 s: the call returns, and the
