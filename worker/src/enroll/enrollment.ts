@@ -3,7 +3,7 @@
 // key, or rejects it. Its PC hears the answer at once on its socket.
 import { describe } from "../describe";
 import type { EventLog } from "../events/log";
-import { cleanName, freeId, MAX_NAME } from "../manage/names";
+import { MAX_NAME } from "../manage/names";
 import type { Registry } from "../registry";
 import { reply } from "../reply";
 import { type Body, readBody } from "../request";
@@ -11,7 +11,8 @@ import { CloseCode } from "../signal/protocol";
 import { sendJson } from "../signal/relay";
 import { ENROLL, type Sockets } from "../sockets";
 import { readDetails } from "./details";
-import { entryDetail, sharedOf } from "./listed";
+import { entryDetail } from "./listed";
+import { namingOf } from "./naming";
 import type { Nonces } from "./nonces";
 import type { Requests } from "./requests";
 import type { SignIn } from "./sign-in";
@@ -32,6 +33,7 @@ export class Enrollment {
       case "GET /api/challenge": return Response.json({ nonce: await this.p.nonces.issue() });
       case "GET /ws/enroll": return this.ask(request, url);
       case "GET /api/enroll": return Response.json(this.p.waiting.list());
+      case "GET /api/enroll/name": return this.preview(id, url.searchParams.get("name"));
       case "POST /api/enroll/approve": return this.approve(id, await readBody(request), actor);
       case "POST /api/enroll/reject": return this.reject(id, actor);
     }
@@ -61,17 +63,30 @@ export class Enrollment {
     return response;
   }
 
+  /** What approving the request under `name` would give it, for the person to see first. */
+  private preview(id: string, name: string | null): Response {
+    const { devices, requests } = this.p;
+    const asked = requests.get(id);
+    if (!asked) return reply.noRequest();
+    const naming = namingOf(asked, name, requests.all(), devices);
+    return naming ? Response.json(naming) : badName();
+  }
+
   private async approve(id: string, body: Body, actor: string | null): Promise<Response> {
     const { devices, requests, log, waiting } = this.p;
     const asked = requests.get(id);
     if (!asked) return reply.noRequest();
-    const shared = sharedOf(asked, requests.all());
-    if (shared.length > 0 && body.confirm !== true) return Response.json({ error: "confirm", shared }, { status: 409 });
-    const name = cleanName(body.name ?? asked.computer);
-    if (name === null) return reply.badRequest(`name: 1-${MAX_NAME} characters`);
+    const naming = namingOf(asked, body.name, requests.all(), devices);
+    if (naming === null) return badName();
+    const { name, id: deviceId, shared } = naming;
+    // A caller that says no id was never shown the PCs that go by the name: it is asked as before.
+    const existing = body.deviceId === undefined ? [] : naming.existing;
+    if (shared.length + existing.length > 0 && body.confirm !== true) {
+      return Response.json({ error: "confirm", shared, ...(existing.length > 0 && { existing }) }, { status: 409 });
+    }
+    if (body.deviceId !== undefined && body.deviceId !== deviceId) return reply.conflict("the name now gives another id");
     if (devices.byKey(asked.key)) return reply.conflict("this PC's key already belongs to a device");
-    const deviceId = freeId(asked.computer, (taken) => devices.get(taken) !== undefined);
-    devices.putWithKey(deviceId, name, asked.key);
+    devices.putWithKey(deviceId, name, asked.key, asked.computer);
     requests.delete(id);
     waiting.answer(id, { type: "approved", id: deviceId }, 1000, "approved");
     log.record({ device: deviceId, type: "enroll.approved", actor, name: asked.computer, detail: entryDetail(asked) });
@@ -89,6 +104,8 @@ export class Enrollment {
     return Response.json({ id, rejected: true });
   }
 }
+
+const badName = () => reply.badRequest(`name: 1-${MAX_NAME} characters`);
 
 /** A PC whose key is already a device's hears its id at once, on a socket the hub does not keep. */
 function approvedAlready(id: string): Response {

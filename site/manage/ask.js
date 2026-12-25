@@ -2,10 +2,12 @@
 // Esc cancels (the browser's own <dialog>); a failed action keeps it open with the reason.
 // Every text is a page text as [key, values], so it follows a change of language. A name asked
 // for is a PC's unless the question says what it is (`label`, `maxLength`); a failure is a hub's
-// refusal unless the question says how to read it (`explain`).
+// refusal unless the question says how to read it (`explain`). A question with a `check` shows what
+// the name typed would mean, and is confirmed only once that is shown (ask-check.js).
 import "./markup.js"; // the sheets, before this looks for its own
 import { clearText, setText } from "../i18n/text.js";
 import { $ } from "../lib/dom.js";
+import { watchName } from "./ask-check.js";
 import { explain } from "./explain.js";
 
 const dialog = $("ask");
@@ -14,10 +16,16 @@ const show = (element, text) => (text ? setText(element, ...text) : clearText(el
 // While an action runs it cannot be cancelled: the hub carries it out anyway, and a question
 // closed meanwhile lost its outcome (an added PC with no steps shown, the list not reloaded).
 let busy = false;
+let checking = false; // what the name typed would mean is not known yet
 function setBusy(on) {
   busy = on;
-  $("ask-ok").disabled = on;
+  $("ask-ok").disabled = on || checking;
   $("ask-cancel").disabled = on;
+}
+function setChecking(on) {
+  checking = on;
+  $("ask-note").classList.toggle("stale", on);
+  setBusy(busy);
 }
 $("ask-cancel").onclick = () => dialog.close();
 dialog.addEventListener("cancel", (event) => busy && event.preventDefault());
@@ -35,40 +43,58 @@ function fill({ title, text, value, confirm, danger = false, label = ["manage.na
   show($("ask-ok"), confirm);
   $("ask-ok").classList.toggle("danger", danger);
   clearText($("ask-error"));
+  $("ask-note").replaceChildren();
+  setChecking(false);
 }
 
 /** Resolves true once `action` has succeeded, false when cancelled.
  *  With a `value` the dialog asks for a name, starting from that value, all of it selected or the
- *  part `select` ([start, end]) names. */
+ *  part `select` ([start, end]) names.
+ *  `check(name, signal)` resolves to {note, confirm}: the elements that say what the name would
+ *  mean and the button's text for it; `action` gets that answer after the name. */
 export function ask(question) {
   const asked = (current = {});
   const mine = () => current === asked;
   const input = $("ask-input"), error = $("ask-error");
-  fill(question);
+  const showFailure = (failure) => show(error, (question.explain ?? explain)(failure));
+  let answer = null, watch = null;
+  function onCheck(state) {
+    answer = state.answer ?? null;
+    if (state.typed) clearText(error);
+    if (!state.pending) $("ask-note").replaceChildren(...(answer?.note ?? []));
+    if (answer) show($("ask-ok"), answer.confirm);
+    if (state.empty) show(error, ["manage.nameNeeded"]);
+    if (state.failure) showFailure(state.failure);
+    setChecking(!answer && !state.failure); // after a failure, confirming checks again
+  }
   setBusy(false);
+  fill(question);
   return new Promise((resolve) => {
     let running = false;
     dialog.querySelector("form").onsubmit = async (event) => {
       event.preventDefault();
       const name = input.value.trim();
       if (!$("ask-field").hidden && !name) return show(error, ["manage.nameNeeded"]);
+      if (watch && !answer) return watch.again();
       running = true;
       setBusy(true);
       clearText(error);
       try {
-        await question.action(name);
+        await question.action(name, answer);
         resolve(true);
         if (mine()) dialog.close();
       } catch (failure) {
-        if (mine() && dialog.open) show(error, (question.explain ?? explain)(failure));
-        else resolve(false);
+        if (!mine() || !dialog.open) return resolve(false);
+        showFailure(failure);
+        watch?.again(); // what it would mean may be what changed
       } finally {
         running = false;
         if (mine()) setBusy(false);
       }
     };
-    dialog.addEventListener("close", () => running || resolve(false), { once: true });
+    dialog.addEventListener("close", () => { watch?.stop(); running || resolve(false); }, { once: true });
     dialog.showModal();
+    if (question.check) watch = watchName(input, question.check, onCheck);
     if (!$("ask-field").hidden) input.setSelectionRange(...(question.select ?? [0, input.value.length]));
   });
 }
