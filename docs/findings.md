@@ -186,7 +186,7 @@ the nearest such end:
   `mcp/src/meshless_mcp/link.py`), and takes a new connection if this one ended meanwhile. After
   that a cut path no longer lost the waiting command. It cannot mend a lossy path, where one of
   the next 5 commands at 30 to 50% loss still timed out unsent. With SCTP's wait held to 2 s
-  (pion's `SetSCTPRTOMax`) at both ends, all 8 such commands ran, 1 to 20 s after the turn.
+  (pion's `SetSCTPRTOMax`) at both ends, all 8 such commands ran, 1 to 20 s after the turn. See "Lossy lines".
 - The other way round, the MCP killed its forward when it ended, and a killed one cannot tell the
   PC: the session stayed open there until the path had been silent for about 30 s, and was logged
   `disconnected`, `failed`, `closed`. Ends without the MCP's own shutdown (ctrl-break, a killed
@@ -393,6 +393,32 @@ Measured between a home laptop on Wi-Fi and a store PC, round trip 13-16 ms, thr
   slowed a lone upload (6.8 MB/s against 4.2-5.9 and 2.4-2.9). pion's defaults stay. The fix is
   pacing or a delay-based congestion control, which pion/sctp lacks (pion/sctp#458 is open);
   a smaller fixed window would cap fast or distant paths instead.
+
+### Lossy lines (2026-12-25)
+
+pion's SCTP doubles its wait before each resend, up to 60 s, and keeps the long wait until some data
+gets through at the first try. ICE's checks meanwhile keep the connection up, so a command could
+sit unsent for a minute on a line that worked again. `resendAtMost` (`pipe/internal/peer/peer.go`)
+holds that wait to 3 s. Measured with pion's `vnet` on a virtual clock, both ends the same:
+
+- Data sent into a 20 s outage arrived 11 s after it ended; now within 3 s.
+- 300 commands of three round trips each, 60 ms round trip. At 30% loss: 99 of 100 done within 61 s
+  before, 15 s now. At 50%: median 50 s and 141 of 300 over a minute before; median 7 s, the worst
+  47 s now. At 70%: 291 of 300 over a minute before, 63 now. About as much was sent as before.
+- The resend wait belongs to the sender, so a new pipe with an old one gains less: at 50% loss 87 of
+  300 took over a minute.
+- Files, in MB/s: no difference without loss (8.77 on a 10 MB/s line, 1.10 on 1.2, 2.50 at a 300 ms
+  round trip, 0.14 at 800 ms), 0.70 at 1% loss before and after, 0.062 before and 0.066 now at 10%.
+  At 30% they stay useless: 0.0001 before, 0.0016 now.
+- Why not lower: pion holds its measured wait to the limit too, so a round trip above it makes every
+  packet cross twice and stops the window from growing. At a 2.5 s round trip a limit of 2 s cut a
+  file from 0.044 to 0.0009 MB/s; 3 s changed nothing. A full line does not count: its queue
+  reached 11 s (0.1 MB/s) with nothing sent needlessly, since acknowledgements kept coming. Only
+  something idle beside it on another connection may be sent twice, once the queue passes 3 s
+  (a megabyte on a line under about 0.35 MB/s).
+- With 2 s the association would also give up after about 17 s of an opening (pion resends that 8
+  times), before the pipe's own 20 s limit for a direct path; with 3 s after about 24.
+- Chrome's WebRTC holds the same wait to 3 s (`kMaxTimerBackoffDuration`), for the same reason.
 
 ### Skipping, packing and going on (2026-12-18)
 
