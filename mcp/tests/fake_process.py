@@ -21,9 +21,10 @@ class FakeStream:
 class FakeStdin:
     def __init__(self):
         self.closed = False
+        self.written: list[str] = []
 
-    def write(self, _data: str) -> None:
-        pass
+    def write(self, data: str) -> None:
+        self.written.append(data)
 
     def write_eof(self) -> None:
         self.closed = True

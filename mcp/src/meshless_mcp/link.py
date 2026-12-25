@@ -6,6 +6,7 @@ forward or SSH ends; the next call makes a new one.
 """
 
 import asyncio
+import math
 from collections.abc import Awaitable, Callable
 
 import asyncssh
@@ -17,10 +18,15 @@ from .kept import Kept, PerDevice
 SSH_USER = "MeshLess"  # any name works: the SSH server inside MeshLess-pipe checks only the key
 # How long the PC's SSH server may take to let this side in. It takes well under a second.
 SIGN_IN_SECONDS = 40
+HEARD_SECONDS = 5  # a PC heard from this lately is not asked whether it is still there
+# How long that answer may take. A path gone silent ends by itself in about 30 s, a bad one may recover.
+ANSWER_SECONDS = 40
 asyncssh.set_log_level("WARNING")  # its INFO logs every channel, and every command is one
 
 
 class Link(Kept[asyncssh.SSHClientConnection]):
+    heard = -math.inf  # when the PC last answered over its connection (the event loop's time)
+
     async def _open(self) -> asyncssh.SSHClientConnection:
         proc, host, port = await forward.start(self.device, "ssh", self._held)
         try:
@@ -70,12 +76,32 @@ async def channel[T](device: str, opening: Callable[[asyncssh.SSHClientConnectio
     link = _links[device]
     conn = await link.connection()
     try:
-        return await opening(conn)
+        opened = await opening(conn)
     except (asyncssh.ChannelOpenError, asyncssh.ConnectionLost):
         if not conn.is_closed():
             raise
         link.forget(conn)
-    return await opening(await link.connection())
+        opened = await opening(await link.connection())
+    link.heard = asyncio.get_running_loop().time()
+    return opened
+
+
+async def settled(device: str) -> None:
+    """Returns once `device` answered over its connection, or that connection ended and closed its
+    channels. For a call about to use a channel opened a while ago: what is written to a path gone
+    silent is only known to be lost, or not, once nothing can be done about it."""
+    link = _links[device]
+    if asyncio.get_running_loop().time() - link.heard < HEARD_SECONDS:
+        return
+    conn = await link.connection()
+    try:
+        async with asyncio.timeout(ANSWER_SECONDS):
+            await conn.open_connection("", 0)  # the PC serves only sessions: its refusal is the answer
+    except TimeoutError:
+        raise TimeoutError(f"it did not answer within {ANSWER_SECONDS} s, so nothing was sent") from None
+    except (asyncssh.ChannelOpenError, asyncssh.ConnectionLost):
+        if not conn.is_closed():
+            link.heard = asyncio.get_running_loop().time()
 
 
 async def server_version(device: str) -> str:

@@ -174,6 +174,19 @@ the nearest such end:
   the old connection was gone in 0.2 s and the next call worked at once. A PC that crashes or
   loses power cannot tell anyone; there the MCP waits out the 25 s, then makes a new connection
   and sends the command once more (it never ran), about 30 s in all.
+- A command that waited for its turn at a PC could get it and then time out after 60 s without
+  having run. Two clients, a local pipe and a UDP forwarder that drops packets: with a healthy
+  path the waiting itself never failed (72 of 72 rounds, waits of 5 to 90 s, started 0.1 to 0.8
+  s after the turn). A path cut without a word was known to be dead after 26 to 30 s, and a
+  command written to it before that was reported lost though it never ran. With 30 to 50% of the
+  packets lost, ICE keeps finding the path alive while SCTP doubles its wait before each resend,
+  up to 60 s, so 3 of 16 commands sat unsent until their time was over, and the PC could not say
+  so. So the MCP now asks a PC it has not heard from for 5 s whether it is there, one round
+  trip, before it sends a command to a PowerShell started ahead (`settled` in
+  `mcp/src/meshless_mcp/link.py`), and takes a new connection if this one ended meanwhile. After
+  that a cut path no longer lost the waiting command. It cannot mend a lossy path, where one of
+  the next 5 commands at 30 to 50% loss still timed out unsent. With SCTP's wait held to 2 s
+  (pion's `SetSCTPRTOMax`) at both ends, all 8 such commands ran, 1 to 20 s after the turn.
 - The other way round, the MCP killed its forward when it ended, and a killed one cannot tell the
   PC: the session stayed open there until the path had been silent for about 30 s, and was logged
   `disconnected`, `failed`, `closed`. Ends without the MCP's own shutdown (ctrl-break, a killed
