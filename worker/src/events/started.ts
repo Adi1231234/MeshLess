@@ -10,10 +10,15 @@ export const HUB_ACTOR = "hub";
 
 /** The storage key of the version id the hub last started with. */
 export const VERSION_KEY = "started.version";
+const TIME_KEY = "started.at";
 
 export function recordStart(ctx: DurableObjectState, log: EventLog, version: string): void {
   const kept = ctx.storage.kv.get<string>(VERSION_KEY);
   if (kept === version && ctx.getWebSockets().length > 0) return;
   ctx.storage.kv.put(VERSION_KEY, version);
+  ctx.storage.kv.put(TIME_KEY, Date.now());
   log.record({ device: "", type: "hub.started", actor: HUB_ACTOR, detail: { version } });
 }
+
+/** When the last such start was; 0 when none was recorded yet. */
+export const startedAt = (ctx: DurableObjectState): number => ctx.storage.kv.get<number>(TIME_KEY) ?? 0;

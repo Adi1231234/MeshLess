@@ -112,7 +112,8 @@ byte order mark: Windows PowerShell 5.1 reads a file without one in the system's
   release push it here: that takes a route, a secret and storage, and pairs a new program with the
   install scripts of the last deploy. This way both are of one moment.
 - Durable Object with WebSocket Hibernation: one place that knows who is online, at no cost
-  while sockets sit idle; `ping`/`pong` is answered without waking it.
+  while sockets sit idle; `ping`/`pong` is answered without waking it. The runtime keeps when it
+  last did, and the hub reads that on each request to tell a dead line from a quiet one.
 - Several STUN servers in different networks (`src/ice/servers.ts`): some home routers leave
   through more than one public IPv4 address, and each STUN server sees only one of them
   (`docs/findings.md`).

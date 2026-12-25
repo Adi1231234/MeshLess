@@ -68,7 +68,8 @@ in such a page's frame does come from the site's own page, so no page may show i
 - `GET /api/devices`: every device: `id`, `name`, `online`, `state` (`null`, `"removing"` or
   `"uninstalled"`), `stateAt` (ISO time or `null`), `connectedAt` (when it last connected;
   `null` when it never has), `disconnectedAt` (when its socket last closed or dropped; for one
-  that a restart of the hub cut, when the hub started again; `null` when none has) and
+  that a restart of the hub cut, when the hub started again; for one that went silent, when it was
+  last heard; `null` when none has) and
   `version` (the `v` it sent when it last connected, or `null`).
 - `GET /api/events?id=<id>&before=<entry id>&limit=<n>`: the event log (see "The event log"),
   newest first: every device's, or `id`'s only; only entries older than the entry `before`, for
@@ -239,10 +240,14 @@ hub, takes seconds. A device's message to `"hub"` is a report for the event log,
 
 The hub's own message to a device carries `"from": "hub"`: `uninstall`, which a device obeys
 from no one else. The pipe's sockets send `ping` every 25 s; Cloudflare answers `pong` without
-waking the hub, and a socket silent for 50 s is taken as dropped. The hub closes a device's socket
-with `4000` when the same id connected again, and `4001` when the device was deleted from the list
-or uninstalled. The pipe reconnects at once after a dropped socket (the first in 2 minutes), after
-`4000` in a minute and longer each time up to an hour, and after `4001` or a refused sign-in
+waking the hub, and a pipe that hears nothing for 50 s takes its socket as dropped. The hub, on each
+request and each message to a device, ends the socket of every device whose last ping is over 90 s
+old (`worker/src/presence.ts`): a line that dies without a close tells it nothing, so between two
+such moments an open page can still show that device online. The hub closes a device's socket
+with `4000` when the same id connected again, `4001` when the device was deleted from the list
+or uninstalled, and `4002` when it went silent. The pipe reconnects at once after a dropped socket
+or `4002` (the first in 2 minutes), after `4000` in a minute and longer each time up to an hour, and
+after `4001` or a refused sign-in
 (`401`) once an hour (`pipe/internal/hub/ended.go`, `pipe/internal/serve/retry.go`). A hub it
 cannot reach, or that drops the socket again within those 2 minutes, it tries again after 1 s,
 then after twice as long each time up to a minute, and once this PC's network changed and was then
@@ -267,7 +272,8 @@ Only the Worker names a request's actor: it passes it to the Durable Object in t
 - `connected` (actor `null`): `{"version", "replaced"?}`, the `v` it sent (or `null`), and
   `replaced: true` when it took over from an older socket of the same id.
 - `disconnected` (actor `null`): `{"code", "reason"}`, the close code and reason; `1006` for a
-  dropped connection, `4001` when the hub ended it (deleted, uninstalled). A socket
+  dropped connection, `4001` when the hub ended it (deleted, uninstalled), `4002` when it went
+  silent (logged when the hub notices; the reason says since when). A socket
   replaced by a newer one (`4000`) logs no `disconnected`.
 - `renamed` (`{"from"}`, the old name), `deleted`,
   `uninstall-requested`, `uninstall-cancelled`, and `uninstalled` (`POST /api/uninstalled`, actor
