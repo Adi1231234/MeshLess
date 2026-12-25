@@ -68,8 +68,15 @@ code-signed.
 ## What it does
 
 - `sas.ps1`: lets services press Ctrl+Alt+Del (the `SoftwareSASGeneration` policy), so the
-  screen can open the sign-in box on the lock screen.
+  screen can open the sign-in box on the lock screen. It is set last, and the value from before is
+  kept in `sas-before.txt` beside `pipe.json`, for the uninstaller to put back.
 - `release.ps1`: the release's `MeshLess-pipe.exe`, checked against GitHub's digest of it.
+- `trial.ps1`: runs the new program once (`MeshLess-pipe version`) before anything else changes. When
+  Windows blocks it (error 4551), as Smart App Control does with programs that are not signed, the
+  install says so and stops; an update leaves the program that runs untouched.
+- `undo.ps1`: a first install that fails, or is stopped with Ctrl+C, leaves the PC as it was: it
+  removes the service and the files it made, and only those. A key or program from an earlier
+  install stays.
 - `swap.ps1`: an update replaces `MeshLess-pipe.exe` and the scripts beside it as one set. It works
   in a folder of its own beside them, `update.<random>`: the new set waits in `new`, and the old one
   goes to `old`, the program by a move (Windows allows that of a running one, not overwriting it).
@@ -152,5 +159,6 @@ report-uninstall`, 5 s at most), so the site shows the PC as uninstalled, then d
 and its data. In that order because the hub, once told, refuses the PC's key for good: when Windows
 refuses to delete the service, nothing has changed, the PC stays reachable, and it can be run again.
 When the hub cannot be reached it goes on, and the site shows the PC as not connected (or still
-"removing") until it is deleted from the list. The Ctrl+Alt+Del policy stays: other programs may
-rely on it.
+"removing") until it is deleted from the list. The Ctrl+Alt+Del policy gets back the value it had
+before MeshLess, unless someone changed it since. It stays when the installer that set it was
+v0.8.22 or older, which did not keep that value.

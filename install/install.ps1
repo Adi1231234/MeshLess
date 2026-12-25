@@ -25,9 +25,10 @@ Assert-NativePowerShell
 . "$PSScriptRoot\swap.ps1"
 . "$PSScriptRoot\watch.ps1"
 . "$PSScriptRoot\release.ps1"
+. "$PSScriptRoot\trial.ps1"
+. "$PSScriptRoot\undo.ps1"
 . "$PSScriptRoot\sas.ps1"
 
-Enable-SoftwareSasGeneration
 Install-MeshLessPipe -Hub $Hub -AdminKey $AdminKey -Version $Version -Sha256 $Sha256 -PipeExe $PipeExe
 $id = (Read-PipeConfig).id
 if ($id) { Write-Host "MeshLess is set up on this PC as '$id'." }
