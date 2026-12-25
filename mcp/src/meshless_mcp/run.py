@@ -52,6 +52,7 @@ async def run_many(  # noqa: PLR0913 - what a command can be told, and whose tur
         try:
             if detach:
                 return await in_background.start(claim, command, turn)
+            left.prepare()
             reply = await send(claim, command, timeout, on_sent=left.ask)
             if claim.sent and (programs := await left.programs(reply["complete"])) is not None:
                 turn.over(programs)

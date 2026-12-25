@@ -49,6 +49,11 @@ class _Line(Kept[_At]):
 _lines = PerDevice(_Line)
 
 
+def begin(device: str) -> None:
+    """Starts connecting to `device` now, for a question that comes soon (`ask`)."""
+    _lines[device].begin()
+
+
 async def ask(device: str, method: str, params: dict) -> dict:
     """The result of `method`, one that is safe to ask twice, however long it takes. It goes over a
     forward kept for the next ones, since every command asks one (runs.py). When that broke, as

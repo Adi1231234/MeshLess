@@ -32,11 +32,14 @@ class Kept[T](ABC):
         """The one kept, made on first use. Calls that come while it is being made share that
         one attempt and its failure: made one after another, 10 calls to a PC out of reach took
         10 attempts (measured). A call cancelled meanwhile leaves the attempt to the others."""
-        if self._now is not None:
-            return self._now
-        if self._opening is None:
+        self.begin()
+        return self._now or await asyncio.shield(self._opening)
+
+    def begin(self) -> None:
+        """Starts making it, unless there is one or it is being made. Nobody waits here: a failure
+        is only for those who ask for the connection meanwhile, and the next one tries again."""
+        if self._now is None and self._opening is None:
             self._opening = self._held.keep(self._connect())
-        return await asyncio.shield(self._opening)
 
     async def _connect(self) -> T:
         try:

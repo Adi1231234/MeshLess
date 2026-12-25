@@ -206,6 +206,9 @@ about 0.1 s after 5 minutes, and 0.34 s after 15, when the ready PowerShell has 
   did not (80 stalled too, in another run). During the stalls the antivirus service used less than
   half its usual CPU. That points to its web filter; switching it off, the final proof, was not tried.
 - The Python client adds 0.1 to 0.9 s to the first call of a process: it loads `jsonschema` then.
+- First calls to a PC not connected yet took 5 to 18 s (2026-12-25), though one connection without loss
+  takes about 2 s. The laptop's weak Wi-Fi lost about 30 % of pings to its own router; the slow steps
+  were longer by about 1 s each, which fits resend timers (no packet capture was taken).
 
 ## Installing and removing
 
