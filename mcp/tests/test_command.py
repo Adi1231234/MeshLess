@@ -133,9 +133,10 @@ def moved() -> FakeProcess:
 def test_one_started_ahead_for_a_session_no_longer_at_the_screen_gives_way_to_a_new_one(monkeypatch):
     first = moved()
     started(first, monkeypatch, new=FakeProcess(["here\n"], 0))
-    reply = asyncio.run(command.ask("pc-1", "whoami", 30, as_user=True))
+    claim, sent_to = command.Claim("pc-1", as_user=True), []
+    reply = asyncio.run(command.send(claim, "whoami", 30, on_sent=lambda: sent_to.append(claim.run)))
     assert reply == {"complete": True, "result": "here\n", "exit_code": 0}
-    assert first.channel_closed
+    assert first.channel_closed and len(sent_to) == 2
 
 
 def test_a_new_one_whose_screen_changed_as_it_started_says_the_command_did_not_run(monkeypatch):

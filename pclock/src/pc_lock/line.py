@@ -38,17 +38,19 @@ def changing() -> Iterator[tuple[sqlite3.Connection, set[str]]]:
         win.signal(key)
 
 
-def join(ask: Ask, targets: Sequence[Target], joined: list[int]) -> None:
-    """Puts the call in the line of each PC. `joined` gets its rows, in the order of `targets`."""
+def join(ask: Ask, targets: Sequence[Target], joined: list[int]) -> set[int]:
+    """Puts the call in the line of each PC. `joined` gets its rows, in the order of `targets`.
+    Returns those whose turn it is at once."""
     rows: list[int] = []
     with changing() as (db, signals):
         db.execute("delete from ended where at < ?", (time.time() - KEPT_S,))
         inside = within(db, ask, targets)
         for target in targets:
             rows.append(_add(db, ask, target, inside, rows))
-        _give_turns(db, signals)
+        begun = _give_turns(db, signals)
         may_wait(db, ask.owner, rows)
     joined.extend(rows)
+    return begun.intersection(rows)
 
 
 def keep(rows: Sequence[int]) -> None:
@@ -89,7 +91,7 @@ def _add(db: sqlite3.Connection, ask: Ask, target: Target, inside: sqlite3.Row |
     return row
 
 
-def _give_turns(db: sqlite3.Connection, signals: set[str]) -> None:
+def _give_turns(db: sqlite3.Connection, signals: set[str]) -> set[int]:
     begun = db.execute(
         f"update line as w set began = ? where began is null and not exists (select 1 {BLOCKED} w.place) returning *",
         (time.time(),),
@@ -98,6 +100,7 @@ def _give_turns(db: sqlite3.Connection, signals: set[str]) -> None:
         signals.add(str(row["id"]))
         if row["kind"] != "hold":
             _note_beside(db, row)
+    return {row["id"] for row in begun}
 
 
 def _note_beside(db: sqlite3.Connection, row: sqlite3.Row) -> None:

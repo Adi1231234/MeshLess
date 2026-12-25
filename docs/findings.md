@@ -155,6 +155,12 @@ the nearest such end:
   round trip plus the command: median 53 ms and p90 62 ms as SYSTEM, 63 and 79 ms as the user.
   A call that comes before the one started ahead is ready waits for the rest of its start (about
   0.2 s); five at once took 53 ms for one and about 310 ms for the others, as before.
+  Taking turns (`pclock/`) and asking what the command left added about 200 ms to that on a busy
+  laptop: the question median 81 ms, reading the lock file again after joining 17 ms (at times
+  0.4 to 2 s), its two writes 19 ms. The question is now open while the command runs
+  (`mcp/src/meshless_mcp/left.py`) and a turn given on joining is not read again: 50 calls each,
+  alternating, median 418 ms before and 312 ms after, at the least 161 and 118 ms. A first call
+  still waits for two connections one after the other, about 6.5 s each.
   Until the MCP said so (`MESHLESS_AHEAD`), the PC timed such a PowerShell from its start: a
   2.1 s command sent 20 s after the one before was logged as 22.4 s, and one never used as a
   command with exit code 1 (what `TerminateJobObject` gives a stopped program).

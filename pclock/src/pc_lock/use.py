@@ -21,6 +21,11 @@ class _Asked:
     caller: Caller
     targets: Sequence[Target]
     rows: list[int] = field(default_factory=list)  # in the order of `targets`; what is still here at the end leaves
+    begun: set[int] = field(default_factory=set)  # those whose turn it was as they joined
+
+    async def its_turn(self, row: int, name: str) -> None:
+        if row not in self.begun:
+            await turn(row, name, self.caller.tell)
 
 
 @contextlib.asynccontextmanager
@@ -36,10 +41,10 @@ async def _asked(  # noqa: PLR0913 - what an Ask has, and by whom
     asked = _Asked(owner, caller, list({target.pc: target for target in targets}.values()))
     try:
         try:
-            await surely(line.join, Ask(system, kind, lock, why, asked.owner), asked.targets, asked.rows)
+            asked.begun = await surely(line.join, Ask(system, kind, lock, why, asked.owner), asked.targets, asked.rows)
         except AgentNeeded:
             asked.owner = await named(owner, caller)
-            await surely(line.join, Ask(system, kind, lock, why, asked.owner), asked.targets, asked.rows)
+            asked.begun = await surely(line.join, Ask(system, kind, lock, why, asked.owner), asked.targets, asked.rows)
         yield asked
     finally:
         if asked.rows:
@@ -68,7 +73,7 @@ class Turn:
         return self._note
 
     async def __aenter__(self) -> "Turn":
-        await turn(self._row, self._target.name, self._asked.caller.tell)
+        await self._asked.its_turn(self._row, self._target.name)
         self._asked.rows.remove(self._row)  # from here on this turn sees to it
         return self
 
@@ -115,7 +120,7 @@ async def using(  # noqa: PLR0913 - a call has all of these
 async def _held(system: str, targets: Sequence[Target], why: str, caller: Caller) -> AsyncIterator[_Asked]:
     """All the PCs at once, given back at the end unless the block took over the rows."""
     async with _asked(system, targets, why, caller, kind="hold", lock="alone", agent_matters=True) as asked:
-        await turn(asked.rows[0], ", ".join(target.name for target in asked.targets), caller.tell)
+        await asked.its_turn(asked.rows[0], ", ".join(target.name for target in asked.targets))
         yield asked
 
 

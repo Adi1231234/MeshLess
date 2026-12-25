@@ -53,16 +53,17 @@ async def _collect(stream: asyncssh.SSHReader, into: list[str]) -> None:
         into.append(chunk)
 
 
-async def send(claim: Claim, command: str, timeout: float) -> Reply:
-    """`command` run in the PowerShell `claim` (spare.py) is for.
+async def send(claim: Claim, command: str, timeout: float, on_sent: Callable[[], None] = lambda: None) -> Reply:
+    """`command` run in the PowerShell `claim` (spare.py) is for. `on_sent` is called once it was sent,
+    and again when it had to be sent to another one.
 
     The command's output, every stream, comes on stdout (remote/runner.ps1). stderr carries only
     the runner's own failures, shown when there is no output, and the exit code (`_exit_code`)."""
     try:
         proc, ahead = await claim.open()
-        reply = await _run_in(proc, claim, command, timeout)
+        reply = await _run_in(proc, claim, command, timeout, on_sent)
         if reply is None and ahead:  # started ahead for a session no longer at the screen
-            reply = await _run_in(await claim.again(), claim, command, timeout)
+            reply = await _run_in(await claim.again(), claim, command, timeout, on_sent)
     except (TimeoutError, OSError, asyncssh.Error) as error:
         return failed(f"could not reach {claim.device}: {error}")
     finally:
@@ -70,7 +71,8 @@ async def send(claim: Claim, command: str, timeout: float) -> Reply:
     return reply or failed(f"Not run: the session at {claim.device}'s screen changed as it started. Run it again.")
 
 
-async def _run_in(proc: asyncssh.SSHClientProcess, claim: Claim, command: str, timeout: float) -> Reply | None:
+async def _run_in(proc: asyncssh.SSHClientProcess, claim: Claim, command: str, timeout: float,
+                  on_sent: Callable[[], None]) -> Reply | None:
     """The reply of `command` sent to `proc`, a PowerShell waiting for it (spare.py), or None
     when it did not run there because the screen went to another session."""
     output: list[str] = []
@@ -78,6 +80,8 @@ async def _run_in(proc: asyncssh.SSHClientProcess, claim: Claim, command: str, t
     try:
         # Its stdin closes after it: a command that reads stdin gets its end, not a wait.
         claim.sent = give(proc, command_line(command))
+        if claim.sent:
+            on_sent()
         proc.stdin.write_eof()
         # A connection lost mid-command ends both streams with its error; the missing exit status
         # below is what reports it, so the error itself is only collected here.

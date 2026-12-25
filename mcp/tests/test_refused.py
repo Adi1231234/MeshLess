@@ -34,7 +34,7 @@ def reply_of(monkeypatch, end) -> tuple[command.Reply, bool]:
                 return proc
             monkeypatch.setattr(spare, "channel", channel)
             claim = spare.Claim("pc-1", show="whoami")  # starts none ahead
-            return await command.send(claim, "whoami", 20), claim.sent
+            return await command.send(claim, "whoami", 20, on_sent=lambda: pytest.fail("sent")), claim.sent
     return asyncio.run(asyncio.wait_for(call(), 30))
 
 

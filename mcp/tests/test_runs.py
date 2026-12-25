@@ -11,7 +11,6 @@ from meshless_mcp.spare import Claim
 
 UNSURE, UNKNOWN, OLD = Refused("wait", 2), Refused("no record", 3), Refused("no such method", -32601)
 OVER = {"over": True, "exit": 0, "programs": [], "log": None, "tail": "bye\r\nMeshLess-exit 0\r\n"}
-GOES_ON = {"over": False, "programs": [{"pid": 12, "name": "node.exe"}]}
 
 
 @pytest.fixture
@@ -28,33 +27,6 @@ def asked(monkeypatch):
 
     monkeypatch.setattr(runs.control, "ask", ask)
     return script
-
-
-def _left(asked, answer, ended=True):
-    claim = Claim("pc-1")
-    asked[claim.run] = [answer]
-    return asyncio.run(runs.left(claim, ended))
-
-
-@pytest.mark.parametrize(("answer", "left"), [
-    (OVER, []), (GOES_ON, ["node.exe (12)"]), (OLD, []), (UNSURE, None), (UNKNOWN, None),
-    (ConnectionError("gone"), None), ({"over": False, "programs": []}, None)])
-def test_what_a_command_left_running(asked, answer, left):
-    assert _left(asked, answer) == left
-
-
-def test_a_command_that_was_stopped_is_waited_for_until_its_programs_are_gone(asked):
-    _left(asked, OVER, ended=False)
-    _left(asked, OVER)
-    assert ["now" in params for _, params in asked["all"]] == [False, True]
-
-
-def test_a_pc_that_says_nothing_does_not_hold_up_the_call(monkeypatch):
-    async def ask(*_):
-        await asyncio.Event().wait()
-    monkeypatch.setattr(runs.control, "ask", ask)
-    monkeypatch.setattr(runs, "SOON_SECONDS", 0.05)
-    assert asyncio.run(runs.left(Claim("pc-1"), ended=True)) is None
 
 
 @pytest.mark.parametrize(("answer", "supported"), [(UNKNOWN, True), (UNSURE, True), (OVER, True), (OLD, False)])

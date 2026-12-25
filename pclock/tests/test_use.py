@@ -6,7 +6,7 @@ import pytest
 from processes import Call, joined, pc, rows
 from servers import leaves
 
-from pc_lock import Refused, in_use, pc_key, remember, using
+from pc_lock import Refused, hold, in_use, look, pc_key, remember, using
 
 pytestmark = pytest.mark.anyio
 
@@ -35,6 +35,14 @@ async def test_calls_that_never_began_leave_the_line():
         assert len(rows()) == 3
     await joined(1)
     await busy.done()
+
+
+async def test_a_turn_given_as_the_call_joined_is_not_read_again(monkeypatch):
+    monkeypatch.setattr(look, "ahead", None)
+    async with using("test", [pc("a"), pc("b")], "alone", "it") as turns, turns["a"] as turn:
+        turn.over()
+    async with hold("test", [pc("a"), pc("b")], "it"):
+        pass
 
 
 async def test_a_server_meant_to_stay_holds_nothing():

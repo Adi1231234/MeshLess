@@ -5,8 +5,8 @@ from typing import Any
 from pc_lock import Caller, Note, Turn, first_word
 
 from . import background as in_background
-from . import runs
 from .command import Reply, failed, send
+from .left import Left
 from .spare import Claim
 from .turns import each
 
@@ -48,14 +48,16 @@ async def run_many(  # noqa: PLR0913 - what a command can be told, and whose tur
 
     async def one(device: str, turn: Turn) -> Reply:
         claim = claims[device]
+        left = Left(claim)
         try:
             if detach:
                 return await in_background.start(claim, command, turn)
-            reply = await send(claim, command, timeout)
-            if claim.sent and (left := await runs.left(claim, reply["complete"])) is not None:
-                turn.over(left)
+            reply = await send(claim, command, timeout, on_sent=left.ask)
+            if claim.sent and (programs := await left.programs(reply["complete"])) is not None:
+                turn.over(programs)
             return reply
         finally:
+            left.end()
             if not claim.sent:  # nothing of it runs there, also when it was cancelled
                 turn.over()
 
