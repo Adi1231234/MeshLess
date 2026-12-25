@@ -9,7 +9,7 @@ $MeshLessData = Join-Path $env:ProgramData 'MeshLess'
 $PipeConfig = Join-Path $MeshLessData 'pipe.json'
 # These stay beside the program: the service starts the uninstaller when the site removes the PC,
 # and the check of an update (swap.ps1, watch.ps1) outlives the folder the install ran from.
-$KeptFiles = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1', 'service.ps1', 'swap.ps1', 'watch.ps1'
+$KeptFiles = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1', 'service.ps1', 'swap.ps1', 'watch.ps1', 'sas.ps1'
 
 # Makes the folder of one update beside the program and answers its path: in `new` this release's whole
 # set, the program and the scripts beside it, and in `old` the scripts it replaces, where their program
@@ -48,20 +48,28 @@ function Write-PipeConfig([string] $Hub, [string[]] $AdminKey) {
     Set-PlainText $PipeConfig ($config | ConvertTo-Json -Depth 10)
 }
 
-# The config is written first, so the values given here are kept for a run after a failure. An
-# earlier update still being checked ends first, so there is one program to go back to; one whose
-# check cannot end does not stop this repair.
+# An earlier update still being checked ends first, so there is one program to go back to; one whose
+# check cannot end does not stop this repair. The program is downloaded and tried before anything else
+# changes, and the Ctrl+Alt+Del policy is set last, so only by an install that worked. The undo is in
+# `finally`, which also runs when the install is stopped with Ctrl+C.
 function Install-MeshLessPipe([string] $Hub, [string[]] $AdminKey, [string] $Version, [string] $Sha256, [string] $PipeExe) {
-    Write-PipeConfig $Hub $AdminKey
     try { Wait-PipeUpdateCheck } catch { Write-Warning "Going on with this install: $_" }
     Complete-PipeServiceDeletion
+    $hasService = [bool](Get-Service $PipeService -ErrorAction SilentlyContinue)
+    $before = @(Get-PipeFootprint)
+    $update = $null
+    $isDone = $false
     try {
         $update = New-PipeUpdate $Version $Sha256 $PipeExe
-        if (Get-Service $PipeService -ErrorAction SilentlyContinue) { Update-PipeProgram $update }
-        else { Add-PipeService $update }
+        Assert-PipeProgram (Join-Path "$update\new" (Split-Path $PipeProgram -Leaf))
+        Write-PipeConfig $Hub $AdminKey
+        if ($hasService) { Update-PipeProgram $update } else { Add-PipeService $update }
+        Enable-SoftwareSasGeneration
+        $isDone = $true
     } finally {
+        if (-not ($isDone -or $hasService)) { Undo-PipeInstall $before $update }
         # A check that still runs needs the earlier set, and deletes it itself.
-        if (-not (Get-PipeUpdateCheck)) { Remove-PipeUpdate }
+        elseif (-not (Get-PipeUpdateCheck)) { Remove-PipeUpdate }
     }
 }
 
@@ -76,7 +84,8 @@ function Send-UninstallReport {
     } catch { Write-Warning "Going on without telling the hub: $_" }
 }
 
-# Removes the service, its program and its data (config, device key, SSH host key, log).
+# Removes the service, its program and its data (config, device key, SSH host key, log), and
+# puts the Ctrl+Alt+Del policy back.
 function Uninstall-MeshLessPipe {
     # The check of an update would put a program back.
     Get-PipeUpdateCheck | Stop-ScheduledTask
@@ -85,6 +94,7 @@ function Uninstall-MeshLessPipe {
     Set-Location $env:SystemRoot; [Environment]::CurrentDirectory = $env:SystemRoot
     Remove-PipeService
     Send-UninstallReport
+    Restore-SoftwareSasGeneration
     foreach ($dir in $PipeHome, $MeshLessData) {
         if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
     }

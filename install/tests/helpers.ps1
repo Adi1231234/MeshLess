@@ -2,7 +2,8 @@
 # updates to them with the scripts in $install, wait, and look at what the service runs.
 
 $install = Split-Path $PSScriptRoot
-foreach ($name in 'lib', 'pipe', 'service', 'swap', 'watch') { . "$install\$name.ps1" }
+$parts = 'lib', 'pipe', 'service', 'swap', 'watch', 'trial', 'undo', 'sas'
+foreach ($name in $parts) { . "$install\$name.ps1" }
 
 function Build-FakePipe([string[]] $Kinds) {
     foreach ($kind in $Kinds) {
@@ -11,15 +12,17 @@ function Build-FakePipe([string[]] $Kinds) {
     }
 }
 
-# The first install on a PC.
-function Install-First {
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$install\install.ps1" -Hub https://hub.example -PipeExe "$TestDrive\GOOD.exe" | Out-Host
-    $LASTEXITCODE | Should -Be 0
+# Runs install.ps1 as for the first install on a PC, and answers its exit code.
+function Invoke-FirstInstall([string] $Kind) {
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$install\install.ps1" -Hub https://hub.example -PipeExe "$TestDrive\$Kind.exe" | Out-Host
+    $LASTEXITCODE
 }
+
+function Install-First { Invoke-FirstInstall GOOD | Should -Be 0 }
 
 # Starts Windows PowerShell on $Command, with the install scripts loaded.
 function Start-WithScript([string] $Command) {
-    $load = ('lib', 'pipe', 'service', 'swap', 'watch' | ForEach-Object { ". '$install\$_.ps1'" }) -join '; '
+    $load = ($parts | ForEach-Object { ". '$install\$_.ps1'" }) -join '; '
     $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes("`$ErrorActionPreference = 'Stop'; $load; $Command"))
     $process = Start-Process powershell.exe "-NoProfile -ExecutionPolicy Bypass -EncodedCommand $encoded" -PassThru -NoNewWindow
     [void]$process.Handle  # without it the exit code is lost

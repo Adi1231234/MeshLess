@@ -38,6 +38,7 @@ class FakePipe : ServiceBase {
                 string exe = Process.GetCurrentProcess().MainModule.FileName;
                 int failed = Sc("create " + Service + " start= auto binPath= \"\\\"" + exe + "\\\" run --config \\\"" + args[3] + "\\\"\"");
                 return failed != 0 ? failed : Configure();
+            case "version": return 0;
             case "configure": return Configure();
             case "uninstall": return Sc("delete " + Service);
             case "report-uninstall":
