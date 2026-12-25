@@ -10,13 +10,14 @@ python tools/release/release.py v1.2.3
 
 1. It waits for the tag's release run.
 2. It starts the signing workflow, waits for it, and downloads the signed program.
-3. It checks it as the installer will (`install/publisher.ps1`: the publisher, a certificate
-   Windows trusts, a timestamp), and that it runs and is that version.
+3. It checks it as the installer will (`install/publisher.ps1`: MeshLess's own program, signed by
+   the publisher with a certificate of SSL.com that Windows trusts, and timestamped), and that it
+   runs and is that version.
 4. It adds it to the draft, compares GitHub's SHA-256 of it, and publishes.
 
 It stops at the first thing that is wrong, and the release stays a draft: no PC sees it, and
 `latest` is still the one before. Run it again once the cause is gone. `--no-publish` stops after
-step 3. The version of the first signed release is `$FirstSigned` in `install/publisher.ps1`.
+step 3.
 
 ## The signing workflow
 
