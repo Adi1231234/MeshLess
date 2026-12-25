@@ -10,7 +10,6 @@ from . import control, hub
 from .command import EXIT_LINE
 from .spare import Claim, second
 
-SOON_SECONDS = 10  # how long a call waits for the PC to say what its command left
 CONNECT_SECONDS = 60  # one wait for a PC to connect again, before it is asked anyway
 HUB_AGAIN_SECONDS = 5  # until a hub out of reach is asked again
 LONG_AGO = "1970-01-01T00:00:00Z"
@@ -25,19 +24,6 @@ async def supported(claim: Claim) -> bool:
     except control.Refused as refused:
         return refused.code != OLD_PIPE
     return True
-
-
-async def left(claim: Claim, ended: bool) -> list[str] | None:
-    """The programs a command left, once it `ended` or was stopped. None when the PC does not say soon
-    that it is over, as when it is out of reach. With an old pipe nothing is known of them."""
-    try:
-        async with asyncio.timeout(SOON_SECONDS):
-            answer = await control.ask(claim.device, "run.wait", {"id": claim.run} | ({"now": True} if ended else {}))
-    except control.Refused as refused:
-        return [] if refused.code == OLD_PIPE else None
-    except OSError:
-        return None
-    return [] if answer["over"] else [f"{p['name']} ({p['pid']})" for p in answer.get("programs", [])] or None
 
 
 class Runs:

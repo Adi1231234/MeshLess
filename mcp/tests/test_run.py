@@ -12,20 +12,28 @@ DONE = {"complete": True, "result": "hi", "exit_code": 0}
 
 
 class FakePC:
-    """Answers `reply` to every command, and `left` when asked what one left running."""
+    """Answers `reply` to every command, and `left` when asked what one left running. It is asked in
+    the place of left.py: `asking` is whether a question is open."""
 
     def __init__(self):
         self.reply, self.left, self.knows_runs = DONE, [], True
-        self.sent = []
+        self.sent, self.asking = [], False
 
-    async def send(self, claim, command, timeout):
+    async def send(self, claim, command, timeout, on_sent=lambda: None):
         claim.sent = True
+        on_sent()
         self.sent.append((command, timeout, claim._detach))
         return self.reply
 
-    async def ask_left(self, claim, ended):
-        assert claim.sent and ended == self.reply["complete"]
+    def ask(self):
+        self.asking = True
+
+    async def programs(self, ended):
+        assert self.asking and ended == self.reply["complete"]
         return self.left
+
+    def end(self):
+        self.asking = False
 
     async def supported(self, _claim):
         return self.knows_runs
@@ -36,7 +44,7 @@ def pc(monkeypatch):
     fake = FakePC()
     monkeypatch.setattr(run, "send", fake.send)
     monkeypatch.setattr(background, "send", fake.send)
-    monkeypatch.setattr(runs, "left", fake.ask_left)
+    monkeypatch.setattr(run, "Left", lambda _claim: fake)
     monkeypatch.setattr(runs, "supported", fake.supported)
     return fake
 
@@ -65,6 +73,7 @@ def test_a_command_ended_with_all_its_programs_is_over(line):
 def test_what_a_command_left_running_is_told_to_the_line(line, pc):
     pc.left = ["node.exe (12)"]
     _run(lock="alone")
+    assert not pc.asking
     assert line.turns["pc-1"].left == ["node.exe (12)"]
 
 
@@ -76,7 +85,7 @@ def test_a_command_of_which_the_pc_says_nothing_is_not_called_over(line, pc):
 
 @pytest.mark.usefixtures("pc")
 def test_a_command_cancelled_before_it_was_sent_is_over(line, monkeypatch):
-    async def send(*_):
+    async def send(*_, **__):
         raise asyncio.CancelledError
     monkeypatch.setattr(run, "send", send)
     with pytest.raises(asyncio.CancelledError):
