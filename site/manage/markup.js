@@ -8,6 +8,7 @@ addMarkup(`
     <h2 id="ask-title"></h2>
     <p id="ask-text"></p>
     <label id="ask-field"><span id="ask-label" data-i18n="manage.name"></span><input id="ask-input" maxlength="64" autocomplete="off" enterkeyhint="done"></label>
+    <div id="ask-note" role="status"></div>
     <p id="ask-error" class="error" role="alert"></p>
     <div class="actions">
       <button id="ask-ok" class="btn primary"></button>

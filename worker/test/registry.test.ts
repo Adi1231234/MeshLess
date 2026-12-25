@@ -11,7 +11,7 @@ it("adds the columns an older hub lacks and keeps its rows", async () => {
     sql.exec("INSERT INTO devices (id, name) VALUES ('till', 'Till')");
     const devices = new Registry(sql);
     expect(devices.get("till")).toEqual({ id: "till", name: "Till", state: null, state_at: null,
-      connected_at: null, version: null, disconnected_at: null, public_key: null });
+      connected_at: null, version: null, disconnected_at: null, public_key: null, computer: null });
     devices.putWithKey("till-2", "Till 2", "k2");
     expect(devices.byKey("k2")?.id).toBe("till-2");
   });

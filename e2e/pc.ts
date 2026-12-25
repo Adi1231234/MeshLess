@@ -57,7 +57,10 @@ export const test = base.extend<object, { pc: Pc }>({
     const approve = page.locator("#joining .approve");
     const online = pc.card(page).and(page.locator(".online"));
     await expect(approve.or(online)).toBeVisible();
-    if (await approve.isVisible()) await approve.click();
+    if (await approve.isVisible()) {
+      await approve.click();
+      await page.locator("#ask-ok").click(); // under its Windows name, by which card() finds it
+    }
     await expect(online).toBeVisible();
     await page.close();
     await use(pc);

@@ -23,7 +23,8 @@ const HUB_SOCKETS = ["/ws/client", "/ws/watch"];
 // What a person signed in on the site does, and never the client token: letting PCs join (enroll/),
 // putting devices back from a copy (restore/), and uninstalling.
 const PERSON_ROUTES = [
-  "/api/enroll", "/api/enroll/approve", "/api/enroll/reject", "/api/devices/restore", "/api/devices/uninstall",
+  "/api/enroll", "/api/enroll/name", "/api/enroll/approve", "/api/enroll/reject",
+  "/api/devices/restore", "/api/devices/uninstall",
 ];
 
 const isForPerson = (pathname: string, method: string) =>

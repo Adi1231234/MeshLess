@@ -83,7 +83,10 @@ in such a page's frame does come from the site's own page, so no page may show i
 - `PATCH /api/devices?id=<id> {"name"}`: rename (trimmed, 1-64 characters, no control
   characters; `400` otherwise, `404` for an unknown id).
 - `DELETE /api/devices?id=<id>`: delete it from the list (the site's "delete from the list"). Its
-  key stops working and its socket closes; nothing is uninstalled.
+  key stops working and its socket closes; nothing is uninstalled. The id of a device that left the
+  list, this way or uninstalled, is kept with the key it had, and no PC with another key gets it:
+  a program that still uses the id means the removed PC. (Ids removed before the hub kept them are
+  not known to it.) A restore puts the device back under its id all the same.
 - `POST /api/devices/uninstall?id=<id>`: uninstall MeshLess from it (the site's "remove"): now
   when it is connected, else it is `"removing"` until it next connects. `DELETE` on the same path
   cancels a pending one (`409` when none is).
@@ -104,8 +107,8 @@ in such a page's frame does come from the site's own page, so no page may show i
 - `POST /api/uninstalled?id=<id>`: the device, with its key's signature, says MeshLess is
   leaving it. Asked for by the site, the record goes; done at the PC, it stays as `"uninstalled"`
   with its key revoked.
-- `GET /api/challenge`, `GET /ws/enroll`, `GET /api/enroll`, `POST /api/enroll/approve`,
-  `POST /api/enroll/reject`: see "Adding a PC by approval".
+- `GET /api/challenge`, `GET /ws/enroll`, `GET /api/enroll`, `GET /api/enroll/name`,
+  `POST /api/enroll/approve`, `POST /api/enroll/reject`: see "Adding a PC by approval".
 - `GET /v/<version>/<path>` (the site's address only): the site's file `<path>` as deployed in
   Worker version `<version>`, which `index.html` names every file under; kept by the browser for a
   year when it is the current version (`worker/src/site/files.ts`).
@@ -181,12 +184,28 @@ Only on the site's address (Cloudflare Access and the site's `Origin`).
   `shared`: which of `"computer"` (the same name, case aside) and `"ip"` another waiting request
   also has, `[]` for none. The site warns of a request with anything in `shared` and asks for a
   plain confirm before approving it.
-- `POST /api/enroll/approve?id=<request> {"name"?, "confirm"?}`: makes the device, bound to the
-  request's key: its id is made free from the computer's name (`Front desk` is `front-desk`, then
-  `front-desk-2`; a name with no Latin letter gets `pc`, `pc-2`, ...), its name is `name` or else
-  the computer's name. Answers the device as `GET /api/devices` lists it, and tells the PC at
-  once. `409` with `{"error": "confirm", "shared"}` when `shared` is not empty and `confirm` is
-  not `true`, and `409` when the key already belongs to a device; `404` for no such request.
+- `GET /api/enroll/name?id=<request>&name=<name>`: what approving the request under `name` (the
+  computer's name when absent) would do now, changing nothing. The site shows it while the name is
+  typed, and has no rule of its own for the id. `400` for a bad name, `404` for no such request.
+  - `name`: the name, trimmed; `id`: the id the device would get for ever. It is made from the
+    name (`Front desk` is `front-desk`), with `-2`, `-3`, ... added while the id is a device's or
+    was one's with another key.
+  - `generic`: the name has no Latin letter, so the id is `pc`, `pc-2`, ... and does not tell the
+    PC. It is never made from the computer's name instead, which may say another PC. The site
+    suggests a Latin name at approval and a rename after it, which never changes the id.
+  - `numbered`: a number was added because the id is, or was, another PC's.
+  - `shared`: as above. `existing`: the devices `{"id", "name", "same"}` that go by the name
+    (`same` is `"name"`) or else by the computer's name (`"computer"`): as their name, their own
+    computer's name when they were approved, or their id, case aside.
+- `POST /api/enroll/approve?id=<request> {"name"?, "deviceId"?, "confirm"?}`: makes the device,
+  bound to the request's key, with the name and the id that `GET /api/enroll/name` gives for
+  `name`. `deviceId` is the id the person saw. Answers the device as `GET /api/devices` lists it,
+  and tells the PC at once. `400` for a bad name, `404` for no such request, and `409`:
+  - with `{"error": "confirm", "shared", "existing"?}` when `confirm` is not `true` and `shared` is
+    not empty, or `existing` is not and `deviceId` was sent (a caller that sends none, as an older
+    page, was not shown `existing` and is not asked about it);
+  - when the name would now give another id than `deviceId`;
+  - when the key already belongs to a device.
 - `POST /api/enroll/reject?id=<request>`: deletes the request and tells the PC; answers
   `{"id", "rejected": true}`, `404` for no such request. A PC that asks again later is a new
   request.

@@ -9,15 +9,19 @@ type State = "removing" | "uninstalled";
  *  `disconnected_at`: when its last connection ended (one that a restart of the hub cut: when the hub
  *  started again); null when none has.
  *  `version`: the MeshLess version it said it runs when it last connected; null if it did not say.
- *  `public_key`: its device key (enroll/sign.ts), one device's at most; null once uninstalled. */
+ *  `public_key`: its device key (enroll/sign.ts), one device's at most; null once uninstalled.
+ *  `computer`: its Windows name when it was approved; null when approved before this was kept. */
 export type Device = {
   id: string; name: string; state: State | null; state_at: number | null;
   connected_at: number | null; disconnected_at: number | null; version: string | null; public_key: string | null;
+  computer: string | null;
 };
 
 // Columns added after the table was first made: a hub made before them gets them empty, and each
 // device fills them in when it next connects. The rows must stay, so a column is added, never remade.
-const ADDED_COLUMNS = { connected_at: "INTEGER", version: "TEXT", disconnected_at: "INTEGER", public_key: "TEXT" };
+const ADDED_COLUMNS = {
+  connected_at: "INTEGER", version: "TEXT", disconnected_at: "INTEGER", public_key: "TEXT", computer: "TEXT",
+};
 
 export class Registry {
   constructor(private sql: SqlStorage) {
@@ -27,6 +31,8 @@ export class Registry {
       if (!columns.includes(column)) sql.exec(`ALTER TABLE devices ADD COLUMN ${column} ${type}`);
     }
     sql.exec("CREATE UNIQUE INDEX IF NOT EXISTS devices_key ON devices (public_key)");
+    // The ids of removed devices, each with the key it had (null: uninstalled before it was removed).
+    sql.exec("CREATE TABLE IF NOT EXISTS retired_ids (id TEXT PRIMARY KEY, key TEXT)");
   }
 
   all(): Device[] {
@@ -38,8 +44,8 @@ export class Registry {
   }
 
   /** Adds a device that signs in with `key`, under an id no device has. */
-  putWithKey(id: string, name: string, key: string): void {
-    this.sql.exec("INSERT INTO devices (id, name, public_key) VALUES (?, ?, ?)", id, name, key);
+  putWithKey(id: string, name: string, key: string, computer: string | null = null): void {
+    this.sql.exec("INSERT INTO devices (id, name, public_key, computer) VALUES (?, ?, ?, ?)", id, name, key, computer);
   }
 
   /** Adds a device as a copy kept it (restore/), under an id and a key no device has. */
@@ -81,8 +87,15 @@ export class Registry {
     this.sql.exec("UPDATE devices SET state = 'uninstalled', state_at = ?, public_key = NULL WHERE id = ?", Date.now(), id);
   }
 
-  /** False when there is no such device. */
+  /** False when there is no such device. Its id stays its own key's (isRetired). */
   delete(id: string): boolean {
+    this.sql.exec("INSERT OR REPLACE INTO retired_ids SELECT id, public_key FROM devices WHERE id = ?", id);
     return this.sql.exec("DELETE FROM devices WHERE id = ?", id).rowsWritten > 0;
+  }
+
+  /** Whether the id was a removed device's with another key: whoever still uses that id means the
+   *  removed PC, so no other PC may get it. */
+  isRetired(id: string, key: string): boolean {
+    return this.sql.exec("SELECT 1 FROM retired_ids WHERE id = ? AND key IS NOT ?", id, key).toArray().length > 0;
   }
 }
