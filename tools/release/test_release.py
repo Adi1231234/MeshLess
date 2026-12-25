@@ -86,6 +86,7 @@ def test_asks_for_a_whole_signer(github, monkeypatch):
 
 
 @pytest.mark.windows
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows PowerShell 5.1")
 def test_an_unsigned_program_is_refused_before_it_runs(monkeypatch, tmp_path):
     program = pathlib.Path(tmp_path, release.ASSET)
     program.write_bytes(b"MZ not signed")
