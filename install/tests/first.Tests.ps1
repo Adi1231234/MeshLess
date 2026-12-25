@@ -50,7 +50,7 @@ Describe 'a first install' {
     }
 
     It 'of a program that Smart App Control blocks says so, before it changed anything' {
-        Install-Blocked GOOD | Should -BeLike "Windows' Smart App Control blocks programs that are not signed.*not installed*"
+        Install-Blocked GOOD | Should -BeLike "Windows' Smart App Control blocks programs that are not signed*not installed*"
         Assert-NoFolder
     }
 

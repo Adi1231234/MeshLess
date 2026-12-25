@@ -37,8 +37,9 @@
   (`.github/PSScriptAnalyzerSettings.psd1`). Actions are pinned by commit.
 
 ## Releasing
-- A tag `v*` runs every CI check on the tagged commit and only then builds `MeshLess-pipe.exe`
-  into that release (`release.yml`); `install/install.ps1`
+- A tag `v*` on main runs every CI check on the tagged commit and only then builds
+  `MeshLess-pipe.exe` and opens a draft release (`release.yml`). `tools/release/` then has the
+  program signed and publishes it; never publish a draft by hand. `install/install.ps1`
   installs the latest release, or `-Version <tag>`. Update PCs that run MeshLess with
   `tools/rollout/`, and try install changes on one PC first (`--ref <branch>`).
 
