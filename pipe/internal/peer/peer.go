@@ -6,6 +6,7 @@ import (
 	"log"
 	"net"
 	"strings"
+	"time"
 
 	"github.com/pion/webrtc/v4"
 )
@@ -14,10 +15,14 @@ import (
 var virtual = []string{"vethernet", "wsl", "hyper-v", "virtualbox", "vmware", "loopback",
 	"docker", "tailscale", "zerotier", "wireguard", "npcap", "bluetooth"}
 
-// newAPI is made per connection, because the address it allows can change between connections.
-func newAPI() *webrtc.API {
+// resendAtMost is the longest wait before lost data is sent again (docs/findings.md, "Lossy lines").
+const resendAtMost = 3 * time.Second
+
+// settings are made per connection, because the address they allow can change between connections.
+func settings() webrtc.SettingEngine {
 	var se webrtc.SettingEngine
 	se.DetachDataChannels()
+	se.SetSCTPRTOMax(resendAtMost)
 	se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4, webrtc.NetworkTypeUDP6})
 	// Windows keeps many temporary IPv6 addresses per adapter; offering all of them makes
 	// thousands of candidate pairs and slows ICE to a crawl. Offer the one Windows would use.
@@ -32,14 +37,15 @@ func newAPI() *webrtc.API {
 		}
 		return true
 	})
-	return webrtc.NewAPI(webrtc.WithSettingEngine(se))
+	return se
 }
 
 // New makes a peer connection that sends each local ICE candidate with trickle, logs each state
 // with the path in use or, once failed, the Facts, and then tells onState (which may be nil).
 func New(name string, ice []webrtc.ICEServer, trickle func(webrtc.ICECandidateInit) error,
 	onState func(webrtc.PeerConnectionState)) (*Conn, error) {
-	pc, err := newAPI().NewPeerConnection(webrtc.Configuration{ICEServers: ice})
+	api := webrtc.NewAPI(webrtc.WithSettingEngine(settings()))
+	pc, err := api.NewPeerConnection(webrtc.Configuration{ICEServers: ice})
 	if err != nil {
 		return nil, err
 	}
