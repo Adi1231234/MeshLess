@@ -41,11 +41,14 @@ function Assert-PipeDigest([string] $Path, [string] $Digest) {
     }
 }
 
-# Downloads the program of release $Version (the latest without it) to $Path and checks it.
+# Downloads the program of release $Version (the latest without it) to $Path, checks it and answers the
+# release's tag.
 function Save-ReleasePipe([string] $Version, [string] $Path, [string] $Sha256) {
     $asset = Get-PipeAsset $Version $Sha256
     Invoke-Checked curl.exe @('-fsSL', '-o', $Path, $asset.browser_download_url)
     Assert-PipeDigest $Path $asset.digest
-    Assert-PipePublisher $Path ($asset.browser_download_url -split '/')[-2]  # .../download/<tag>/<file>
+    $tag = ($asset.browser_download_url -split '/')[-2]  # .../download/<tag>/<file>
+    Assert-PipePublisher $Path $tag
     Write-Host "Downloaded $($asset.browser_download_url); its SHA-256 is the one GitHub published."
+    $tag
 }

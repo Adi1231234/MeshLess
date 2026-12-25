@@ -60,12 +60,14 @@ PowerShell has read the whole file by then), and the copy is deleted as soon as 
 failure it stays, to be run again.
 
 Every install checks the downloaded `MeshLess-pipe.exe` against the SHA-256 GitHub publishes for
-that release's asset (`release.ps1`) and refuses it when they differ or the digest cannot be
-read. The digest comes from GitHub's API, which answers 60 calls an hour for one public address
-(`docs/findings.md`), or from the caller (`-Sha256`), checked the same. From v0.8.23 on the program
-must also be signed by MeshLess's publisher, with a certificate Windows trusts and a timestamp
-(`publisher.ps1`); older releases have no signature and still install. `-PipeExe`, a file of your
-own, is not checked.
+that release's asset (`release.ps1`) and refuses it when they differ or the digest cannot be read.
+The digest comes from GitHub's API, which answers 60 calls an hour for one public address
+(`docs/findings.md`), or from the caller (`-Sha256`), checked the same. The program must also be
+MeshLess's own (by the name Go wrote into it) and signed by MeshLess's publisher, with a certificate
+of SSL.com that Windows trusts and a timestamp (`publisher.ps1`). Only the program of v0.8.22, the
+last unsigned release, passes without: it is known by its SHA-256, and releases before it no longer
+install. Last, it must say it is the version of its release (`trial.ps1`). `-PipeExe`, a file of
+your own, is only tried.
 
 The install scripts are not signed: they run with the execution policy `Bypass`, which asks for no
 signature. What Smart App Control does with them was not measured.
@@ -76,10 +78,11 @@ signature. What Smart App Control does with them was not measured.
   screen can open the sign-in box on the lock screen. It is set last, and the value from before is
   kept in `sas-before.txt` beside `pipe.json`, for the uninstaller to put back.
 - `release.ps1`: the release's `MeshLess-pipe.exe`, checked against GitHub's digest of it.
-- `publisher.ps1`: its signature, from the first signed release on.
-- `trial.ps1`: runs the new program once (`MeshLess-pipe version`) before anything else changes. When
-  Windows blocks it (error 4551), as Smart App Control does with programs that are not signed, the
-  install says so and stops; an update leaves the program that runs untouched.
+- `publisher.ps1`: its signature, and that it is MeshLess's.
+- `trial.ps1`: runs the new program once (`MeshLess-pipe version`) before anything else changes, and
+  refuses another version than its release's. When Windows blocks it (error 4551), as Smart App
+  Control does with programs that are not signed, the install says so and stops; an update leaves
+  the program that runs untouched.
 - `undo.ps1`: a first install that fails, or is stopped with Ctrl+C, leaves the PC as it was: it
   removes the service and the files it made, and only those. A key or program from an earlier
   install stays.

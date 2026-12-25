@@ -13,13 +13,16 @@ $KeptFiles = 'uninstall.ps1', 'lib.ps1', 'pipe.ps1', 'service.ps1', 'swap.ps1', 
 
 # Makes the folder of one update beside the program and answers its path: in `new` this release's whole
 # set, the program and the scripts beside it, and in `old` the scripts it replaces, where their program
-# goes too (Move-PipeSet). A release's program is checked against GitHub's digest of it (release.ps1).
+# goes too (Move-PipeSet). A release's program is checked (release.ps1), and any program is tried
+# (trial.ps1).
 function New-PipeUpdate([string] $Version, [string] $Sha256, [string] $PipeExe) {
     $update = Join-Path $PipeHome "update.$([guid]::NewGuid().ToString('N'))"
     New-Item -ItemType Directory "$update\new", "$update\old" | Out-Null
     $new = Join-Path "$update\new" (Split-Path $PipeProgram -Leaf)
+    $tag = ''
     if ($PipeExe) { Copy-Item $PipeExe $new }
-    else { Save-ReleasePipe $Version $new $Sha256 }
+    else { $tag = Save-ReleasePipe $Version $new $Sha256 }
+    Assert-PipeProgram $new $tag
     Copy-Item ($KeptFiles | ForEach-Object { Join-Path $PSScriptRoot $_ }) "$update\new"
     Copy-Item "$PipeHome\*.ps1" "$update\old"
     $update
@@ -61,7 +64,6 @@ function Install-MeshLessPipe([string] $Hub, [string[]] $AdminKey, [string] $Ver
     $isDone = $false
     try {
         $update = New-PipeUpdate $Version $Sha256 $PipeExe
-        Assert-PipeProgram (Join-Path "$update\new" (Split-Path $PipeProgram -Leaf))
         Write-PipeConfig $Hub $AdminKey
         if ($hasService) { Update-PipeProgram $update } else { Add-PipeService $update }
         Enable-SoftwareSasGeneration

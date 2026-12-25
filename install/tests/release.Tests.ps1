@@ -29,7 +29,7 @@ Describe 'Save-ReleasePipe' {
     }
 
     It 'asks GitHub''s API nothing when it is given the tag and the SHA-256' {
-        Save-ReleasePipe 'v1.2.3' $path $digest
+        Save-ReleasePipe 'v1.2.3' $path $digest | Should -Be 'v1.2.3'
         $asked | Should -Be "$files/v1.2.3/$PipeAsset"
         Get-Content $path | Should -Be $program
         Should -Invoke Assert-PipePublisher -Times 1 -Exactly -ParameterFilter { $Path -eq $script:path -and $Tag -eq 'v1.2.3' }
@@ -49,7 +49,7 @@ Describe 'Save-ReleasePipe' {
     }
 
     It 'without a SHA-256 checks against the one GitHub''s API answers' {
-        Save-ReleasePipe '' $path
+        Save-ReleasePipe '' $path | Should -Be 'v9'
         Save-ReleasePipe 'v9' $path
         Should -Invoke Assert-PipePublisher -Times 2 -Exactly -ParameterFilter { $Tag -eq 'v9' }
         $asked | Should -Be "$api/latest", "$files/v9/$PipeAsset", "$api/tags/v9", "$files/v9/$PipeAsset"
