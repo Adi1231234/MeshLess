@@ -8,8 +8,14 @@ import { sendJson } from "./signal/relay";
 import { DEVICE, type Sockets } from "./sockets";
 import type { Watchers } from "./watch/watch";
 
+/** How long a device may go without a ping before its line counts as dead. The pipe pings every 25 s
+ *  and drops a socket on which it heard nothing for 50 s (pipe/internal/hub/socket.go), so one it
+ *  still holds had a ping answered at most 75 s ago; the rest is for a slow line. */
+const SILENCE_MS = 90_000;
+
 export class Presence implements DeviceLinks {
-  constructor(private sockets: Sockets, private devices: Registry, private log: EventLog, private watchers: Watchers) {}
+  constructor(private sockets: Sockets, private devices: Registry, private log: EventLog, private watchers: Watchers,
+    private hubStartedAt: () => number) {}
 
   /** The hub starts. A device's socket outlives its code (a deploy, a wake from hibernation) but not
    *  a restart by Cloudflare, which cuts every socket and tells no one: a device that was connected
@@ -28,6 +34,19 @@ export class Presence implements DeviceLinks {
 
   close(id: string, reason: string): void {
     if (this.sockets.endDevice(id, CloseCode.ended, reason) > 0) this.disconnected(id, CloseCode.ended, reason);
+  }
+
+  /** Ends the socket of every device that went silent: a line that dies without a close tells no one,
+   *  and the runtime holds its socket open long after. Called before the hub acts on who is
+   *  connected, so nothing has to wake it to look. A socket no ping is known of counts from its
+   *  connect, or from the hub's start: a deploy keeps the sockets, perhaps not their ping times. */
+  endSilent(): void {
+    for (const { id, connected_at } of this.devices.all()) {
+      const heard = this.sockets.lastPing(id) ?? Math.max(connected_at ?? 0, this.hubStartedAt());
+      if (Date.now() - heard <= SILENCE_MS) continue;
+      const reason = `silent since ${new Date(heard).toISOString()}`;
+      if (this.sockets.endDevice(id, CloseCode.silent, reason) > 0) this.disconnected(id, CloseCode.silent, reason, heard);
+    }
   }
 
   /** A device whose key was checked connects, running `version`; an older socket of it ends. */
@@ -49,8 +68,8 @@ export class Presence implements DeviceLinks {
     this.disconnected(id, code, reason);
   }
 
-  private disconnected(id: string, code: number, reason: string): void {
-    this.devices.disconnected(id);
+  private disconnected(id: string, code: number, reason: string, at?: number): void {
+    this.devices.disconnected(id, at);
     this.log.record({ device: id, type: "disconnected", detail: { code, reason } });
     this.watchers.changed();
   }

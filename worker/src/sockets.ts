@@ -43,6 +43,13 @@ export class Sockets {
     return this.open(`${DEVICE}${id}`);
   }
 
+  /** When the runtime last answered a ping of `id` (it does so without waking the hub); null when it
+   *  knows of none. */
+  lastPing(id: string): number | null {
+    const [ws] = this.device(id);
+    return (ws && this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime()) ?? null;
+  }
+
   /** Closes `id`'s open sockets as the hub's own doing; how many there were. */
   endDevice(id: string, code: number, reason: string): number {
     const open = this.device(id);

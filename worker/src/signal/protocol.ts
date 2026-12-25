@@ -33,6 +33,8 @@ export const CloseCode = {
   /** The device is off the list or uninstalled, its request to join ended, or the client token that
    *  opened a client's or a watcher's socket is no longer the hub's. */
   ended: 4001,
+  /** The device stopped pinging, so its line is dead; one that still hears this connects again at once. */
+  silent: 4002,
 } as const;
 
 export const isObject = (value: unknown): value is Record<string, unknown> =>

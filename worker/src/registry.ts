@@ -7,7 +7,7 @@ import type { Kept } from "./restore/copy";
 type State = "removing" | "uninstalled";
 /** `connected_at`: when it last connected; null until it first connects.
  *  `disconnected_at`: when its last connection ended (one that a restart of the hub cut: when the hub
- *  started again); null when none has.
+ *  started again; one that went silent: when it was last heard); null when none has.
  *  `version`: the MeshLess version it said it runs when it last connected; null if it did not say.
  *  `public_key`: its device key (enroll/sign.ts), one device's at most; null once uninstalled.
  *  `computer`: its Windows name when it was approved; null when approved before this was kept. */
@@ -68,9 +68,9 @@ export class Registry {
     this.sql.exec("UPDATE devices SET connected_at = ?, version = ? WHERE id = ?", Date.now(), version, id);
   }
 
-  /** Records that its connection ended now. */
-  disconnected(id: string): void {
-    this.sql.exec("UPDATE devices SET disconnected_at = ? WHERE id = ?", Date.now(), id);
+  /** Records that its connection ended at `at`. */
+  disconnected(id: string, at = Date.now()): void {
+    this.sql.exec("UPDATE devices SET disconnected_at = ? WHERE id = ?", at, id);
   }
 
   /** Records that it has connected at some point, unless a time is already recorded. */

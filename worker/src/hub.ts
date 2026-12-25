@@ -13,7 +13,7 @@ import { changeEntry } from "./events/changes";
 import { listEvents } from "./events/list";
 import { EventLog } from "./events/log";
 import { Sessions } from "./events/sessions";
-import { recordStart } from "./events/started";
+import { recordStart, startedAt } from "./events/started";
 import { rename } from "./manage/manage";
 import { type Device, Registry } from "./registry";
 import { Presence } from "./presence";
@@ -48,7 +48,7 @@ export class Hub extends DurableObject<Env> {
       () => this.joining.waiting.list());
     this.log.onRecord = (entry) => this.watchers.event(entry);
     this.sessions = new Sessions(this.log);
-    this.presence = new Presence(this.sockets, this.devices, this.log, this.watchers);
+    this.presence = new Presence(this.sockets, this.devices, this.log, this.watchers, () => startedAt(ctx));
     this.uninstall = new Uninstall(this.devices, this.presence);
     this.arrivals = new Arrivals(this.devices, this.describe);
     this.joining = enrollParts(ctx, this.devices, this.sockets, this.log, this.watchers);
@@ -62,6 +62,7 @@ export class Hub extends DurableObject<Env> {
 
   /** Answers a route, then logs what it changed and tells the watchers. */
   async fetch(request: Request): Promise<Response> {
+    this.presence.endSilent();
     const url = new URL(request.url);
     const id = url.searchParams.get("id") ?? "";
     const route = `${request.method} ${url.pathname}`;
@@ -118,6 +119,7 @@ export class Hub extends DurableObject<Env> {
 
   /** The open sockets of `tag`; a device's that has just dropped once it is back. */
   private async reach(tag: string): Promise<WebSocket[]> {
+    this.presence.endSilent();
     if (tag.startsWith(DEVICE) && this.sockets.open(tag).length === 0) await this.arrivals.back(tag.slice(DEVICE.length));
     return this.sockets.open(tag);
   }
