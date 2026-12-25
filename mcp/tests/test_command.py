@@ -10,14 +10,20 @@ from meshless_mcp import command, spare
 
 
 def started(proc: FakeProcess, monkeypatch: pytest.MonkeyPatch, ahead: bool = True,
-            new: FakeProcess | None = None) -> None:
-    """`proc` is the PowerShell a call takes (started `ahead` or not); `new` the one started after."""
+            new: FakeProcess | None = None, found_dead: bool = False) -> None:
+    """`proc` is the PowerShell a call takes (started `ahead` or not); `new` the one started after.
+    `found_dead`: its connection turns out to have ended when the PC is asked."""
     async def open_(_self) -> tuple[FakeProcess, bool]:
         return proc, ahead
 
     async def again(_self) -> FakeProcess:
         assert new is not None
         return new
+
+    async def settled(_device: str) -> None:
+        if found_dead:
+            proc.close()
+    monkeypatch.setattr(command, "settled", settled)
     monkeypatch.setattr(spare.Claim, "open", open_)
     monkeypatch.setattr(spare.Claim, "again", again)
 
@@ -76,6 +82,28 @@ def test_a_cancelled_call_closes_the_channel_so_the_pc_stops_the_command(monkeyp
 
     asyncio.run(cancel_while_running())
     assert proc.channel_closed
+
+
+def test_a_connection_that_died_during_the_wait_costs_the_command_nothing(monkeypatch):
+    dead = FakeProcess(["never"], None)
+    started(dead, monkeypatch, new=FakeProcess(["here\n"], 0), found_dead=True)
+    claim, sent = command.Claim("pc-1"), []
+    reply = asyncio.run(command.send(claim, "hostname", 30, on_sent=lambda: sent.append(claim.run)))
+    assert reply == {"complete": True, "result": "here\n", "exit_code": 0}
+    assert dead.stdin.written == [] and len(sent) == 1
+
+
+def test_a_pc_that_does_not_answer_is_sent_nothing(monkeypatch):
+    proc = FakeProcess(["never"], None)
+    started(proc, monkeypatch)
+
+    async def silent(_device: str) -> None:
+        raise TimeoutError("it did not answer")
+    monkeypatch.setattr(command, "settled", silent)
+    claim = command.Claim("pc-1")
+    reply = asyncio.run(command.send(claim, "hostname", 30))
+    assert "it did not answer" in reply["result"]
+    assert not claim.sent and proc.stdin.written == []  # so the line of the PC is free again
 
 
 def moved() -> FakeProcess:

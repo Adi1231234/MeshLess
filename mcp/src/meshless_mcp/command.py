@@ -10,6 +10,7 @@ from typing import TypedDict
 
 import asyncssh
 
+from .link import settled
 from .lost import told
 from .remote import command_line
 from .spare import Claim, give
@@ -61,6 +62,10 @@ async def send(claim: Claim, command: str, timeout: float, on_sent: Callable[[],
     the runner's own failures, shown when there is no output, and the exit code (`_exit_code`)."""
     try:
         proc, ahead = await claim.open()
+        if ahead:  # while this call waited for its turn, its connection may have died unnoticed
+            await settled(claim.device)
+            if proc.is_closing():
+                proc, ahead = await claim.again(), False
         reply = await _run_in(proc, claim, command, timeout, on_sent)
         if reply is None and ahead:  # started ahead for a session no longer at the screen
             reply = await _run_in(await claim.again(), claim, command, timeout, on_sent)

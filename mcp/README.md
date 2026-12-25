@@ -117,11 +117,13 @@ The SSH server inside MeshLess-pipe runs it as SYSTEM, the way Windows' own sshd
 
 Starting PowerShell and the runner takes about 0.25 s, so `spare.py` does it ahead: for each PC
 and account the next call's PowerShell is started, gets ready (`ready.ps1`) and waits for its
-command line, so a warm call costs one round trip plus the command. One unused for 10 minutes is
-closed. The PC's `command-run` event counts from the command's arrival, and there is none for an
-unused one (`MESHLESS_AHEAD`, [docs/protocol.md](../docs/protocol.md)). One for the person at the
-screen checks, once its command arrives, that its session is still the one at the screen
-(`as_user.ps1`); if not, `command.py` runs the command in a new one.
+command line, so a warm call costs one round trip plus the command, and one more when the PC was
+not heard from for 5 s: it is asked whether it is still there before anything is sent
+(`link.py`). One unused for 10 minutes is closed. The PC's `command-run` event counts from the
+command's arrival, and there is none for an unused one (`MESHLESS_AHEAD`,
+[docs/protocol.md](../docs/protocol.md)). One for the person at the screen checks, once its
+command arrives, that its session is still the one at the screen (`as_user.ps1`); if not,
+`command.py` runs the command in a new one.
 
 The command runs in the runner's own PowerShell (`invoke.ps1`), so `exit N` gives its code and
 every stream arrives in order, with what goes straight to the process's stderr (`[Console]::Error`,
