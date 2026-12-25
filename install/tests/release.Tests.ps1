@@ -6,6 +6,7 @@ BeforeAll {
     $install = Split-Path $PSScriptRoot
     . "$install\lib.ps1"
     . "$install\release.ps1"
+    . "$install\publisher.ps1"
     $script:api = "https://api.github.com/repos/$PipeRepo/releases"
     $script:files = "https://github.com/$PipeRepo/releases/download"
 }
@@ -16,6 +17,7 @@ Describe 'Save-ReleasePipe' {
         $script:program = 'the program'
         $script:digest = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::ASCII.GetBytes($program))).Replace('-', '')
         $script:path = "$TestDrive\program.exe"
+        Mock Assert-PipePublisher { }  # publisher.Tests.ps1
         Mock curl.exe {
             $script:asked += $args[-1]
             $global:LASTEXITCODE = 0
@@ -30,6 +32,7 @@ Describe 'Save-ReleasePipe' {
         Save-ReleasePipe 'v1.2.3' $path $digest
         $asked | Should -Be "$files/v1.2.3/$PipeAsset"
         Get-Content $path | Should -Be $program
+        Should -Invoke Assert-PipePublisher -Times 1 -Exactly -ParameterFilter { $Path -eq $script:path -and $Tag -eq 'v1.2.3' }
     }
 
     It 'refuses and deletes a download that is not the one given' {
@@ -48,6 +51,7 @@ Describe 'Save-ReleasePipe' {
     It 'without a SHA-256 checks against the one GitHub''s API answers' {
         Save-ReleasePipe '' $path
         Save-ReleasePipe 'v9' $path
+        Should -Invoke Assert-PipePublisher -Times 2 -Exactly -ParameterFilter { $Tag -eq 'v9' }
         $asked | Should -Be "$api/latest", "$files/v9/$PipeAsset", "$api/tags/v9", "$files/v9/$PipeAsset"
         $script:program = 'another program'
         { Save-ReleasePipe 'v9' $path } | Should -Throw '*is not the one GitHub published*'

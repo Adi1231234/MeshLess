@@ -25,6 +25,7 @@ Assert-NativePowerShell
 . "$PSScriptRoot\swap.ps1"
 . "$PSScriptRoot\watch.ps1"
 . "$PSScriptRoot\release.ps1"
+. "$PSScriptRoot\publisher.ps1"
 . "$PSScriptRoot\trial.ps1"
 . "$PSScriptRoot\undo.ps1"
 . "$PSScriptRoot\sas.ps1"

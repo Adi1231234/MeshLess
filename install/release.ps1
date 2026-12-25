@@ -1,6 +1,6 @@
 # The pipe's program from a GitHub release, installed only when its SHA-256 is the one GitHub
 # published for it. GitHub computes that digest itself when the file is uploaded and lists it as
-# the asset's `digest` ("sha256:<hex>") in its releases API. The program is not code-signed.
+# the asset's `digest` ("sha256:<hex>") in its releases API. It must be signed too (publisher.ps1).
 # GitHub answers 60 such calls an hour for one public address (docs/findings.md), so an install that
 # is told the tag and the digest makes none: whoever installs many PCs asks once, for all of them.
 
@@ -46,5 +46,6 @@ function Save-ReleasePipe([string] $Version, [string] $Path, [string] $Sha256) {
     $asset = Get-PipeAsset $Version $Sha256
     Invoke-Checked curl.exe @('-fsSL', '-o', $Path, $asset.browser_download_url)
     Assert-PipeDigest $Path $asset.digest
+    Assert-PipePublisher $Path ($asset.browser_download_url -split '/')[-2]  # .../download/<tag>/<file>
     Write-Host "Downloaded $($asset.browser_download_url); its SHA-256 is the one GitHub published."
 }

@@ -101,9 +101,10 @@ in such a page's frame does come from the site's own page, so no page may show i
   without `DEVICE_HUB` and `ADMIN_KEY`. The hub writes `$Hub`, `$AdminKey` and `$InstallFiles` above
   `install/from-site.ps1`, and with them, both or neither, `$PipeVersion = '<tag>'` and
   `$PipeSha256 = '<64 hex digits>'`: the release to install and the `digest` GitHub publishes for
-  its `MeshLess-pipe.exe`, without `sha256:`. A deployed hub writes the release that was the latest
-  when it was deployed (`worker/release/`), and the PC does not ask GitHub's API. A hub run with
-  `wrangler dev` writes neither, and the PC asks, for the latest release.
+  its `MeshLess-pipe.exe`, without `sha256:`. A release is published only once it holds the signed
+  program, so a tag never has two digests (`tools/release/`). A deployed hub writes the release
+  that was the latest when it was deployed (`worker/release/`), and the PC does not ask GitHub's
+  API. A hub run with `wrangler dev` writes neither, and the PC asks, for the latest release.
 - `POST /api/uninstalled?id=<id>`: the device, with its key's signature, says MeshLess is
   leaving it. Asked for by the site, the record goes; done at the PC, it stays as `"uninstalled"`
   with its key revoked.

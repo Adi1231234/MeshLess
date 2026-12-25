@@ -9,7 +9,7 @@ function Assert-PipeProgram([string] $Program) {
         $reason = $_.Exception.GetBaseException()
         if ($reason -isnot [ComponentModel.Win32Exception] -or $reason.NativeErrorCode -ne $BlockedByPolicy) { throw }
         if (Test-SmartAppControl) {
-            throw "Windows' Smart App Control blocks programs that are not signed. This version of MeshLess is not signed, so it was not installed."
+            throw "Windows' Smart App Control blocks programs that are not signed or not trusted. It blocked this version of MeshLess, so it was not installed."
         }
         throw 'An Application Control policy on this PC blocks programs it does not allow. It blocked this version of MeshLess, so it was not installed.'
     }

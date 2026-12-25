@@ -1,8 +1,9 @@
-# A tag v* runs every check of check.yml on the tagged commit and, only when all pass, builds
-# MeshLess-pipe.exe, with the tag as its version, and attaches it to that tag's release, where
-# install/release.ps1 downloads it from: the latest release is what updated PCs install, and new
-# ones once the hub is deployed after it (worker/README.md, "Deploy").
-# GitHub publishes each asset's SHA-256 with it, which tools/rollout checks PCs against.
+# A tag v* on main runs every check of check.yml on the tagged commit and, only when all pass,
+# builds MeshLess-pipe.exe, with the tag as its version, and opens a DRAFT release without it. The
+# program is not signed yet, and signing changes its SHA-256, so it is not in the release: it is this
+# run's artifact, with an attestation (GitHub's signed statement of the workflow, tag and commit that
+# built it) for the signer to check. tools/release has it signed, adds it to the draft and publishes.
+# No signing key and no way to one is here: nothing in this public repo may start a signature.
 # The tag reaches the scripts through the environment, never written into them: GitHub puts an
 # expression's value into a run: script before the shell reads it, so a tag name with shell syntax
 # in it would run as code (GitHub's "Security hardening for GitHub Actions", script injection).
@@ -19,11 +20,17 @@ jobs:
     needs: check
     runs-on: windows-latest
     permissions:
-      contents: write
+      contents: write # the draft
+      id-token: write # the attestation says it is this workflow's
+      attestations: write
     env:
       TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # main's history, for the next step
+      - name: the tag is on main
+        run: git merge-base --is-ancestor HEAD origin/main
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: pipe/go.mod
@@ -31,7 +38,15 @@ jobs:
       - name: build
         working-directory: pipe
         run: go build -trimpath -ldflags "-s -w -X main.version=$env:TAG" -o MeshLess-pipe.exe ./cmd/MeshLess-pipe
-      - name: release
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: pipe/MeshLess-pipe.exe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: pipe/MeshLess-pipe.exe
+          if-no-files-found: error
+      - name: draft
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$env:TAG" pipe/MeshLess-pipe.exe --title "$env:TAG" --generate-notes
+        run: gh release create "$env:TAG" --draft --verify-tag --title "$env:TAG (not signed yet)" --generate-notes

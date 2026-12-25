@@ -4,6 +4,7 @@ import fromSite from "../../../install/from-site.ps1";
 import install from "../../../install/install.ps1";
 import lib from "../../../install/lib.ps1";
 import pipe from "../../../install/pipe.ps1";
+import publisher from "../../../install/publisher.ps1";
 import release from "../../../install/release.ps1";
 import sas from "../../../install/sas.ps1";
 import service from "../../../install/service.ps1";
@@ -14,8 +15,8 @@ import uninstall from "../../../install/uninstall.ps1";
 import watch from "../../../install/watch.ps1";
 
 const FILES = {
-  "install.ps1": install, "lib.ps1": lib, "pipe.ps1": pipe, "release.ps1": release, "sas.ps1": sas,
-  "service.ps1": service, "swap.ps1": swap, "trial.ps1": trial, "undo.ps1": undo,
+  "install.ps1": install, "lib.ps1": lib, "pipe.ps1": pipe, "publisher.ps1": publisher,
+  "release.ps1": release, "sas.ps1": sas, "service.ps1": service, "swap.ps1": swap, "trial.ps1": trial, "undo.ps1": undo,
   "uninstall.ps1": uninstall, "watch.ps1": watch,
 };
 
