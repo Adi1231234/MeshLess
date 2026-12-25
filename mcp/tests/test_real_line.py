@@ -56,18 +56,22 @@ def test_a_script_waits_for_what_its_own_command_left_without_any_server(monkeyp
 def test_a_command_that_needs_the_pc_alone_waits_for_the_one_there():
     events: list[str] = []
 
-    async def one(name: str, lock: str) -> None:
+    async def one(name: str, lock: str, there: asyncio.Event) -> None:
         async def work(_device, turn):
             events.append(f"{name} in")
+            there.set()
             await asyncio.sleep(0.2)
             events.append(f"{name} out")
             turn.over()
         await turns.each(["pc-1"], lock, name, work)
 
     async def go():
-        first = asyncio.create_task(one("first", "alone"))
-        await asyncio.sleep(0.05)
-        await asyncio.gather(first, one("second", "shared"))
+        there = asyncio.Event()
+
+        async def second():
+            await there.wait()
+            await one("second", "shared", asyncio.Event())
+        await asyncio.wait_for(asyncio.gather(one("first", "alone", there), second()), 20)
 
     asyncio.run(go())
     assert events == ["first in", "first out", "second in", "second out"]

@@ -48,6 +48,7 @@ for (const [language, retryText] of [["he", "לבדוק שוב את המזהה"]
     await expect(ok).toBeEnabled();
 
     await field.fill(`${computer} old`);
+    await expect(id).toBeHidden(); // it is of the name before
     await expect(ok).toBeDisabled();
     const old = await check(`${computer} old`);
     await field.fill(`${computer} new`);
@@ -55,10 +56,11 @@ for (const [language, retryText] of [["he", "לבדוק שוב את המזהה"]
     await old.continue().catch(() => {}); // the page has dropped it
     await field.press("Enter");
     await expect(ok).toBeDisabled();
-    await expect(id).not.toHaveText(/old/);
+    await expect(id).toBeHidden();
     await latest.continue();
     const given = `${computer} new`.toLowerCase().replace(" ", "-");
     await expect(id).toHaveText(given);
+    await expect(id).toBeVisible();
     expect(approvals).toEqual([]); // neither Enter approved anything
 
     await ok.click();
