@@ -76,20 +76,23 @@ MCP_HTTP_PORT=47000 MESHLESS_HUB=https://hub.example.workers.dev uv run MeshLess
 
 Each call runs `MeshLess-pipe forward`, the same program the PCs run, so the operator keeps one,
 for example at `~/.MeshLess/MeshLess-pipe.exe` with `MESHLESS_PIPE` pointing at it. Install and
-update it the way `install/release.ps1` does: take the release's asset and keep it only when its
-SHA-256 is the `digest` GitHub lists for it. Windows will not overwrite a program a process runs
-(a call in flight runs it), but lets it be renamed, so the old one is renamed aside, as
-`install/swap.ps1` does, and the processes running it are left alone:
+update it with the installer's own checks: GitHub's SHA-256 (`install/release.ps1`), the publisher's
+signature (`publisher.ps1`), then the version (`trial.ps1`). Windows will not overwrite a program a
+process runs (a call in flight runs it), but lets it be renamed, so the old one is renamed aside, as
+`install/swap.ps1` does. In PowerShell, from the root of an up-to-date checkout (one block, so a
+failed check stops the rest):
 
 ```
-$pipe = "$HOME\.MeshLess\MeshLess-pipe.exe"; $new = "$env:TEMP\MeshLess-pipe.exe"
-$asset = (gh api repos/Adi1231234/MeshLess/releases/latest | ConvertFrom-Json).assets |
-    Where-Object name -EQ 'MeshLess-pipe.exe'
-curl.exe -fsSL -o $new $asset.browser_download_url
-if ("sha256:$((Get-FileHash $new -Algorithm SHA256).Hash.ToLower())" -ne $asset.digest) { throw 'not the published file' }
-if (Test-Path $pipe) { Move-Item $pipe "$pipe.$([guid]::NewGuid().ToString('N')).old" }
-Move-Item $new $pipe; & $pipe version
-Remove-Item "$pipe.*.old" -ErrorAction SilentlyContinue   # one still running stays until next time
+& {
+    $ErrorActionPreference = 'Stop'
+    foreach ($part in 'lib', 'release', 'publisher', 'trial') { . ".\install\$part.ps1" }
+    $pipe = "$HOME\.MeshLess\MeshLess-pipe.exe"; $id = [guid]::NewGuid().ToString('N')
+    $new = "$(New-Item -ItemType Directory "$(Split-Path $pipe)\new-$id")\MeshLess-pipe.exe"
+    Assert-PipeProgram $new (Save-ReleasePipe '' $new)
+    if (Test-Path $pipe) { Move-Item $pipe "$pipe.$id.old" }
+    Move-Item $new $pipe; & $pipe version
+    Remove-Item (Split-Path $new), "$pipe.*.old" -ErrorAction SilentlyContinue   # one still running stays until next time
+}
 ```
 
 ## Test

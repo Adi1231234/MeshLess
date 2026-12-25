@@ -1,17 +1,23 @@
-# Whose signature a release's program must have: files signed with a throwaway certificate, which this
-# test makes and deletes. No PC trusts it, so where a test needs a trusted one Windows' answer is
-# a stand-in that holds the real certificate.
+# Whose signature a release's program must have: files signed with throwaway certificates, which this
+# test makes and deletes, each issued by itself. No PC trusts them, so where a test needs a trusted one
+# Windows' answer is a stand-in that holds the real certificate.
 
 BeforeAll {
     $ErrorActionPreference = 'Stop'
     . "$(Split-Path $PSScriptRoot)\publisher.ps1"
-    $script:certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=MeshLess test, O=Test' `
-        -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddHours(1)
+    $script:made = [Collections.Generic.List[string]]::new()
+    function New-TestCertificate([string] $Organization) {
+        $new = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=MeshLess test, O=$Organization" `
+            -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddHours(1)
+        $made.Add($new.PSPath)
+        $new
+    }
+    $script:certificate = New-TestCertificate 'SSL Corp'
     $script:ownName = $PublisherSha256
     $script:testName = Get-CertificateNameSha256 $certificate
 }
 
-AfterAll { Remove-Item "Cert:\CurrentUser\My\$($certificate.Thumbprint)" -DeleteKey }
+AfterAll { $made | ForEach-Object { Remove-Item $_ -DeleteKey } }
 
 Describe 'Assert-PipePublisher' {
     BeforeEach {
@@ -21,7 +27,6 @@ Describe 'Assert-PipePublisher' {
         [IO.File]::WriteAllBytes($path, $other + [Text.Encoding]::ASCII.GetBytes($PipeProduct))
         # In this scope: publisher.ps1 was read into one that hides $script:.
         Set-Variable PublisherSha256 $testName
-        Set-Variable PublisherIssuer 'Test'
         $script:trusted = @{ Status = 'Valid'; SignerCertificate = $certificate; TimeStamperCertificate = $certificate }
     }
 
@@ -51,13 +56,23 @@ Describe 'Assert-PipePublisher' {
     It 'refuses a trusted signature of another publisher' {
         Set-Variable PublisherSha256 $ownName
         Mock Get-AuthenticodeSignature { [pscustomobject] $trusted }
-        { Assert-PipePublisher $path 'v1.0.0' } | Should -Throw '*signed by CN=MeshLess test, O=Test, not by*'
+        { Assert-PipePublisher $path 'v1.0.0' } | Should -Throw '*signed by CN=MeshLess test, O=SSL Corp, not by*'
     }
 
-    It 'refuses the publisher''s name on a certificate of another authority' {
-        Set-Variable PublisherIssuer 'SSL Corp'
+    It 'takes a certificate issued by the authority under its other name, SSL Corporation' {
+        $trusted.SignerCertificate = New-TestCertificate 'SSL Corporation'
         Mock Get-AuthenticodeSignature { [pscustomobject] $trusted }
-        { Assert-PipePublisher $path 'v1.0.0' } | Should -Throw '*issued by CN=MeshLess test, O=Test, not by SSL Corp*'
+        Assert-PipePublisher $path 'v1.0.0'
+        $path | Should -Exist
+    }
+
+    It 'refuses the publisher''s name on a certificate of another authority, <_>' -ForEach @(
+        'Test', 'SSL', 'SSL Corporation Ltd', 'SSL Corp.', 'SSL corporation', 'ssl corp', 'My SSL Corp'
+    ) {
+        $trusted.SignerCertificate = New-TestCertificate $_
+        Mock Get-AuthenticodeSignature { [pscustomobject] $trusted }
+        { Assert-PipePublisher $path 'v1.0.0' } | Should -Throw "*issued by CN=MeshLess test, O=$_, not by SSL Corp*"
+        $path | Should -Not -Exist
     }
 
     It 'refuses another program of the publisher, <Name>' -ForEach @(
