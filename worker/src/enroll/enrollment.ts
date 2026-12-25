@@ -78,13 +78,12 @@ export class Enrollment {
     if (!asked) return reply.noRequest();
     const naming = namingOf(asked, body.name, requests.all(), devices);
     if (naming === null) return badName();
-    const { name, id: deviceId, shared } = naming;
-    // A caller that says no id was never shown the PCs that go by the name: it is asked as before.
-    const existing = body.deviceId === undefined ? [] : naming.existing;
+    const { name, id: deviceId, shared, existing } = naming;
+    // No PC is approved under an id the person was not shown, so a caller that says none is refused.
+    if (body.deviceId !== deviceId) return reply.conflict("deviceId: not the id the name gives now");
     if (shared.length + existing.length > 0 && body.confirm !== true) {
       return Response.json({ error: "confirm", shared, ...(existing.length > 0 && { existing }) }, { status: 409 });
     }
-    if (body.deviceId !== undefined && body.deviceId !== deviceId) return reply.conflict("the name now gives another id");
     if (devices.byKey(asked.key)) return reply.conflict("this PC's key already belongs to a device");
     devices.putWithKey(deviceId, name, asked.key, asked.computer);
     requests.delete(id);

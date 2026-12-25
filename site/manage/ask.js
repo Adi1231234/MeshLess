@@ -3,7 +3,8 @@
 // Every text is a page text as [key, values], so it follows a change of language. A name asked
 // for is a PC's unless the question says what it is (`label`, `maxLength`); a failure is a hub's
 // refusal unless the question says how to read it (`explain`). A question with a `check` shows what
-// the name typed would mean, and is confirmed only once that is shown (ask-check.js).
+// the name typed would mean, and can be confirmed only while that is shown (ask-check.js); a check
+// that failed can be tried again (`retry`, its button's text).
 import "./markup.js"; // the sheets, before this looks for its own
 import { clearText, setText } from "../i18n/text.js";
 import { $ } from "../lib/dom.js";
@@ -16,14 +17,14 @@ const show = (element, text) => (text ? setText(element, ...text) : clearText(el
 // While an action runs it cannot be cancelled: the hub carries it out anyway, and a question
 // closed meanwhile lost its outcome (an added PC with no steps shown, the list not reloaded).
 let busy = false;
-let checking = false; // what the name typed would mean is not known yet
+let unknown = false; // what the name typed would mean is not shown
 function setBusy(on) {
   busy = on;
-  $("ask-ok").disabled = on || checking;
+  $("ask-ok").disabled = on || unknown;
   $("ask-cancel").disabled = on;
 }
-function setChecking(on) {
-  checking = on;
+function setUnknown(on) {
+  unknown = on;
   $("ask-note").classList.toggle("stale", on);
   setBusy(busy);
 }
@@ -34,7 +35,7 @@ dialog.addEventListener("cancel", (event) => busy && event.preventDefault());
 // changes the next (Chrome may still close a dialog on a second Esc).
 let current = null;
 
-function fill({ title, text, value, confirm, danger = false, label = ["manage.name"], maxLength = 64 }) {
+function fill({ title, text, value, confirm, retry, danger = false, label = ["manage.name"], maxLength = 64 }) {
   show($("ask-title"), title);
   show($("ask-text"), text);
   $("ask-field").hidden = value === undefined;
@@ -42,9 +43,11 @@ function fill({ title, text, value, confirm, danger = false, label = ["manage.na
   Object.assign($("ask-input"), { value: value ?? "", maxLength });
   show($("ask-ok"), confirm);
   $("ask-ok").classList.toggle("danger", danger);
+  show($("ask-retry"), retry);
+  $("ask-retry").hidden = true;
   clearText($("ask-error"));
   $("ask-note").replaceChildren();
-  setChecking(false);
+  setUnknown(false);
 }
 
 /** Resolves true once `action` has succeeded, false when cancelled.
@@ -61,11 +64,14 @@ export function ask(question) {
   function onCheck(state) {
     answer = state.answer ?? null;
     if (state.typed) clearText(error);
-    if (!state.pending) $("ask-note").replaceChildren(...(answer?.note ?? []));
-    if (answer) show($("ask-ok"), answer.confirm);
+    if (!state.pending) {
+      $("ask-note").replaceChildren(...(answer?.note ?? []));
+      show($("ask-ok"), answer?.confirm ?? question.confirm);
+    }
     if (state.empty) show(error, ["manage.nameNeeded"]);
     if (state.failure) showFailure(state.failure);
-    setChecking(!answer && !state.failure); // after a failure, confirming checks again
+    $("ask-retry").hidden = !state.failure;
+    setUnknown(!answer);
   }
   setBusy(false);
   fill(question);
@@ -75,7 +81,7 @@ export function ask(question) {
       event.preventDefault();
       const name = input.value.trim();
       if (!$("ask-field").hidden && !name) return show(error, ["manage.nameNeeded"]);
-      if (watch && !answer) return watch.again();
+      if (watch && !answer) return;
       running = true;
       setBusy(true);
       clearText(error);
@@ -95,6 +101,11 @@ export function ask(question) {
     dialog.addEventListener("close", () => { watch?.stop(); running || resolve(false); }, { once: true });
     dialog.showModal();
     if (question.check) watch = watchName(input, question.check, onCheck);
+    $("ask-retry").onclick = () => {
+      clearText(error);
+      watch.again();
+      input.focus(); // the button is gone while the check runs
+    };
     if (!$("ask-field").hidden) input.setSelectionRange(...(question.select ?? [0, input.value.length]));
   });
 }
