@@ -7,9 +7,10 @@ $UnsignedSha256 = '14274fe03d34c795af83081ffe0563bc5c8ee3a1f61d618b18f93b7b722f3
 # The SHA-256 of the certificate's name (its CN, in UTF-8), as the name of a person is not written in
 # this repo. Not its thumbprint: that changes each time the certificate is renewed.
 $PublisherSha256 = '3473a8aa16146a33e24331498f7e22e415011039dc823c327ade8ab3e0095a07'
-# The organization of the authority that issued the certificate, as it writes it: SSL.com's. Another
-# authority could give someone else a certificate with the same name on it.
-$PublisherIssuer = 'SSL Corp'
+# The organization of the authority that issued the certificate, SSL.com's, as it writes it: its newer
+# issuing certificates have the longer form (https://www.ssl.com/repository/). Another authority could
+# give someone else a certificate with the same name on it.
+$PublisherIssuers = 'SSL Corp', 'SSL Corporation'
 # What Go writes into the program itself, under the signature (`go version -m`): the publisher signs
 # other programs too.
 $PipeProduct = "path`tgithub.com/Adi1231234/MeshLess/pipe/cmd/MeshLess-pipe`n"
@@ -39,8 +40,9 @@ function Assert-PipeSignature([string] $Path) {
     if ((Get-CertificateNameSha256 $signature.SignerCertificate) -ne $PublisherSha256) {
         throw "$Path is signed by $($signature.SignerCertificate.Subject), not by MeshLess's publisher."
     }
-    if ($signature.SignerCertificate.IssuerName.Format($true) -split '\r?\n' -cnotcontains "O=$PublisherIssuer") {
-        throw "The certificate $Path is signed with was issued by $($signature.SignerCertificate.Issuer), not by $PublisherIssuer."
+    $issuer = $signature.SignerCertificate.IssuerName.Format($true) -split '\r?\n'
+    if (-not ($PublisherIssuers | Where-Object { $issuer -ccontains "O=$_" })) {
+        throw "The certificate $Path is signed with was issued by $($signature.SignerCertificate.Issuer), not by $($PublisherIssuers -join ' or ')."
     }
     if (-not $signature.TimeStamperCertificate) { throw "The signature of $Path has no timestamp." }
     if (-not (Test-PipeProduct $Path)) { throw "$Path is signed by MeshLess's publisher, but is another program." }

@@ -16,7 +16,7 @@ permissions:
 jobs:
   check:
     uses: ./.github/workflows/check.yml
-  pipe:
+  unsigned-draft: # not `pipe`: that is a check of check.yml, and a required check is known by its name
     needs: check
     runs-on: windows-latest
     permissions:
