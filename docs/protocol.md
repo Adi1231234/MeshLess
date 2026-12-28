@@ -65,6 +65,9 @@ in such a page's frame does come from the site's own page, so no page may show i
   (`callsTurnUsageAdaptiveGroups`) report it, read at most once a minute. When the use cannot be
   read the answer has no TURN. TURN credentials last 4 hours, and a relay stops when its
   credentials end, so a connection made just before the stop keeps the relay at most that long.
+  Of the TURN URLs Cloudflare names, only two are handed out, in this order: `turn:` on 3478 over
+  UDP and `turns:` on 443 over TCP. If either is missing, all it names are (why:
+  [findings](findings.md), "Fewer relay addresses").
 - `GET /api/devices`: every device: `id`, `name`, `online`, `state` (`null`, `"removing"` or
   `"uninstalled"`), `stateAt` (ISO time or `null`), `connectedAt` (when it last connected;
   `null` when it never has), `disconnectedAt` (when its socket last closed or dropped; for one

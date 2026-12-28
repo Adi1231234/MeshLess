@@ -26,6 +26,28 @@ here are placeholders.
 - Throughput is the lines' own: 70 MB/s on one machine, and between two ISPs about 95% of the
   slower side (see "Moving files" below).
 
+### Fewer relay addresses (2026-12-28)
+
+pion/ice (v4) sends all its connectivity checks from one loop, and the first check from a relay
+address to a new peer address waits a full round trip for a TURN permission (pion/turn issue 615;
+v5.1.4 `internal/client/udp_conn.go`, `WriteTo` -> `createPermission`). Cloudflare names 6 TURN URLs,
+each reached over IPv4 and IPv6, so each side had about 12 relay addresses. The loop then stood still
+for seconds, and answers on good direct paths came too late and were dropped.
+
+Measured with pipe v0.8.22, fresh connections:
+
+- The client's own PC as the device: with all 6 URLs 5 of 8 connected, in 18 to 20.5 s; with
+  one UDP and one TLS 443 URL 4 of 4, in 5.6 to 6.9 s; with no relay 4 of 4, in 1.5 to 1.7 s.
+- Another PC: 2.4 to 3.6 s with all 6, 1.6 to 2.0 s with the two.
+
+So the hub hands out only the relay over UDP 3478 and the one over TLS 443 (`worker/src/ice/turn.ts`).
+The second is the only way in for a network that blocks UDP. Alone, with both sides on relay addresses
+only, it connected in 3.2 to 3.5 s, on one machine and to another PC.
+
+This only makes the problem smaller: every relay address still blocks the loop. The real fix is a pion
+that asks for the permissions in the background (`AsyncCreatePermission`), in both the client and the
+service, once a pion/ice release turns it on. After that the list can be widened again.
+
 ### One session found no path (2026-12-24, cause not proven)
 
 One session to a healthy PC ended with `no direct path to the device was found in time`; the next

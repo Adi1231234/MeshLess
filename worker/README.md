@@ -120,4 +120,5 @@ byte order mark: Windows PowerShell 5.1 reads a file without one in the system's
 - TURN is offered when `TURN_KEY_*` are set (on since 2026-12-18), as a fallback: connections stay
   direct when they can (`docs/findings.md`). The hub hands it out only while 30 days of its use
   are under 800 GB of the free 1,000 GB a month, since Cloudflare has no spending cap for it
-  (`src/ice/budget.ts`, `docs/protocol.md`).
+  (`src/ice/budget.ts`, `docs/protocol.md`). Only two of its relays are handed out, since more slow
+  connecting down (`src/ice/turn.ts`).
