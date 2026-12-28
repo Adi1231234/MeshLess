@@ -4,10 +4,16 @@ import { STOP_AT_BYTES } from "../src/ice/budget";
 import { iceServers } from "../src/ice/servers";
 
 const withTurn = { TURN_KEY_ID: "key", TURN_KEY_TOKEN: "token", TURN_ACCOUNT_ID: "account", TURN_USAGE_TOKEN: "analytics" };
-const credentials = Response.json({ iceServers: [
-  { urls: ["stun:stun.cloudflare.com:3478"] },
-  { urls: ["turn:turn.cloudflare.com:3478"], username: "u", credential: "c" },
+const UDP = "turn:turn.cloudflare.com:3478?transport=udp";
+const TLS = "turns:turn.cloudflare.com:443?transport=tcp";
+// The other relays Cloudflare names.
+const OTHERS = ["turn:turn.cloudflare.com:3478?transport=tcp", "turns:turn.cloudflare.com:5349?transport=tcp",
+  "turn:turn.cloudflare.com:443?transport=udp", "turn:turn.cloudflare.com:80?transport=tcp"];
+const answer = (relays: string[]) => Response.json({ iceServers: [
+  { urls: ["stun:stun.cloudflare.com:3478", "stun:stun.cloudflare.com:53"] },
+  { urls: relays, username: "u", credential: "c" },
 ] });
+const credentials = answer([UDP, ...OTHERS, TLS]);
 const usage = (egressBytes: number) => Response.json({ data: { viewer: { accounts: [{ callsTurnUsageAdaptiveGroups: [{ sum: { egressBytes } }] }] } }, errors: null });
 
 // Each test starts past the previous one's cached usage reading.
@@ -23,10 +29,24 @@ const urls = async (env: object) => (await iceServers(env)).map((s) => s.urls[0]
 
 it("adds TURN's servers with credentials, not its STUN entry, while use is under the limit", async () => {
   const fetch = serve(() => usage(STOP_AT_BYTES - 1));
-  expect(await urls(withTurn)).toEqual(["stun:stun.cloudflare.com:3478", "turn:turn.cloudflare.com:3478"]);
+  expect(await urls(withTurn)).toEqual(["stun:stun.cloudflare.com:3478", UDP, TLS]);
   const sent = JSON.parse(String(fetch.mock.calls[0][1]?.body));
   expect(sent.variables).toEqual({ account: "account", since: "2026-11-01" });
 });
+
+it("hands out only the UDP and the TLS 443 relay, in that order wherever they stand, with their credentials", async () => {
+  serve(() => usage(0), () => answer([TLS, ...OTHERS, UDP]));
+  expect((await iceServers(withTurn)).slice(1)).toEqual([
+    { urls: [UDP], username: "u", credential: "c" },
+    { urls: [TLS], username: "u", credential: "c" },
+  ]);
+});
+
+it.each([["UDP", [...OTHERS, TLS]], ["TLS 443", [UDP, ...OTHERS]], ["either", OTHERS]])(
+  "keeps every relay when Cloudflare does not name the %s one", async (_, relays) => {
+    serve(() => usage(0), () => answer(relays));
+    expect((await iceServers(withTurn)).slice(1)).toEqual([{ urls: relays, username: "u", credential: "c" }]);
+  });
 
 it("stops handing out TURN once use reaches the limit", async () => {
   const fetch = serve(() => usage(STOP_AT_BYTES));
